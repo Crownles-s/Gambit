@@ -1,0 +1,55 @@
+// Include the halfmove clock because endgame move values can depend on it.
+export const position = (game) => game.fen().split(" ").slice(0, 5).join(" ");
+const capacity = 2048;
+export class Lessons {
+  constructor(rows) {
+    this.records = new Map();
+    if (Array.isArray(rows)) {
+      for (const item of rows.slice(-capacity)) {
+        if (
+          typeof item?.fen === "string" &&
+          item.fen.length < 110 &&
+          /^[a-h][1-8][a-h][1-8][nbrq]?$/.test(item.move) &&
+          Number.isInteger(item.depth) &&
+          Number.isFinite(item.nodes)
+        )
+          this.records.set(item.fen, item);
+      }
+    }
+  }
+  lookup(game) {
+    const item = this.records.get(position(game));
+    return item &&
+      game.moves({ verbose: true }).some((m) => m.lan === item.move)
+      ? item.move
+      : null;
+  }
+  learn(game, result) {
+    const { move, depth, nodes, full } = result;
+    if (depth < 4 || !game.moves({ verbose: true }).some((m) => m.lan === move))
+      return false;
+    const fen = position(game);
+    const old = this.records.get(fen);
+    if (
+      old &&
+      (old.depth > depth ||
+        (old.depth === depth &&
+          (old.full !== full ? old.full : old.nodes >= nodes)))
+    )
+      return false;
+    this.records.delete(fen);
+    this.records.set(fen, { fen, move, depth, nodes, full });
+    if (this.records.size > capacity) {
+      // Evict the oldest of the shallowest searches.
+      let victim;
+      for (const item of this.records.values())
+        if (!victim || item.depth < victim.depth) victim = item;
+      this.records.delete(victim.fen);
+      if (victim.fen === fen) return false;
+    }
+    return true;
+  }
+  list() {
+    return [...this.records.values()];
+  }
+}

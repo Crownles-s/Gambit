@@ -1,6 +1,6 @@
 # Gambit
 
-Play Jonathan, a small neural chess engine that runs in your browser. Take White or Black, or jump straight to the end of a named opening and make the next move.
+Play Jonathan, a chess bot that calculates on your device. Take White or Black, or jump straight to the end of a named opening and make the next move.
 
 ![Gambit with two pixel knights at dusk](docs/landing.jpg)
 
@@ -16,8 +16,11 @@ npm run dev
 Open the local URL printed by Vite. Choose **Play now** for a fresh board or **Openings → Play from here → Auto-play opening** for practice.
 
 - Search 3,865 lines by name, ECO code or moves. The board recognizes transpositions and remembers the last match.
-- Try Gentle for neural move selection, or Classic and Deep for tactical lookahead.
+- Choose **Deep** for Stockfish 19. Give it 1 to 30 seconds per move. The full engine loads on demand, about 95 MB. The portable HTML includes Stockfish Lite.
+- Choose **Train** for local self-play. Jonathan remembers up to 2,048 analyzed positions. Gentle and Classic adapt the neural policy from recent examples. Classic can also recall exact moves.
 - Drag pieces, tap squares, undo a turn, resume a game and export PGN.
+
+The PyTorch checkpoint was trained on historical games and refined with engine self-play. See [training results](docs/MODEL.md) for the data split, accuracy and limitations.
 
 Run `npm test` for the catalogue and engine checks. Run `npm run portable` to make a self-contained HTML edition.
 

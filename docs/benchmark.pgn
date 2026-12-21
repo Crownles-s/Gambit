@@ -4,9 +4,9 @@
 [Round "?"]
 [White "Jonathan"]
 [Black "Capture first"]
-[Result "1-0"]
+[Result "1/2-1/2"]
 
-1. e4 e5 2. Nf3 Nc6 3. Qe2 Rb8 4. g4 Ra8 5. Nxe5 Nxe5 6. d4 Nxg4 7. Qxg4 Rb8 8. Qxd7+ Bxd7 9. Nc3 Rc8 10. Bc4 Rb8 11. Bxf7+ Kxf7 12. O-O Rc8 13. Nd5 Rb8 14. Nxc7 Qxc7 15. a4 Qxh2+ 16. Kxh2 Bxa4 17. Rxa4 Rc8 18. Rxa7 Rxc2 19. Rxb7+ Be7 20. Be3 Rxf2+ 21. Rxf2+ Nf6 22. Kh1 Rg8 23. Kg1 Rh8 24. b4 Rg8 25. d5 Rh8 26. b5 Rg8 27. e5 Rh8 28. exf6 gxf6 29. d6 Rg8+ 30. Kh2 Rh8 31. dxe7 Rg8 32. b6 Rh8 33. Kg1 Rg8+ 34. Kh2 Rh8 35. Kg1 Rg8+ 36. Kf1 Rh8 37. Rg2 Rg8 38. e8=N+ Kxe8 39. Rxg8# 1-0
+1. e4 e5 2. Nf3 Nc6 3. Nxe5 Nxe5 4. d4 Rb8 5. dxe5 Ra8 6. Nc3 Rb8 7. Bc4 Ra8 8. Bxf7+ Kxf7 9. O-O Rb8 10. Nd5 Ra8 11. c4 Rb8 12. Nxc7 Qxc7 13. Qxd7+ Bxd7 14. Bf4 Qxe5 15. Bxe5 Rc8 16. Bxg7 Rxc4 17. b4 Bxg7 18. Rae1 Rxe4 19. Rxe4 Nh6 20. f4 Rg8 21. h4 Rh8 22. h5 Rg8 23. g3 Rh8 24. a3 Rg8 25. Rf3 Rh8 26. Rfe3 Rg8 27. Re7+ Kf8 28. Rd3 Kxe7 29. Rxd7+ Kxd7 30. a4 Rh8 31. b5 Rg8 32. a5 Rh8 33. f5 Nxf5 34. g4 Rg8 35. gxf5 Rh8 36. Kf2 Rg8 37. Kg1 Rh8 38. Kf2 Rg8 39. Kg1 1/2-1/2
 
 [Event "?"]
 [Site "?"]
@@ -16,7 +16,7 @@
 [Black "Jonathan"]
 [Result "0-1"]
 
-1. e4 e5 2. a3 Nc6 3. a4 Qh4 4. a5 Qxe4+ 5. Qe2 Qxe2+ 6. Kxe2 Nb4 7. a6 Nxc2 8. axb7 Nxa1 9. bxa8=N Bb4 10. Nxc7+ Kd8 11. Na8 Ba6+ 12. d3 Nf6 13. Nc7 Bc8 14. Na8 Nh5 15. Nc7 Kxc7 16. d4 exd4 17. b3 Nxb3 18. Kd3 Nxc1+ 19. Kxd4 f5 20. Kd5 Nf4+ 21. Ke5 g5 22. Kxf5 Nb3 23. Kxg5 Bd6 24. Kf6 h5 25. Kf7 Rh7+ 26. Ke8 a5 27. f3 Nd4 28. g3 Rh8+ 29. Kf7 Rh7+ 30. Ke8 Rh8+ 31. Kf7 Rf8+ 32. Kg7 Nde6+ 33. Kh7 Rf7+ 34. Kg8 Rg7+ 35. Kh8 Ng6# 0-1
+1. e4 e5 2. a3 Nc6 3. a4 Bd6 4. a5 Kf8 5. a6 b6 6. b3 Bc5 7. b4 Qe8 8. bxc5 bxc5 9. c3 Nf6 10. c4 Nxe4 11. d3 Rb8 12. dxe4 Rxb1 13. Rxb1 Bxa6 14. Qxd7 Qxd7 15. f3 Nd4 16. f4 Qd8 17. fxe5 Qh4+ 18. g3 Qf4 19. gxf4 Kg8 20. e6 fxe6 21. e5 h5 22. f5 exf5 23. e6 Nxe6 24. h3 Nd4 25. h4 g6 26. Rb2 c6 27. Rb3 Nxb3 28. Bb2 Rh6 29. Ba3 Rh8 30. Bxc5 Nxc5 31. Kd2 Ne6 32. c5 Bxf1 33. Kc3 Nxc5 34. Kb4 Nd3+ 35. Ka5 Ne5 36. Kb4 a5+ 37. Kxa5 Bd3 38. Kb6 f4 39. Ka7 Rh7+ 40. Ka8 Be4 41. Kb8 Bxh1 42. Kc8 Be4 43. Kd8 Rd7+ 44. Ke8 c5 45. Ne2 f3 46. Nc3 Bd3 47. Na4 c4 48. Nb6 Rc7 49. Nxc4 Rxc4 50. Ke7 Rxh4 51. Kd8 Be4 52. Ke8 g5 53. Ke7 Rh2 54. Kd8 Ba8 55. Ke8 Bd5 56. Ke7 h4 57. Kd8 Be4 58. Ke8 g4 59. Ke7 h3 60. Kd8 g3 61. Ke8 Bd5 62. Ke7 Be4 63. Kd8 Bd5 64. Ke8 Be4 65. Ke7 Bd5 66. Kd8 Be4 67. Ke8 Bd5 68. Ke7 Rh1 69. Kd8 Be4 70. Ke8 f2 71. Ke7 f1=Q 72. Kd8 Qe1 73. Ke8 Bd5 74. Ke7 Be4 75. Kd8 Bd5 76. Ke8 Qe4 77. Ke7 Qe3 78. Kd8 h2 79. Ke8 Qf4 80. Ke7 Qf8# 0-1
 
 [Event "?"]
 [Site "?"]
@@ -26,7 +26,7 @@
 [Black "Capture first"]
 [Result "1-0"]
 
-1. d4 d5 2. c4 e6 3. cxd5 Qxd5 4. Nf3 Qxf3 5. gxf3 Nd7 6. Nc3 Rb8 7. e4 Ra8 8. Bd3 Rb8 9. O-O Ra8 10. Be3 Rb8 11. Nd5 exd5 12. exd5 Ra8 13. Bxh7 Rxh7 14. Bc1 Rxh2 15. Kxh2 Rb8 16. Bf4 Ra8 17. Bxc7 Rb8 18. Qb1 Ra8 19. a4 Rb8 20. Bxb8 Nxb8 21. Kg1 Nd7 22. Qe1+ Kd8 23. b3 Kc7 24. Qe4 Be7 25. Rac1+ Kb8 26. Qf4+ Ka8 27. Rxc8+ Nb8 28. Rxb8# 1-0
+1. d4 d5 2. c4 e6 3. cxd5 Qxd5 4. Nf3 Qxf3 5. gxf3 Nd7 6. Nc3 Rb8 7. Bf4 Ra8 8. Bxc7 Rb8 9. Bxb8 Nxb8 10. e4 Nd7 11. Bd3 Ke7 12. O-O Nh6 13. Nd5+ exd5 14. exd5 Rg8 15. Bxh7 Rh8 16. Be4 Rh7 17. Bxh7 a6 18. Be4 b6 19. a4 Bb7 20. b4 Bxd5 21. Bxd5 Nb8 22. Bxf7 Kxf7 23. h4 Bxb4 24. h5 Nd7 25. d5 Nb8 26. Re1 Bxe1 27. Qxe1 Nd7 28. a5 bxa5 29. Rxa5 Nb8 30. Rxa6 Nxa6 31. Qe6+ Kf8 32. Qxh6 gxh6 33. d6 Kg8 34. f4 Kh8 35. f5 Kh7 36. f4 Kg8 37. f6 Kh8 38. f5 Kh7 39. f7 Kh8 40. f8=Q+ Kh7 41. Qf7+ Kh8 42. Qe8+ Kh7 43. Qf7+ Kh8 44. Qe8+ Kh7 45. Qg6+ Kh8 46. Qxh6+ Kg8 47. Qg6+ Kh8 48. Qe8+ Kh7 49. Qf7+ Kh8 50. Qe8+ Kh7 51. Qf7+ Kh8 52. Qf8+ Kh7 53. f6 Nb8 54. Qg7# 1-0
 
 [Event "?"]
 [Site "?"]
@@ -34,6 +34,6 @@
 [Round "?"]
 [White "Capture first"]
 [Black "Jonathan"]
-[Result "1-0"]
+[Result "0-1"]
 
-1. d4 d5 2. c4 e6 3. cxd5 exd5 4. a3 Nf6 5. a4 Qd6 6. a5 Qxh2 7. Rxh2 Bb4+ 8. Nc3 Bxc3+ 9. bxc3 Nc6 10. Rxh7 Rxh7 11. a6 bxa6 12. Rxa6 Bf5 13. Rxa7 Rxa7 14. c4 Kd7 15. cxd5 Nxd5 16. e3 Nxd4 17. exd4 Be4 18. f3 Bg6 19. f4 Nxf4 20. Bxf4 c5 21. dxc5+ Kc6 22. Be5 Kxc5 23. Qd6# 1-0
+1. d4 d5 2. c4 e6 3. cxd5 exd5 4. a3 Bxa3 5. bxa3 Nc6 6. a4 Nxd4 7. Qxd4 Nf6 8. Qxa7 Rxa7 9. a5 Rxa5 10. Rxa5 O-O 11. Rxd5 Nxd5 12. e3 Nxe3 13. fxe3 Bf5 14. e4 Bxe4 15. g3 Bxh1 16. g4 Be4 17. g5 Bxb1 18. g6 hxg6 19. h3 Bd3 20. Bxd3 Qxd3 21. h4 Qg3+ 22. Kd2 Qxg1 23. h5 gxh5 24. Kc3 Qxc1+ 25. Kb4 f5 26. Ka5 Qc5+ 27. Ka4 Qa3+ 28. Kxa3 b5 29. Kb4 c6 30. Ka5 g5 31. Ka6 f4 32. Ka7 c5 33. Kb7 c4 34. Kc7 h4 35. Kd7 Rf5 36. Kc8 g4 37. Kd8 f3 38. Ke8 Rf4 39. Ke7 h3 40. Kd8 h2 41. Ke8 h1=Q 42. Ke7 b4 43. Kd8 f2 44. Ke8 f1=Q 45. Ke7 Rf3 46. Kd8 Rf2 47. Ke8 Qh2 48. Ke7 Rd2 49. Ke8 Qe5# 0-1

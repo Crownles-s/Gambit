@@ -10,8 +10,8 @@ const policy = loadPolicy(
 );
 const output = process.argv[2] ?? "runs/benchmark-" + Date.now();
 const level = process.argv[3] ?? "classic";
-if (!["gentle", "classic", "deep"].includes(level))
-  throw Error("Use gentle, classic or deep");
+if (!["gentle", "classic"].includes(level))
+  throw Error("Use gentle or classic. For Deep run tools/check_browser.py");
 mkdirSync("runs", { recursive: true });
 mkdirSync(output);
 const puzzles = [

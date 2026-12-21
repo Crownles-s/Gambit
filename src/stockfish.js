@@ -1,0 +1,129 @@
+import { asset } from "./assets.js";
+
+export function settings(lite) {
+  const cores = navigator.hardwareConcurrency || 2;
+  const threads =
+    !lite &&
+    globalThis.crossOriginIsolated &&
+    typeof SharedArrayBuffer !== "undefined"
+      ? Math.min(6, Math.max(1, cores - 1))
+      : 1;
+  const hash = lite ? 16 : Math.min(128, (navigator.deviceMemory || 4) * 16);
+  return { threads, hash, lite };
+}
+
+// Only one UCI search can be active on this worker. Cancellation destroys its
+// entire search tree, including any pthreads owned by the threaded build.
+export class LocalEngine {
+  constructor(lite = !!window.gambitFiles) {
+    this.options = settings(lite);
+    this.urls = [];
+  }
+  close() {
+    this.worker?.terminate();
+    this.urls.forEach((url) => URL.revokeObjectURL(url));
+    this.urls = [];
+    this.abort?.(new Error("Engine stopped"));
+  }
+  wait(ms, handle) {
+    return new Promise((resolve, reject) => {
+      const finish = (fn) => (value) => {
+        clearTimeout(timer);
+        this.abort = null;
+        this.worker.onmessage = null;
+        fn(value);
+      };
+      const timer = setTimeout(() => this.abort(Error("Engine timeout")), ms);
+      this.abort = finish(reject);
+      this.worker.onerror = (e) => {
+        e.preventDefault();
+        this.abort?.(Error(e.message || "Worker unavailable"));
+      };
+      this.worker.onmessage = ({ data }) => {
+        if (typeof data === "string") handle(data, finish(resolve));
+      };
+    });
+  }
+  send(command) {
+    this.worker.postMessage(command);
+  }
+  async init() {
+    const { lite, threads, hash } = this.options;
+    const stem =
+      "./stockfish/stockfish-19" +
+      (lite ? "-lite-single" : threads > 1 ? "" : "-single");
+    let url = asset(stem + ".js");
+    if (window.gambitFiles) {
+      // A file-origin worker cannot always fetch a blob created by its parent.
+      // Resolve the worker's single WASM fetch from the embedded bytes instead.
+      const wasm = asset(stem + ".wasm").split(",")[1];
+      const loader =
+        'self.fetch=async()=>new Response(Uint8Array.from(atob("' +
+        wasm +
+        '"),c=>c.charCodeAt(0)),{headers:{"Content-Type":"application/wasm"}});\n';
+      const script = Uint8Array.from(atob(url.split(",")[1]), (c) =>
+        c.charCodeAt(0),
+      );
+      url = URL.createObjectURL(
+        new Blob([loader, script], { type: "text/javascript" }),
+      );
+      this.urls.push(url);
+    }
+    this.worker = new Worker(url);
+    const ready = this.wait(lite ? 12000 : 60000, (line, resolve) => {
+      if (line === "uciok") {
+        for (const [name, value] of Object.entries({
+          Threads: threads,
+          Hash: hash,
+          "Skill Level": 20,
+          UCI_LimitStrength: false,
+        })) {
+          this.send("setoption name " + name + " value " + value);
+        }
+        this.send("ucinewgame");
+        this.send("isready");
+      }
+      if (line === "readyok") resolve();
+    });
+    this.send("uci");
+    await ready;
+  }
+  async search(game, { ms, nodes, preferred, progress }) {
+    const legal = game.moves({ verbose: true }).map((m) => m.lan);
+    const moves = game.history({ verbose: true }).map((m) => m.lan);
+    const order = legal.includes(preferred)
+      ? " searchmoves " +
+        [preferred, ...legal.filter((m) => m !== preferred)].join(" ")
+      : "";
+    let depth = 0,
+      count = 0,
+      pv;
+    const result = this.wait((ms || 0) + 15000, (line, resolve) => {
+      if (line.startsWith("info depth ") && line.includes(" pv ")) {
+        const d = Number(line.split(" ")[2]);
+        if (d > depth) {
+          depth = d;
+          count = Number(line.match(/ nodes (\d+)/)?.[1] || 0);
+          pv = line.split(" pv ")[1].split(" ")[0];
+          progress?.(depth, count);
+        }
+      }
+      if (line.startsWith("bestmove ")) {
+        const move = line.split(" ")[1];
+        if (!legal.includes(move))
+          return this.abort(Error("Illegal engine reply"));
+        resolve({
+          move,
+          depth: move === pv ? depth : 0,
+          nodes: count,
+          full: !this.options.lite,
+        });
+      }
+    });
+    this.send(
+      "position startpos" + (moves.length ? " moves " + moves.join(" ") : ""),
+    );
+    this.send("go " + (nodes ? "nodes " + nodes : "movetime " + ms) + order);
+    return result;
+  }
+}

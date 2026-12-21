@@ -1,3 +1,5 @@
+import { LocalEngine } from "./stockfish.js";
+import { Lessons } from "./memory.js";
 import EngineWorker from "./worker.js?worker&inline";
 import { asset } from "./assets.js";
 import "./style.css";
@@ -53,7 +55,9 @@ const levels = {
   gentle:
     "Jonathan follows the neural network and takes any immediate checkmate.",
   classic: "Jonathan checks your possible replies before moving.",
-  deep: "Jonathan looks up to three half-moves ahead and takes a little longer.",
+  deep: window.gambitFiles
+    ? "Stockfish 19 Lite runs on your device. Longer searches usually find stronger moves."
+    : "Full Stockfish 19 runs on your CPU. The first game loads about 95 MB.",
 };
 const colorName = (color) => (color === "w" ? "White" : "Black");
 function sprite(piece) {
@@ -163,7 +167,7 @@ document.querySelectorAll("dialog").forEach(
 );
 let game = new Chess(),
   side = "w",
-  level = "classic",
+  level = "deep",
   flipped = false,
   resigned = false,
   started = false;
@@ -175,7 +179,33 @@ let selected = null,
   failed = false,
   offline = false,
   pending = false;
-let worker;
+let worker, engine;
+let budget = [1000, 3000, 10000, 30000].includes(storage.read("budget"))
+  ? storage.read("budget")
+  : 3000;
+let engineNote = "";
+const lessons = new Lessons(storage.read("lessons-v1"));
+let saved = true;
+function saveLessons() {
+  try {
+    localStorage.setItem("vg-lessons-v1", JSON.stringify(lessons.list()));
+    saved = true;
+  } catch {
+    saved = false;
+  }
+}
+if (window.gambitFiles)
+  el("gpl").onclick = (event) => {
+    event.preventDefault();
+    const url = URL.createObjectURL(
+      new Blob([el("licenses").textContent], { type: "text/plain" }),
+    );
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = "Gambit-licenses.txt";
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(url), 5000);
+  };
 const history = () => game.history({ verbose: true }).map((m) => m.lan);
 const done = () => resigned || game.isGameOver();
 const playing = () => !el("match").hidden;
@@ -415,7 +445,7 @@ function render(move) {
         ? "Check"
         : offline
           ? "Model unavailable · using search"
-          : colorName(game.turn()) + " to move");
+          : engineNote || colorName(game.turn()) + " to move");
   if (failed && !end) {
     const retry = document.createElement("button");
     retry.textContent = "Retry";
@@ -503,8 +533,11 @@ function cancelBot() {
   failed = false;
   worker?.terminate();
   worker = null;
+  engine?.close();
+  engine = null;
+  engineNote = "";
 }
-function respond() {
+async function respond() {
   if (!playing() || ourTurn() || done() || pending) return;
   pending = true;
   const id = ++request,
@@ -514,6 +547,51 @@ function respond() {
     cancelBot();
     failed = true;
     render();
+  }
+  const preferred = lessons.lookup(game);
+  if (level === "deep") {
+    for (const lite of window.gambitFiles || engine?.options.lite
+      ? [true]
+      : [false, true]) {
+      try {
+        if (!engine) {
+          engine = new LocalEngine(lite);
+          el("message").textContent = lite
+            ? "Loading Stockfish Lite…"
+            : "Loading Stockfish 19…";
+          await engine.init();
+        }
+        if (id !== request) return;
+        const name = lite
+          ? "Stockfish Lite"
+          : "Stockfish · " +
+            engine.options.threads +
+            " CPU thread" +
+            (engine.options.threads > 1 ? "s" : "");
+        const result = await engine.search(game, {
+          ms: budget,
+          preferred,
+          progress(depth) {
+            if (id === request)
+              el("message").textContent = name + " · depth " + depth;
+          },
+        });
+        if (id !== request) return;
+        if (lessons.learn(game, result)) saveLessons();
+        engineNote = name + (result.depth ? " · depth " + result.depth : "");
+        pending = false;
+        offline = false;
+        commit(result.move);
+        return;
+      } catch (err) {
+        if (id !== request) return;
+        console.warn("Local engine", err.message);
+        engine?.close();
+        engine = null;
+      }
+    }
+    engineNote = "Stockfish unavailable · local policy";
+    el("message").textContent = engineNote;
   }
   try {
     worker ??= new EngineWorker();
@@ -542,6 +620,8 @@ function respond() {
       id,
       level,
       moves: history(),
+      preferred,
+      examples: lessons.list().slice(-96),
       url: asset("./policy.bin"),
     });
   } catch {
@@ -672,11 +752,16 @@ function setup(entry = null) {
   el("replace").hidden = !(started && !done() && game.history().length > 0);
 
   el("options").elements.level.value = level;
-  el("levelinfo").textContent = levels[level];
+  el("budget").value = String(budget);
+  updateOptions();
   el("setup").showModal();
 }
-el("options").onchange = () =>
-  (el("levelinfo").textContent = levels[el("options").elements.level.value]);
+function updateOptions() {
+  const selectedLevel = el("options").elements.level.value;
+  el("levelinfo").textContent = levels[selectedLevel];
+  el("thinking").hidden = selectedLevel !== "deep";
+}
+el("options").onchange = updateOptions;
 el("options").onsubmit = (e) => {
   e.preventDefault();
   const data = new FormData(e.target);
@@ -687,6 +772,8 @@ el("options").onsubmit = (e) => {
   side = practice?.side ?? data.get("side");
   if (side === "random") side = Math.random() < 0.5 ? "w" : "b";
   level = data.get("level");
+  budget = Number(data.get("budget"));
+  storage.write("budget", budget);
   flipped = side === "b";
   resigned = false;
   offline = false;
@@ -759,4 +846,110 @@ el("export").onclick = () => {
   link.download = "gambit.pgn";
   link.click();
   setTimeout(() => URL.revokeObjectURL(url), 1000);
+};
+
+let trainer;
+function countLessons() {
+  el("memoryCount").textContent =
+    lessons.records.size +
+    " / 2,048 positions · " +
+    (saved ? "on this device" : "session only");
+  el("forget").disabled = !!trainer || !lessons.records.size;
+}
+function stopTraining(message) {
+  trainer?.close();
+  trainer = null;
+  el("startTrain").textContent = "Start self-play";
+  el("origin").disabled = false;
+  el("trainStatus").textContent = message;
+  countLessons();
+}
+el("train").onclick = () => {
+  const active = started && !done();
+  el("origin").querySelector('[value="current"]').disabled = !active;
+  el("origin").value = active ? "current" : rows.length ? "random" : "initial";
+  el("trainingLine").textContent = "";
+  el("progress").value = 0;
+  el("forget").textContent = "Clear learned moves";
+  el("startTrain").disabled = pending;
+  el("trainStatus").textContent = pending
+    ? "Reopen Train after Jonathan moves."
+    : "Up to 100 half-moves. Close to stop.";
+  countLessons();
+  el("training").showModal();
+};
+el("training").onclose = () => stopTraining("Stopped");
+el("forget").onclick = () => {
+  if (el("forget").textContent !== "Confirm clear") {
+    el("forget").textContent = "Confirm clear";
+    return;
+  }
+  lessons.records.clear();
+  saveLessons();
+  el("forget").textContent = "Clear learned moves";
+  countLessons();
+};
+el("startTrain").onclick = async () => {
+  if (trainer) return stopTraining("Self-play stopped. Learned moves kept.");
+  const origin = el("origin").value;
+  const row =
+    origin === "random" && rows.length
+      ? rows[Math.floor(Math.random() * rows.length)]
+      : null;
+  const sample = row
+    ? openingGame(row.pgn).game
+    : origin === "current"
+      ? replay(history())
+      : new Chess();
+  const session = (trainer = new LocalEngine(true));
+  el("forget").textContent = "Clear learned moves";
+  el("startTrain").textContent = "Stop self-play";
+  el("origin").disabled = true;
+  el("progress").value = 0;
+  el("trainingLine").textContent =
+    row?.name || (origin === "current" ? "Current game" : "Starting position");
+  el("trainStatus").textContent = "Preparing Stockfish Lite…";
+  countLessons();
+  try {
+    await session.init();
+    let learned = 0;
+    for (let i = 1; i <= 100 && !sample.isGameOver(); i++) {
+      if (trainer !== session) return;
+      const result = await session.search(sample, {
+        nodes: 8000,
+        preferred: lessons.lookup(sample),
+      });
+      if (trainer !== session) return;
+      if (lessons.learn(sample, result)) {
+        learned++;
+        saveLessons();
+        countLessons();
+      }
+      const played = sample.move(result.move);
+      el("progress").value = i;
+      el("trainStatus").textContent =
+        i +
+        "/100 · " +
+        colorName(played.color) +
+        " played " +
+        played.san +
+        " · " +
+        learned +
+        " learned";
+    }
+    if (trainer === session)
+      stopTraining(
+        (sample.isCheckmate()
+          ? "Checkmate"
+          : sample.isDraw()
+            ? "Draw"
+            : "Session complete") +
+          " · " +
+          learned +
+          " new or improved moves",
+      );
+  } catch (error) {
+    if (trainer === session)
+      stopTraining("Training interrupted. " + error.message);
+  }
 };

@@ -3,6 +3,8 @@ import { extname } from "node:path";
 
 const read = (path) => readFileSync("dist/" + path, "utf8");
 const types = {
+  ".js": "text/javascript",
+  ".wasm": "application/wasm",
   ".png": "image/png",
   ".bin": "application/octet-stream",
   ".json": "application/json",
@@ -13,7 +15,12 @@ function embed(path) {
   const data = readFileSync("dist/" + path).toString("base64");
   return "data:" + types[extname(path)] + ";base64," + data;
 }
-const paths = ["openings.json", "policy.bin"];
+const paths = [
+  "openings.json",
+  "policy.bin",
+  "stockfish/stockfish-19-lite-single.js",
+  "stockfish/stockfish-19-lite-single.wasm",
+];
 for (const folder of ["pieces", "scene"]) {
   for (const name of readdirSync("dist/" + folder)) {
     if (name.endsWith(".png")) paths.push(folder + "/" + name);

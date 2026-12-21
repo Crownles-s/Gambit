@@ -2,7 +2,7 @@
 
 Jonathan ranks moves with a PyTorch convolutional policy trained on historical chess games. The browser implements the forward pass using typed arrays. It evaluates only legal rows in the final linear layer. The 20,480 labels use a fixed source, destination and promotion mapping. Each board has 18 feature planes for pieces, side to move, castling rights and the en passant target.
 
-## Shipped checkpoint
+## Historical starting checkpoint
 
 | Training detail | Value |
 |---|---|
@@ -24,10 +24,39 @@ python -m chess_ml_baseline train --dataset runs/history --epochs 6 --threads 2 
 
 [Dataset manifest](dataset_manifest.json) · [Epoch metrics](metrics.json)
 
-## Move selection
+## Self-play refinement in v1.1.0
 
-All modes take an immediate mating move when available. Gentle follows the policy’s highest legal score. Classic and Deep use iterative alpha-beta search to examine up to two or three half-moves, respectively. They combine material and positional values with a bounded preference for the model’s suggestions. If time expires, the bot uses the last completed depth. A web worker keeps the interface responsive. The board reports search-only fallback if the model fails to load.
+Stockfish 19 Lite played both colors from 48 seeded opening lines, using 1,500 search nodes per move and a 100 half-move cap. Unfinished games contribute move targets only. This is supervised imitation of engine self-play. The network learns a probability distribution over legal moves.
 
-The browser benchmark plays two openings with colors reversed against a capture-first baseline. A 150 ms search budget keeps this check short. Its three tactical checks cover two mates and promotion. The measurements vary with hardware.
+The first 36 games provided 3,379 unique positions. Six validation games supplied 497 positions and the final six test games supplied 476. Duplicate positions across those splits were removed, including transpositions. The historical corpus may contain overlapping openings.
 
-[Benchmark report](benchmark.json) · [Recorded games](benchmark.pgn)
+Each update used 64 self-play examples or the remainder of an epoch, plus the same number of randomly sampled historical training positions at half weight. Adam used a learning rate of 0.0006. The second of six epochs had the lowest validation loss among candidates passing both accuracy checks. The original checkpoint remains in Git at tag `v1.0.1`. The release uses the candidate for the PyTorch model and browser weights.
+
+| Measure | Historical model | Refined model |
+|---|---:|---:|
+| Legal move cross-entropy on self-play test, lower is better | 4.158 | 3.570 |
+| First prediction matched the teacher on the test set | 55/476 (11.55%) | 58/476 (12.18%) |
+| Historical validation, top prediction across all labels | 9.57% | 10.27% |
+
+Three additional correct predictions on six games are a small signal. These metrics cannot establish an Elo gain. For future runs, generate fresh games with another seed and compare paired matches before promoting weights.
+
+[Self-play records](selfplay.jsonl) · [Epochs and test results](refinement.json)
+
+To reproduce refinement, use the historical training folder above. Retrieve the previous model without changing your working tree, then run the trainer on the included games.
+
+```sh
+python -c "import pathlib, subprocess; pathlib.Path('runs/base.pt').write_bytes(subprocess.check_output(['git','show','v1.0.1:models/jonathan.pt']))"
+python -m chess_ml_baseline.refine --checkpoint runs/base.pt --games docs/selfplay.jsonl --replay runs/history --output runs/reproduced
+```
+
+## During play
+
+- **Deep** runs Stockfish 19 with its own pretrained neural evaluation, maximum skill and strength limiting off. It receives the game history and searches all legal moves. A remembered move is submitted first when available. Search always makes the final decision. A device with cross-origin isolation can use up to six threads, leaving one logical CPU free on multi-core devices. The full build uses a search hash of up to 128 MB. Lite uses one thread and 16 MB of hash. The engine and browser need additional memory.
+- **Gentle** uses the refined policy. **Classic** uses a legal exact-position memory hit when available, otherwise a two-ply alpha-beta search with a bounded policy preference. Both check for immediate mate first. If full Stockfish fails to load the site tries Lite, then a three-ply local fallback.
+- **Train** runs one game with Stockfish Lite playing both sides, up to 100 half-moves at 8,000 nodes each. It uses a separate board. Deep and Train record legal moves matching a reported principal variation at depth four or more. Memory keys include piece locations, turn, castling, en passant and the half-move clock. They omit earlier repetition history, so Classic can repeat a line. Deep considers the actual move history.
+- At the same key a deeper search wins. Ties favor the full engine, then more nodes. Depth is a heuristic for quality. The 2,048-position store removes older shallow searches first. Only engine choices are learned. A move someone plays against Jonathan never automatically becomes the target.
+- For Gentle and Classic, a worker reconstructs a small adjustment to the final neural layer from the latest 96 saved positions whenever they change. One online gradient step per example uses the legal-move softmax and normalized 32-dimensional features. Each adjustment is limited to ±0.75 logit. The saved examples persist locally and clearing them restores the shipped network on the next move. This never rewrites Stockfish weights or the repository checkpoint.
+
+## Checks
+
+The [Classic benchmark](benchmark.json) uses two openings with colors reversed, a capture-first opponent and a 150 ms search budget. [Recorded games](benchmark.pgn) vary with hardware. Its three tactical positions cover two mates and promotion. The [browser checks](../tools/check_browser.py) exercise actual Deep workers, including a queen sacrifice regression, mate, cancellation, reload and local learning.

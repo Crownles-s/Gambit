@@ -1,7 +1,8 @@
+import { Chess } from "chess.js";
 import { loadPolicy } from "./policy.js";
 import { choose, replay } from "./engine.js";
 
-let weights;
+let weights, trained;
 self.onmessage = async ({ data }) => {
   const { moves, level, url, id } = data;
   try {
@@ -14,9 +15,31 @@ self.onmessage = async ({ data }) => {
       .catch(() => null);
     const policy = await weights;
     const game = replay(moves);
-    const move = choose(game, policy, level, level === "deep" ? 1800 : 850);
+    const signature = JSON.stringify(data.examples);
+    if (policy && trained !== signature) {
+      policy.reset();
+      for (const lesson of data.examples) {
+        try {
+          const example = new Chess(lesson.fen + " 1");
+          policy(example, example.moves({ verbose: true }), lesson.move);
+        } catch {
+          /* Ignore corrupted local examples. */
+        }
+      }
+      trained = signature;
+    }
+    const legal = game.moves({ verbose: true });
+    const known =
+      level !== "gentle" && legal.find((m) => m.lan === data.preferred);
+    const move =
+      legal.find((m) => m.san.endsWith("#")) ||
+      known ||
+      choose(game, policy, level, level === "deep" ? 1800 : 850);
     self.postMessage({ id, move: move?.lan, offline: !policy });
-    if (!policy) weights = null;
+    if (!policy) {
+      weights = null;
+      trained = null;
+    }
   } catch (error) {
     self.postMessage({ id, error: error.message });
   }

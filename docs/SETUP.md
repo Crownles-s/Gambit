@@ -26,6 +26,21 @@ Open the URL printed next to Local. Stop the server with Ctrl+C. If Windows bloc
 - The opening label updates by position. **Last opening** means the current board has left the recorded lines. Click the label to explore the family. PGN includes the played line and ECO information when available.
 - Return home to pause. Resume restores the latest game saved on that browser and origin. Starting a new game replaces it. Threefold repetition and the fifty-move rule end games automatically. The bot has a move budget and players have no clock.
 
+### Give Jonathan more time
+
+**Deep** is the default for new players. Choose 3 seconds for a quick game or 30 seconds for the largest search budget. The first Deep move may take longer while the full engine loads. On slower or memory-limited devices use the included portable edition or switch to Classic. Stop an active search with Undo where available or return home.
+
+The site downloads the selected engine from its own host. The engine works on your CPU. The local Vite server sets the isolation headers needed for multiple threads. Ordinary static hosting uses one thread unless the host supplies both `Cross-Origin-Opener-Policy: same-origin` and `Cross-Origin-Embedder-Policy: require-corp` in a secure context. Serve `.wasm` as `application/wasm`. The build stages the full threaded, full single-threaded and Lite engines from npm. Allow about 200 MB for the deployed files. Never commit `node_modules` or `public/stockfish`.
+
+### Teach a position
+
+1. Play a line or start with **Openings**. Wait for Jonathan to finish moving.
+2. Choose **Train → Current game → Start self-play**. You can also pick a random opening or the starting position.
+3. Watch the saved position count and the latest move. Close or stop at any time. The original game stays intact. Deep also saves its own analyzed replies during normal play.
+4. Use **Classic** to recall an exact position, **Gentle** to try the adapted network or **Deep** for fresh analysis. To reset the local examples, choose **Train → Clear learned moves → Confirm clear**.
+
+The browser stores up to 2,048 examples for this site and browser profile. Clearing site data, changing ports or renaming a local HTML file may lose access. If storage is blocked, learning lasts for the session. Use one training tab at a time. Games and lessons are never sent to a training server.
+
 ## 3. Verify and build
 
 ```sh
@@ -37,6 +52,15 @@ npm run preview
 The production site is in `dist/`. Serve that directory over HTTP. To make a double-clickable edition, run `npm run portable` and open `dist/Gambit.html`. A subsequent build clears the output folder, so copy the HTML elsewhere before rebuilding.
 
 For games against a simple capture-first opponent and a small puzzle check, run `npm run benchmark`. It creates a dated run under `runs/` with PGN and a JSON report. To specify an unused folder and difficulty, use `npm run benchmark -- runs/my-match classic`. A star result means the game reached the move cap.
+
+For an optional browser test after `npm run portable`, install Playwright in a Python environment. The last command assumes a preview server running on port 4173 in a second terminal.
+
+```sh
+python -m pip install playwright
+python -m playwright install chromium
+python tools/check_browser.py
+python tools/check_browser.py http://localhost:4173/
+```
 
 ## 4. Upload the one repository
 
@@ -84,7 +108,7 @@ py -3.12 -m venv .venv
 
 On Linux or macOS, use `python3 -m venv .venv` and replace the Windows interpreter with `.venv/bin/python`. On macOS, install the notebook extra from the default package index, which also resolves PyTorch.
 
-In VS Code install the Python and Jupyter extensions. Open [Train.ipynb](../Train.ipynb), select the project virtual environment as kernel, and choose Run All. The notebook creates a small demonstration run from 20 illustrative opening lines. To train with a larger export, set `dataset_override` to a Path to the export folder. The website ships with the separately trained historical model described in [MODEL.md](MODEL.md).
+In VS Code install the Python and Jupyter extensions. Open [Train.ipynb](../Train.ipynb), select the project virtual environment as kernel, and choose Run All. The notebook creates a small demonstration run from 20 illustrative opening lines. To train with a larger export, set `dataset_override` to a Path to the export folder. The website ships with the self-play refined model described in [MODEL.md](MODEL.md).
 
 The commands below use `python` for the project interpreter. In PowerShell, replace it with `.\.venv\Scripts\python.exe` if the environment is inactive.
 
@@ -98,6 +122,19 @@ python -m chess_ml_baseline uci --checkpoint runs/trained/policy.pt
 Use a new output directory for each run. Both train and validation splits must contain NPZ shards. Convert older PGNs to UTF-8 first. To try the shipped weights directly, point the UCI command at `models/jonathan.pt`. Enter `uci`, `isready`, `position startpos`, then `go movetime 500` on separate lines. Wait for `bestmove`, then enter `quit`. The Python UCI plugin selects legal moves directly using the network. Search and playing levels are implemented by the website.
 
 To replace the deployed model, copy the trained checkpoint to `models/jonathan.pt`, run `python -m chess_ml_baseline.export models/jonathan.pt`, then run `python tools/reference.py` to refresh the PyTorch parity fixtures. Test, rebuild, and commit the checkpoint, browser binary, updated fixtures and run metadata together.
+
+## 7. Train another checkpoint with self-play
+
+After npm and Python setup, run the following from the repository root. These commands create new data under `runs/`. They leave the installed weights untouched.
+
+```sh
+python -m chess_ml_baseline.selfplay --seed 83 --games 48 --nodes 1500 --plies 100
+python -m chess_ml_baseline.refine --replay runs/dataset --output runs/candidate
+```
+
+Use your own historical dataset from section 6 for replay. Omit `--replay runs/dataset` to train solely on self-play and skip the historical accuracy check. Pass `--engine "path/to/stockfish"` to the first command for a native UCI engine. Larger node budgets take longer. For another run choose a new JSONL file using `--output` on selfplay and `--games` on refine. Pick a fresh refinement directory too.
+
+Inspect `runs/candidate/metrics.json`. An eligible epoch must improve validation loss, maintain initial validation top-1 accuracy and allow at most a 0.2 percentage point drop on historical validation when available. If no epoch passes, the trainer selects epoch zero and writes no candidate. Compare the untouched test results and play test matches before promoting `runs/candidate/candidate.pt` via section 6. Use fresh openings for future evaluations. The included run and reproduction commands are in [MODEL.md](MODEL.md).
 
 ## Troubleshooting
 

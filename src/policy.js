@@ -90,12 +90,43 @@ export function loadPolicy(buffer) {
   const hidden = layer(32, 1024),
     head = layer(20480, 32);
   if (offset !== buffer.byteLength) throw Error("Invalid model size");
-  return (game, moves) => {
+  // Fit a small, local residual on the frozen network's final features.
+  // Only the rows of legal actions receive a softmax cross-entropy update.
+  const residual = new Map();
+  const policy = (game, moves, teacher) => {
     const features = convolution(convolution(encode(game), conv1), conv2);
     const embedding = Float32Array.from(hidden.bias, (_, i) => {
       const value = dense(features, hidden, i);
       return Math.max(value, 0.1 * value);
     });
-    return moves.map((move) => dense(embedding, head, moveIndex(move)));
+    const norm = Math.max(1, Math.hypot(...embedding));
+    const features32 = embedding.map((x) => x / norm);
+    const ids = moves.map(moveIndex);
+    const logits = ids.map((id) => {
+      const delta = residual.get(id);
+      let adjustment = 0;
+      if (delta)
+        for (let j = 0; j < 32; j++) adjustment += delta[j] * features32[j];
+      return (
+        dense(embedding, head, id) + Math.max(-0.75, Math.min(0.75, adjustment))
+      );
+    });
+    if (teacher) {
+      const target = moves.findIndex((m) => m.lan === teacher);
+      if (target >= 0) {
+        const max = Math.max(...logits);
+        const prob = logits.map((x) => Math.exp(x - max));
+        const sum = prob.reduce((a, b) => a + b, 0);
+        ids.forEach((id, i) => {
+          const row = residual.get(id) || new Float32Array(32);
+          const step = 0.32 * (Number(i === target) - prob[i] / sum);
+          for (let j = 0; j < 32; j++) row[j] += step * features32[j];
+          residual.set(id, row);
+        });
+      }
+    }
+    return logits;
   };
+  policy.reset = () => residual.clear();
+  return policy;
 }

@@ -18,7 +18,8 @@
       </button>
       <nav>
         <button id="navplay">Play</button><button id="browse">Openings</button
-        ><button data-open="guide">How to play</button
+        ><button id="train">Train</button
+        ><button data-open="guide">Guide</button
         ><button data-open="about">About</button>
       </nav>
       <div class="utilities">
@@ -124,22 +125,63 @@
               ><input type="radio" name="level" value="gentle" />Gentle</label
             >
             <label
+              ><input type="radio" name="level" value="classic" />Classic</label
+            >
+            <label
               ><input
                 type="radio"
                 name="level"
-                value="classic"
+                value="deep"
                 checked
-              />Classic</label
+              />Deep</label
             >
-            <label><input type="radio" name="level" value="deep" />Deep</label>
           </div>
         </fieldset>
         <p id="levelinfo"></p>
+        <label id="thinking"
+          >Time per move
+          <select id="budget" name="budget">
+            <option value="1000">1 second</option>
+            <option value="3000" selected>3 seconds</option>
+            <option value="10000">10 seconds</option>
+            <option value="30000">30 seconds</option>
+          </select></label
+        >
         <p id="replace" hidden>This will replace the current game.</p>
         <button class="cta" type="submit">
           Start game <i data-lucide="arrow-right"></i>
         </button>
       </form>
+    </dialog>
+    <dialog id="training">
+      <button class="close" aria-label="Close"><i data-lucide="x"></i></button>
+      <img width="64" alt="" src="./pieces/light-knight.png" />
+      <h2>Train Jonathan</h2>
+      <p>
+        Jonathan plays both sides using Stockfish Lite on this device. Gentle
+        and Classic learn from recent moves. Deep checks every position afresh.
+      </p>
+      <label
+        >Start from
+        <select id="origin">
+          <option value="random">Random opening</option>
+          <option value="initial">Starting position</option>
+          <option value="current">Current game</option>
+        </select></label
+      >
+      <p id="trainingLine"></p>
+      <progress
+        id="progress"
+        max="100"
+        value="0"
+        aria-label="Self-play moves"
+      ></progress>
+      <p id="trainStatus" role="status">
+        One session plays up to 100 half-moves. Close to stop.
+      </p>
+      <button class="cta" id="startTrain">Start self-play</button>
+      <p class="credit" id="memoryCount"></p>
+      <button class="link" id="forget">Clear learned moves</button>
     </dialog>
     <dialog id="guide">
       <button class="close" aria-label="Close"><i data-lucide="x"></i></button>
@@ -168,13 +210,29 @@
       <button class="close" aria-label="Close"><i data-lucide="x"></i></button>
       <h2>Meet Jonathan</h2>
       <p>
-        Jonathan learned to predict moves from games by Alexander Alekhine. The
-        neural network scores the moves it would play. On Classic and Deep, it
-        also looks ahead for captures, threats and checkmates.
+        Jonathan’s network learned from historical games and engine self-play.
+        In Classic, it also checks replies. Deep uses Stockfish 19 with neural
+        evaluation.
       </p>
       <p>
-        Every move is calculated in your browser. Your current game is saved on
-        this device.
+        Moves are calculated on your device. Use Train to practice a line or
+        clear local move memory.
+      </p>
+      <p class="credit">
+        <a
+          href="https://github.com/nmrugg/stockfish.js/tree/v19.0.2"
+          target="_blank"
+          rel="noopener"
+          >Stockfish.js 19.0.2 source</a
+        >
+        ·
+        <a
+          id="gpl"
+          href="./licenses/stockfish.txt"
+          target="_blank"
+          rel="noopener"
+          >GPLv3 license</a
+        >
       </p>
       <p class="credit">
         Pixel art by

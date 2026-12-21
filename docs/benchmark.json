@@ -8,25 +8,25 @@
       "pgn": "1. e4 e5",
       "side": "w",
       "plies": 75,
-      "result": "1-0"
+      "result": "1/2-1/2"
     },
     {
       "pgn": "1. e4 e5",
       "side": "b",
-      "plies": 68,
+      "plies": 158,
       "result": "0-1"
     },
     {
       "pgn": "1. d4 d5 2. c4 e6",
       "side": "w",
-      "plies": 51,
+      "plies": 103,
       "result": "1-0"
     },
     {
       "pgn": "1. d4 d5 2. c4 e6",
       "side": "b",
-      "plies": 41,
-      "result": "1-0"
+      "plies": 94,
+      "result": "0-1"
     }
   ],
   "tactics": [

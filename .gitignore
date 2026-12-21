@@ -18,3 +18,4 @@ playwright-report/
 build/
 
 !models/jonathan.pt
+public/stockfish/
