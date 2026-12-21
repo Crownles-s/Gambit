@@ -1,0 +1,29 @@
+{
+  "name": "velvet-gambit",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "portable": "vite build && node tools/portable.js",
+    "build": "vite build",
+    "preview": "vite preview",
+    "test": "node --test tests/*.test.js",
+    "benchmark": "node tools/benchmark.js"
+  },
+  "engines": {
+    "node": ">=22.12.0"
+  },
+  "dependencies": {
+    "@fontsource/cormorant-garamond": "5.3.1",
+    "@fontsource/dm-sans": "5.3.1",
+    "@fontsource/pinyon-script": "5.3.1",
+    "@fontsource/pixelify-sans": "5.3.1",
+    "chess.js": "1.4.0",
+    "lucide": "1.94.0"
+  },
+  "devDependencies": {
+    "prettier": "^3.10.3",
+    "vite": "^7.3.8"
+  }
+}

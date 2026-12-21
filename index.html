@@ -1,0 +1,219 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#1b141a" />
+    <title>Velvet Gambit · Play chess against Vesper</title>
+    <meta
+      name="description"
+      content="Play a quiet game of chess against Vesper, a neural chess bot with three playing styles and a pixel-art board."
+    />
+    <link rel="icon" href="./pieces/light-knight.png" />
+  </head>
+  <body>
+    <header>
+      <button class="brand" id="home" aria-label="Velvet Gambit home">
+        <img src="./pieces/light-king.png" alt="" />Velvet Gambit
+      </button>
+      <nav>
+        <button id="navplay">Play</button><button id="browse">Openings</button
+        ><button data-open="guide">How to play</button
+        ><button data-open="about">About</button>
+      </nav>
+      <div class="utilities">
+        <button id="sound" aria-label="Sound" aria-pressed="true">
+          <i data-lucide="volume-2"></i><span>Sound on</span></button
+        ><button id="full" aria-label="Enter fullscreen" title="Fullscreen">
+          <i data-lucide="maximize"></i>
+        </button>
+      </div>
+    </header>
+    <main id="landing">
+      <div class="sparkles" aria-hidden="true"></div>
+      <div class="cover">
+        <div class="gate" aria-hidden="true">
+          <canvas id="vista" width="192" height="240"></canvas>
+          <img class="castle" src="./scene/keep-3-night.png" alt="" />
+          <div class="knights">
+            <img src="./pieces/light-knight.png" alt="" /><img
+              src="./pieces/dark-knight.png"
+              alt=""
+            />
+          </div>
+        </div>
+        <div class="ornament" aria-hidden="true">✧</div>
+        <h1>Velvet Gambit</h1>
+      </div>
+      <div class="invitation">
+        <p>Play chess against <em>Vesper</em></p>
+        <button class="cta" id="play">
+          <i data-lucide="play"></i><span>Play now</span>
+        </button>
+      </div>
+    </main>
+    <main id="match" hidden>
+      <section class="table">
+        <div id="above" class="player"></div>
+        <div id="board" aria-label="Chessboard" role="group"></div>
+        <div id="below" class="player"></div>
+      </section>
+      <aside>
+        <h2 id="status" aria-live="polite">Your move</h2>
+        <p id="message" role="status"></p>
+        <button id="opening">
+          <span id="title"></span><i data-lucide="book-open"></i>
+        </button>
+        <div class="turns">
+          <h3>Move history</h3>
+          <div id="moves"></div>
+        </div>
+        <div class="actions">
+          <button id="undo"><i data-lucide="undo-2"></i>Undo</button>
+          <button id="flip"><i data-lucide="arrow-up-down"></i>Flip</button>
+          <button id="export"><i data-lucide="download"></i>PGN</button>
+          <button id="resign"><i data-lucide="flag"></i>Resign</button>
+        </div>
+        <button id="new" class="cta">New game</button>
+      </aside>
+    </main>
+    <dialog id="book">
+      <button class="close" aria-label="Close"><i data-lucide="x"></i></button>
+      <h2>Opening library</h2>
+      <input
+        id="search"
+        type="search"
+        placeholder="Find a variation, move sequence or ECO code"
+        aria-label="Find an opening"
+      />
+      <p id="count" role="status"></p>
+      <div id="results"></div>
+    </dialog>
+    <dialog id="setup">
+      <button class="close" aria-label="Close"><i data-lucide="x"></i></button>
+      <h2>New game</h2>
+      <form id="options">
+        <p id="practiceName" hidden></p>
+        <fieldset id="chooseSide">
+          <legend>Play as</legend>
+          <div class="choices">
+            <label
+              ><input type="radio" name="side" value="w" checked /><img
+                src="./pieces/light-knight.png"
+                alt=""
+              />White</label
+            >
+            <label
+              ><input type="radio" name="side" value="random" /><i
+                data-lucide="shuffle"
+              ></i
+              >Random</label
+            >
+            <label
+              ><input type="radio" name="side" value="b" /><img
+                src="./pieces/dark-knight.png"
+                alt=""
+              />Black</label
+            >
+          </div>
+        </fieldset>
+        <fieldset>
+          <legend>Difficulty</legend>
+          <div class="choices">
+            <label
+              ><input type="radio" name="level" value="gentle" />Gentle</label
+            >
+            <label
+              ><input
+                type="radio"
+                name="level"
+                value="classic"
+                checked
+              />Classic</label
+            >
+            <label><input type="radio" name="level" value="deep" />Deep</label>
+          </div>
+        </fieldset>
+        <p id="levelinfo"></p>
+        <p id="replace" hidden>This will replace the current game.</p>
+        <button class="cta" type="submit">
+          Start game <i data-lucide="arrow-right"></i>
+        </button>
+      </form>
+    </dialog>
+    <dialog id="guide">
+      <button class="close" aria-label="Close"><i data-lucide="x"></i></button>
+      <h2>How to play</h2>
+      <p>
+        White moves first. Tap or click a piece, then a marked square. You can
+        also drag a piece or navigate with the arrow keys and press Enter.
+      </p>
+      <p>
+        Trap the opposing king in check to win. A pawn reaching the last rank
+        can become a queen, rook, bishop or knight. To castle, move your king
+        two squares toward the rook.
+      </p>
+      <p>
+        Choose Openings, find a variation and select Play from here. Auto-play
+        sets up the full line and gives you the next move. Undo stops at the end
+        of the opening.
+      </p>
+      <p>
+        There’s no clock. Undo takes you back to your previous turn. The game
+        automatically ends in a draw at threefold repetition or the fifty-move
+        limit. Use PGN to save a game record.
+      </p>
+    </dialog>
+    <dialog id="about">
+      <button class="close" aria-label="Close"><i data-lucide="x"></i></button>
+      <h2>Meet Vesper</h2>
+      <p>
+        Vesper learned to predict moves from games by Alexander Alekhine. The
+        neural network scores the moves it would play. On Classic and Deep, it
+        also looks ahead for captures, threats and checkmates.
+      </p>
+      <p>
+        Every move is calculated in your browser. Your current game is saved on
+        this device.
+      </p>
+      <p class="credit">
+        Pixel art by
+        <a
+          href="https://github.com/varunswaika/pixel-assets"
+          target="_blank"
+          rel="noopener"
+          >Varun Agarwal</a
+        >
+        ·
+        <a
+          href="https://creativecommons.org/licenses/by/4.0/"
+          target="_blank"
+          rel="noopener"
+          >CC BY 4.0</a
+        >
+      </p>
+    </dialog>
+    <dialog id="promotion">
+      <button class="close" aria-label="Cancel"><i data-lucide="x"></i></button>
+      <h2>Promote pawn</h2>
+      <div id="promotions"></div>
+    </dialog>
+    <dialog id="confirm">
+      <h2>Resign game?</h2>
+      <p>Vesper will win this game.</p>
+      <div class="pair">
+        <button class="close">Keep playing</button
+        ><button id="giveup">Resign</button>
+      </div>
+    </dialog>
+    <dialog id="over">
+      <button class="close" aria-label="Close"><i data-lucide="x"></i></button
+      ><img src="./pieces/light-king.png" alt="" />
+      <h2></h2>
+      <p></p>
+      <button class="cta" id="again">Play again</button
+      ><button class="close link">View board</button>
+    </dialog>
+    <script type="module" src="./src/main.js"></script>
+  </body>
+</html>

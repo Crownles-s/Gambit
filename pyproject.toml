@@ -1,0 +1,25 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "velvet-gambit"
+version = "1.0.0"
+requires-python = ">=3.10"
+dependencies = ["chess>=1.11,<2", "numpy>=1.24,<3", "zstandard>=0.22,<1", "torch>=2.6,<3"]
+
+[project.optional-dependencies]
+notebook = ["ipykernel>=6", "matplotlib>=3.7"]
+
+[project.scripts]
+chess-position = "chess_position_inspector.cli:main"
+chess-dataset = "chess_dataset_builder.cli:main"
+chess-uci = "chess_uci_adapter.cli:main"
+chess-ml = "chess_ml_baseline.cli:main"
+
+[tool.setuptools.packages.find]
+include = ["chess_*"]
+
+[tool.setuptools.package-data]
+chess_dataset_builder = ["sample.pgn"]
+chess_ml_baseline = ["demo.pgn"]

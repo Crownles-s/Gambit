@@ -1,0 +1,67 @@
+{
+  "dataset_format_version": 1,
+  "encoding_version": 1,
+  "board_shape": [
+    8,
+    8,
+    18
+  ],
+  "board_dtype": "uint8",
+  "channels": [
+    "white_pawn",
+    "white_knight",
+    "white_bishop",
+    "white_rook",
+    "white_queen",
+    "white_king",
+    "black_pawn",
+    "black_knight",
+    "black_bishop",
+    "black_rook",
+    "black_queen",
+    "black_king",
+    "white_to_move",
+    "white_kingside",
+    "white_queenside",
+    "black_kingside",
+    "black_queenside",
+    "en_passant_target"
+  ],
+  "move_count": 20480,
+  "options": {
+    "output_format": "npz",
+    "validation_percent": 10,
+    "shard_size": 4096,
+    "min_elo": null,
+    "max_elo": null,
+    "min_base_seconds": null,
+    "max_games": 400
+  },
+  "games_read": 400,
+  "games_accepted": 400,
+  "rejected": {},
+  "splits": {
+    "train": {
+      "games": 361,
+      "examples": 26652,
+      "jsonl": null,
+      "shards": [
+        "train-00000.npz",
+        "train-00001.npz",
+        "train-00002.npz",
+        "train-00003.npz",
+        "train-00004.npz",
+        "train-00005.npz",
+        "train-00006.npz"
+      ]
+    },
+    "validation": {
+      "games": 39,
+      "examples": 2852,
+      "jsonl": null,
+      "shards": [
+        "validation-00000.npz"
+      ]
+    }
+  }
+}

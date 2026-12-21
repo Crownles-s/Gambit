@@ -1,0 +1,39 @@
+[Event "?"]
+[Site "?"]
+[Date "????.??.??"]
+[Round "?"]
+[White "Vesper"]
+[Black "Capture first"]
+[Result "1-0"]
+
+1. e4 e5 2. Nf3 Nc6 3. Qe2 Rb8 4. g4 Ra8 5. Nxe5 Nxe5 6. d4 Nxg4 7. Qxg4 Rb8 8. Qxd7+ Bxd7 9. Nc3 Rc8 10. Bc4 Rb8 11. Bxf7+ Kxf7 12. O-O Rc8 13. Nd5 Rb8 14. Nxc7 Qxc7 15. a4 Qxh2+ 16. Kxh2 Bxa4 17. Rxa4 Rc8 18. Rxa7 Rxc2 19. Rxb7+ Be7 20. Be3 Rxf2+ 21. Rxf2+ Nf6 22. Kh1 Rg8 23. Kg1 Rh8 24. b4 Rg8 25. d5 Rh8 26. b5 Rg8 27. e5 Rh8 28. exf6 gxf6 29. d6 Rg8+ 30. Kh2 Rh8 31. dxe7 Rg8 32. b6 Rh8 33. Kg1 Rg8+ 34. Kh2 Rh8 35. Kg1 Rg8+ 36. Kf1 Rh8 37. Rg2 Rg8 38. e8=N+ Kxe8 39. Rxg8# 1-0
+
+[Event "?"]
+[Site "?"]
+[Date "????.??.??"]
+[Round "?"]
+[White "Capture first"]
+[Black "Vesper"]
+[Result "0-1"]
+
+1. e4 e5 2. a3 Nc6 3. a4 Qh4 4. a5 Qxe4+ 5. Qe2 Qxe2+ 6. Kxe2 Nb4 7. a6 Nxc2 8. axb7 Nxa1 9. bxa8=N Bb4 10. Nxc7+ Kd8 11. Na8 Ba6+ 12. d3 Nf6 13. Nc7 Bc8 14. Na8 Nh5 15. Nc7 Kxc7 16. d4 exd4 17. b3 Nxb3 18. Kd3 Nxc1+ 19. Kxd4 f5 20. Kd5 Nf4+ 21. Ke5 g5 22. Kxf5 Nb3 23. Kxg5 Bd6 24. Kf6 h5 25. Kf7 Rh7+ 26. Ke8 a5 27. f3 Nd4 28. g3 Rh8+ 29. Kf7 Rh7+ 30. Ke8 Rh8+ 31. Kf7 Rf8+ 32. Kg7 Nde6+ 33. Kh7 Rf7+ 34. Kg8 Rg7+ 35. Kh8 Ng6# 0-1
+
+[Event "?"]
+[Site "?"]
+[Date "????.??.??"]
+[Round "?"]
+[White "Vesper"]
+[Black "Capture first"]
+[Result "1-0"]
+
+1. d4 d5 2. c4 e6 3. cxd5 Qxd5 4. Nf3 Qxf3 5. gxf3 Nd7 6. Nc3 Rb8 7. e4 Ra8 8. Bd3 Rb8 9. O-O Ra8 10. Be3 Rb8 11. Nd5 exd5 12. exd5 Ra8 13. Bxh7 Rxh7 14. Bc1 Rxh2 15. Kxh2 Rb8 16. Bf4 Ra8 17. Bxc7 Rb8 18. Qb1 Ra8 19. a4 Rb8 20. Bxb8 Nxb8 21. Kg1 Nd7 22. Qe1+ Kd8 23. b3 Kc7 24. Qe4 Be7 25. Rac1+ Kb8 26. Qf4+ Ka8 27. Rxc8+ Nb8 28. Rxb8# 1-0
+
+[Event "?"]
+[Site "?"]
+[Date "????.??.??"]
+[Round "?"]
+[White "Capture first"]
+[Black "Vesper"]
+[Result "1-0"]
+
+1. d4 d5 2. c4 e6 3. cxd5 exd5 4. a3 Nf6 5. a4 Qd6 6. a5 Qxh2 7. Rxh2 Bb4+ 8. Nc3 Bxc3+ 9. bxc3 Nc6 10. Rxh7 Rxh7 11. a6 bxa6 12. Rxa6 Bf5 13. Rxa7 Rxa7 14. c4 Kd7 15. cxd5 Nxd5 16. e3 Nxd4 17. exd4 Be4 18. f3 Bg6 19. f4 Nxf4 20. Bxf4 c5 21. dxc5+ Kc6 22. Be5 Kxc5 23. Qd6# 1-0

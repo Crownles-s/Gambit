@@ -1,0 +1,7 @@
+* text=auto eol=lf
+*.pt binary
+*.bin binary
+*.jpg binary
+*.png binary
+public/pieces/LICENSE -text
+public/OPENINGS-LICENSE.txt -text

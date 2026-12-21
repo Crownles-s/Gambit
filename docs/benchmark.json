@@ -1,0 +1,62 @@
+{
+  "level": "classic",
+  "budgetMs": 150,
+  "plyCap": 180,
+  "opponent": "Capture first",
+  "games": [
+    {
+      "pgn": "1. e4 e5",
+      "side": "w",
+      "plies": 75,
+      "result": "1-0"
+    },
+    {
+      "pgn": "1. e4 e5",
+      "side": "b",
+      "plies": 68,
+      "result": "0-1"
+    },
+    {
+      "pgn": "1. d4 d5 2. c4 e6",
+      "side": "w",
+      "plies": 51,
+      "result": "1-0"
+    },
+    {
+      "pgn": "1. d4 d5 2. c4 e6",
+      "side": "b",
+      "plies": 41,
+      "result": "1-0"
+    }
+  ],
+  "tactics": [
+    {
+      "name": "Fool’s mate",
+      "fen": "rnbqkbnr/pppp1ppp/8/4p3/6P1/5P2/PPPPP2P/RNBQKBNR b KQkq - 0 2",
+      "accepted": [
+        "d8h4"
+      ],
+      "move": "d8h4",
+      "solved": true
+    },
+    {
+      "name": "Back rank",
+      "fen": "6k1/5ppp/8/8/8/8/8/4R1K1 w - - 0 1",
+      "accepted": [
+        "e1e8"
+      ],
+      "move": "e1e8",
+      "solved": true
+    },
+    {
+      "name": "Pawn promotion",
+      "fen": "8/P7/8/8/8/8/5K2/7k w - - 0 1",
+      "accepted": [
+        "a7a8q",
+        "a7a8r"
+      ],
+      "move": "a7a8q",
+      "solved": true
+    }
+  ]
+}
