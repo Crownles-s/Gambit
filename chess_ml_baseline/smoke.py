@@ -52,9 +52,9 @@ def run_smoke(checkpoint: Path, output: Path) -> dict:
                 outcome = board.outcome()
                 game = chess.pgn.Game.from_board(board)
                 game.headers["Date"] = "????.??.??"
-                game.headers["Event"] = "CNN compatibility smoke game"
-                game.headers["White"] = "CNN" if model_color == chess.WHITE else opponent_name
-                game.headers["Black"] = opponent_name if model_color == chess.WHITE else "CNN"
+                game.headers["Event"] = "Gambit compatibility smoke game"
+                game.headers["White"] = "Jonathan" if model_color == chess.WHITE else opponent_name
+                game.headers["Black"] = opponent_name if model_color == chess.WHITE else "Jonathan"
                 print(game, end="\n\n", file=pgn)
                 games.append({
                     "opponent": opponent_name,

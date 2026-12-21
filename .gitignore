@@ -17,4 +17,4 @@ playwright-report/
 *.log
 build/
 
-!models/vesper.pt
+!models/jonathan.pt

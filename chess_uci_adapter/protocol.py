@@ -83,9 +83,11 @@ class Turn:
 
 
 class Engine:
-    def __init__(self, strategy: Strategy, send: Callable[[str], None], log: Callable[[str], None]):
+    def __init__(self, strategy: Strategy, send: Callable[[str], None], log: Callable[[str], None],
+                 *, name: str = "Chess UCI Adapter"):
         self.board = chess.Board()
         self.strategy = strategy
+        self.name = name
         self.send = send
         self.log = log
         self.turn: Turn | None = None
@@ -100,7 +102,7 @@ class Engine:
         try:
             if command == "uci":
                 with self.lock:
-                    self.send("id name Chess UCI Adapter")
+                    self.send(f"id name {self.name}")
                     self.send("id author Chess UCI Adapter contributors")
                     self.send("uciok")
             elif command == "isready":

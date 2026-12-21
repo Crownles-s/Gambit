@@ -1,6 +1,6 @@
-# Vesper
+# Jonathan
 
-Vesper ranks moves with a PyTorch convolutional policy trained on historical chess games. The browser implements the forward pass using typed arrays. It evaluates only legal rows in the final linear layer. The 20,480 labels use a fixed source, destination and promotion mapping. Each board has 18 feature planes for pieces, side to move, castling rights and the en passant target.
+Jonathan ranks moves with a PyTorch convolutional policy trained on historical chess games. The browser implements the forward pass using typed arrays. It evaluates only legal rows in the final linear layer. The 20,480 labels use a fixed source, destination and promotion mapping. Each board has 18 feature planes for pieces, side to move, castling rights and the en passant target.
 
 ## Shipped checkpoint
 

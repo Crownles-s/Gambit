@@ -38,7 +38,7 @@ html = html
   .replace(
     entry[0],
     () =>
-      '<script type="module">window.velvetFiles=' +
+      '<script type="module">window.gambitFiles=' +
       JSON.stringify(assets) +
       ";\n" +
       code +
@@ -62,4 +62,4 @@ html = html.replace(
   "</body>",
   () => '<script type="text/plain" id="licenses">' + text + "</script></body>",
 );
-writeFileSync("dist/Velvet_Gambit.html", html);
+writeFileSync("dist/Gambit.html", html);

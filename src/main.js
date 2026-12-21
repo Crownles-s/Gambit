@@ -51,9 +51,9 @@ const pieces = {
 };
 const levels = {
   gentle:
-    "Vesper follows the neural network and takes any immediate checkmate.",
-  classic: "Vesper checks your possible replies before moving.",
-  deep: "Vesper looks up to three half-moves ahead and takes a little longer.",
+    "Jonathan follows the neural network and takes any immediate checkmate.",
+  classic: "Jonathan checks your possible replies before moving.",
+  deep: "Jonathan looks up to three half-moves ahead and takes a little longer.",
 };
 const colorName = (color) => (color === "w" ? "White" : "Black");
 function sprite(piece) {
@@ -325,9 +325,9 @@ el("opening").onclick = () =>
   openLibrary(current?.matches[0].name.split(":")[0] || "");
 
 function conclusion() {
-  if (resigned) return ["You resigned", "Vesper wins by resignation."];
+  if (resigned) return ["You resigned", "Jonathan wins by resignation."];
   if (game.isCheckmate())
-    return [game.turn() === side ? "Vesper wins" : "You win!", "Checkmate"];
+    return [game.turn() === side ? "Jonathan wins" : "You win!", "Checkmate"];
   if (game.isStalemate()) return ["Draw", "Stalemate"];
   if (game.isInsufficientMaterial()) return ["Draw", "Insufficient material"];
   if (game.isThreefoldRepetition()) return ["Draw", "Threefold repetition"];
@@ -348,7 +348,7 @@ function pieceBar(id, color, log) {
       );
   el(id).replaceChildren(
     sprite({ type: you ? "k" : "n", color }),
-    you ? "You" : "Vesper",
+    you ? "You" : "Jonathan",
     label,
     taken,
   );
@@ -406,7 +406,7 @@ function render(move) {
       ? "Move interrupted"
       : ourTurn()
         ? "Your move"
-        : "Vesper is thinking…");
+        : "Jonathan is thinking…");
   el("message").textContent =
     end?.[1] ??
     (failed
@@ -741,9 +741,9 @@ el("export").onclick = () => {
         ? "1-0"
         : "0-1"
       : "1/2-1/2";
-  game.setHeader("White", side === "w" ? "Player" : "Vesper");
-  game.setHeader("Black", side === "b" ? "Player" : "Vesper");
-  game.setHeader("Event", "Velvet Gambit");
+  game.setHeader("White", side === "w" ? "Player" : "Jonathan");
+  game.setHeader("Black", side === "b" ? "Player" : "Jonathan");
+  game.setHeader("Event", "Gambit");
   game.setHeader("Result", result);
   game.removeHeader("ECO");
   game.removeHeader("Opening");
@@ -756,7 +756,7 @@ el("export").onclick = () => {
   );
   const link = document.createElement("a");
   link.href = url;
-  link.download = "velvet-gambit.pgn";
+  link.download = "gambit.pgn";
   link.click();
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 };

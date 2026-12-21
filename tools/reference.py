@@ -5,7 +5,7 @@ from pathlib import Path
 import chess
 from chess_ml_baseline.model import ModelPlayer, load_policy
 
-player = ModelPlayer(load_policy(Path("models/vesper.pt")))
+player = ModelPlayer(load_policy(Path("models/jonathan.pt")))
 fixtures = []
 for line in ("", "e2e4", "e2e4 c7c5 g1f3 d7d6", "e2e4 a7a6 e4e5 d7d5"):
     board = chess.Board()

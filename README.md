@@ -1,8 +1,8 @@
-# Velvet Gambit
+# Gambit
 
-Play Vesper, a small neural chess engine that runs in your browser. Take White or Black, or jump straight to the end of a named opening and make the next move.
+Play Jonathan, a small neural chess engine that runs in your browser. Take White or Black, or jump straight to the end of a named opening and make the next move.
 
-![Velvet Gambit with two pixel knights at dusk](docs/landing.jpg)
+![Gambit with two pixel knights at dusk](docs/landing.jpg)
 
 ## Run locally
 

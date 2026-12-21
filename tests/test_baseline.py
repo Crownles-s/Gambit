@@ -56,6 +56,7 @@ class BaselineTests(unittest.TestCase):
         ]
         board = chess.Board()
         with chess.engine.SimpleEngine.popen_uci(command, timeout=10) as engine:
+            self.assertEqual(engine.id["name"], "Jonathan")
             engine.ping()
             for _ in range(4):
                 result = engine.play(board, chess.engine.Limit(time=0.5))

@@ -35,8 +35,8 @@ for (const pgn of openings) {
   for (const side of ["w", "b"]) {
     const { game } = openingGame(pgn);
     const names = {
-      w: side === "w" ? "Vesper" : "Capture first",
-      b: side === "b" ? "Vesper" : "Capture first",
+      w: side === "w" ? "Jonathan" : "Capture first",
+      b: side === "b" ? "Jonathan" : "Capture first",
     };
     game.setHeader("White", names.w);
     game.setHeader("Black", names.b);

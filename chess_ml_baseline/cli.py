@@ -50,6 +50,7 @@ def main(argv: list[str] | None = None) -> int:
             engine = Engine(
                 player, lambda line: print(line, flush=True),
                 lambda line: print(line, file=sys.stderr, flush=True),
+                name="Jonathan",
             )
             for line in sys.stdin:
                 if not engine.command(line):

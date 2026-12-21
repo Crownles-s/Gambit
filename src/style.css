@@ -253,12 +253,12 @@ nav button:hover,
 }
 h1 {
   font:
-    400 min(15.7vw, 23vh) "Pinyon Script",
+    400 min(21vw, 24vh) "Pinyon Script",
     cursive;
   white-space: nowrap;
   position: absolute;
   z-index: 2;
-  left: 49%;
+  left: 48%;
   top: 51%;
   transform: translate(-50%, -50%);
   margin: 0;
@@ -732,7 +732,7 @@ aside .cta {
     margin-top: 30px;
   }
   h1 {
-    font-size: 16.5vw;
+    font-size: 24vw;
     top: 49%;
   }
   #landing {
