@@ -1,0 +1,31 @@
+{
+  "2013-04.zst": {
+    "games": 4290,
+    "sha256": "11c795d3c81c49fa97cd958b0984c044410c78ad90f454ed08abb57ab7d00d52"
+  },
+  "2013-05.zst": {
+    "games": 4260,
+    "sha256": "f044607c9f565831524dbedfd474100c8604dba008600bfaf1b7a48ced74c17b"
+  },
+  "2013-06.zst": {
+    "games": 6233,
+    "sha256": "fef2a88dcdb386eacf02800d119737079d9be154ed986007fe4f8b5bb76741e8"
+  },
+  "train": {
+    "positions": 451226,
+    "games": 14783
+  },
+  "2013-07.zst": {
+    "games": 1707,
+    "sha256": "51da6cfc0a6aa6e5f71a21691650dad0dc1adcabb5ba9e7de36f559ffb17a1f7"
+  },
+  "validation": {
+    "positions": 25110,
+    "games": 853
+  },
+  "test": {
+    "positions": 25411,
+    "games": 854
+  },
+  "rating": 1800
+}

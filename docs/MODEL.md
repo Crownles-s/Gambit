@@ -1,6 +1,22 @@
 # Jonathan
 
-## Shipped model in v1.4.0
+## Version 1.5
+
+Jonathan continued training from the v1.4 weights on 451,226 sampled positions from 14,783 additional games in the April–June 2013 Lichess rated archives. Across both runs, 21,639 human games contributed to training. Each round removes duplicate sampled positions within that round. Positions can recur across rounds.
+
+July supplied 25,110 validation positions and 25,411 separate test positions. Both players needed a rating of 1,800 or above. The best validation loss came from epoch 4 of four.
+
+| July test | v1.4 | v1.5 |
+|---|---:|---:|
+| Top 1 | 36.98% | 38.58% |
+| Top 5 | 74.55% | 76.55% |
+| Cross-entropy | 2.1237 | 2.0608 |
+
+[Training metrics](metrics-15.json) · [Manifest](lichess-15.json) · [Paired games](duel-15.pgn). These tests measure the neural policy. Stockfish in Deep is unchanged.
+
+To reproduce, follow section 8 of the setup guide with months 04, 05 and 06 for training and month 07 for holdout. Use `--cap 6500 --workers 5` for corpus preparation, then `--base models/v1.4.pt --epochs 4 --threads 3` for the spatial trainer. See section 9 for the automatic workflow.
+
+## Version 1.4
 
 Gentle and Classic use a PyTorch convolutional network trained on [Lichess rated games](https://database.lichess.org/). The browser runs the same weights locally. Deep uses its own Stockfish neural evaluation and search.
 

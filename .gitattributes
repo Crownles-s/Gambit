@@ -5,3 +5,4 @@
 *.png binary
 public/pieces/LICENSE -text
 public/OPENINGS-LICENSE.txt -text
+*.cmd text eol=crlf

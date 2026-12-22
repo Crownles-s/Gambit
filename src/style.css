@@ -1401,3 +1401,7 @@ nav button:hover {
     font-size: 12px;
   }
 }
+#training .repeat {
+  display: block;
+  margin-top: 12px;
+}

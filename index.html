@@ -304,6 +304,15 @@
           <option value="current">Current game</option>
         </select></label
       >
+      <label class="repeat"
+        >Auto-train
+        <select id="rounds">
+          <option value="1">One game</option>
+          <option value="5">5 games</option>
+          <option value="20">20 games</option>
+          <option value="0">Until stopped</option>
+        </select>
+      </label>
       <p id="trainingLine"></p>
       <progress
         id="progress"
@@ -386,7 +395,7 @@
       <button id="credits">Download license notices</button>
       <p>
         Jonathan’s network builds on historical games and engine self-play. Its
-        latest training used 209,226 positions from 6,856
+        latest training used 451,226 more positions from 14,783
         <a href="https://database.lichess.org/" target="_blank" rel="noopener"
           >Lichess rated games</a
         >

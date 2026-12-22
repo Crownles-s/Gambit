@@ -51,7 +51,7 @@ def process(row):
             if 1 < len(choices) <= 96:
                 target = move if game.turn else chess.Move(move.from_square ^ 56, move.to_square ^ 56, move.promotion)
                 key = b._transposition_key()
-                result.append((key, np.packbits(board_to_tensor(b)), encode_choices(b, choices), choices.index(target)))
+                result.append((key, np.packbits(board_to_tensor(b)), np.asarray(encode_choices(b, choices),dtype=np.uint16), choices.index(target)))
         game.push(move)
     return tuple(m.uci() for m in moves), result
 

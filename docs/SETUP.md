@@ -36,8 +36,9 @@ The site downloads the selected engine from its own host. The engine works on yo
 
 1. Play a line or start with **Openings**. Wait for Jonathan to finish moving.
 2. Choose **Train → Current game → Start self-play**. You can also pick a random opening or the starting position.
-3. Watch the saved position count and the latest move. Close or stop at any time. The original game stays intact. Deep also saves its own analyzed replies during normal play.
-4. Use **Classic** to check learned moves against tactical search, **Gentle** to try the adapted network or **Deep** for fresh analysis. To reset the local examples, choose **Train → Clear learned moves → Confirm clear**.
+3. Set **Auto-train** to one game, 5 games, 20 games or **Until stopped**. Each session runs for up to 100 half-moves per game. After the first game Jonathan selects fresh openings. This mode teaches the local move memory. Keep the tab and training dialog open.
+4. Watch the saved position count and the latest move. Close or stop at any time. The original game stays intact. Deep also saves its own analyzed replies during normal play.
+5. Use **Classic** to check learned moves against tactical search, **Gentle** to try the adapted network or **Deep** for fresh analysis. To reset the local examples, choose **Train → Clear learned moves → Confirm clear**.
 
 The browser stores up to 2,048 examples for this site and browser profile. Clearing site data, changing ports or renaming a local HTML file may lose access. If storage is blocked, learning lasts for the session. Use one training tab at a time. Games and lessons are never sent to a training server.
 
@@ -175,6 +176,18 @@ python -m chess_ml_baseline.spatial --dataset runs/corpus --base models/historic
 Compare `runs/corpus/manifest.json` with the [release manifest](lichess-manifest.json). Check `runs/spatial/metrics.json` for validation and test scores. To promote a candidate, preserve the current checkpoint and follow section 6 with `runs/spatial/candidate.pt`. Run `python tools/compare.py` to compare the installed model against the older policy. It writes `runs/comparison.pgn`. The repository must be installed in editable mode for this command.
 
 For additional training, supply new months to `--train`, a separate later month to `--holdout` and `--base models/jonathan.pt` to continue from the deployed network. Use new evaluation games for each round. Limit a first trial with `--cap 500` per training month, lower `--workers` on smaller machines and keep the rating filter with `--rating 1800`. The parser streams compressed PGN but retains unique samples and keys in RAM. Divide very large months into bounded runs. The model accepts up to 96 candidate moves in this training pipeline. Browser and UCI inference score all legal moves.
+
+## 9. Automatic neural training
+
+For permanent changes to the model, complete the Node and Python setup first. On Windows, double-click `Train-Jonathan.cmd` in the repository. On any platform use the project interpreter from the repository root.
+
+```sh
+python -m chess_ml_baseline.auto --rounds 1
+```
+
+Each round downloads two consecutive CC0 standard rated months into `data/`. It starts with August and September 2013 and remembers the next pair in `models/auto.json`. The first month supplies training games. The second supplies separate validation and test games. The default filters retain both players rated at least 1,800, cap training at 6,500 eligible games and run four epochs using three workers. Use `--rounds 3` to continue unattended for three rounds or reduce load with `--workers 2 --cap 1500`. Each round requires disk space for two complete archives and intermediate tensors. Newer archives can be much larger. Run one trainer at a time.
+
+The candidate must beat the installed model on test loss and top-1 accuracy, while matching or improving top-5 accuracy. The best validation epoch is checked on at least 1,000 test positions. A rejected model remains in `runs/auto`. A passing model replaces the local weights and browser fixtures, runs the JavaScript tests and builds `dist/Gambit.html`. The trainer saves the prior model under the attempt’s `fit/previous` directory and restores the model files on a test or build failure. If the build failed, rebuild after resolving the error. Back up any custom changes before training. No changes are pushed to GitHub. The trainer exits after the requested rounds. Play the new file in `dist` and use **Train → Restore** for your saved lessons.
 
 ## Troubleshooting
 

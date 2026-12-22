@@ -988,7 +988,7 @@ function stopTraining(message) {
   trainer?.close();
   trainer = null;
   el("startTrain").textContent = "Start self-play";
-  el("origin").disabled = false;
+  el("origin").disabled = el("rounds").disabled = false;
   el("trainStatus").textContent = message;
   countLessons();
 }
@@ -1008,6 +1008,14 @@ el("train").onclick = () => {
     ? "Reopen Train after Jonathan moves."
     : "Up to 100 half-moves. Close to stop.";
   countLessons();
+  el("rounds").onchange = () => {
+    if (!pending)
+      el("trainStatus").textContent =
+        el("rounds").value === "1"
+          ? "Up to 100 half-moves. Close to stop."
+          : "New opening after each game. Uses your CPU until complete or closed.";
+  };
+  el("rounds").onchange();
   el("training").showModal();
 };
 el("training").onclose = () => stopTraining("Stopped");
@@ -1025,11 +1033,12 @@ el("forget").onclick = () => {
 el("startTrain").onclick = async () => {
   if (trainer) return stopTraining("Self-play stopped. Learned moves kept.");
   const origin = el("origin").value;
+  const rounds = Number(el("rounds").value);
   const row =
     origin === "random" && rows.length
       ? rows[Math.floor(Math.random() * rows.length)]
       : null;
-  const sample = row
+  let sample = row
     ? openingGame(row.pgn).game
     : origin === "current"
       ? replay(displayed().history())
@@ -1037,7 +1046,7 @@ el("startTrain").onclick = async () => {
   const session = (trainer = new LocalEngine(true));
   el("forget").textContent = "Clear learned moves";
   el("startTrain").textContent = "Stop self-play";
-  el("origin").disabled = true;
+  el("origin").disabled = el("rounds").disabled = true;
   el("progress").value = 0;
   el("trainingLine").textContent =
     row?.name ||
@@ -1051,37 +1060,61 @@ el("startTrain").onclick = async () => {
   try {
     await session.init();
     let learned = 0;
-    for (let i = 1; i <= 100 && !sample.isGameOver(); i++) {
-      if (trainer !== session) return;
-      const result = await session.search(sample, {
-        nodes: 8000,
-        preferred: lessons.lookup(sample),
-      });
-      if (trainer !== session) return;
-      if (lessons.learn(sample, result)) {
-        learned++;
-        saveLessons();
-        countLessons();
+    const pool = rows.slice();
+    for (
+      let round = 1;
+      trainer === session && (!rounds || round <= rounds);
+      round++
+    ) {
+      const counter = "Game " + round + (rounds ? " of " + rounds : "");
+      if (round > 1) {
+        if (!pool.length) pool.push(...rows);
+        const opening = pool.splice(
+          Math.floor(Math.random() * pool.length),
+          1,
+        )[0];
+        sample = opening ? openingGame(opening.pgn).game : new Chess();
+        el("trainingLine").textContent = opening?.name || "Starting position";
+        el("progress").value = 0;
       }
-      const played = sample.move(result.move);
-      el("progress").value = i;
-      el("trainStatus").textContent =
-        i +
-        "/100 · " +
-        colorName(played.color) +
-        " played " +
-        played.san +
-        " · " +
-        learned +
-        " learned";
+      for (let i = 1; i <= 100 && !sample.isGameOver(); i++) {
+        if (trainer !== session) return;
+        const result = await session.search(sample, {
+          nodes: 8000,
+          preferred: lessons.lookup(sample),
+        });
+        if (trainer !== session) return;
+        if (lessons.learn(sample, result)) {
+          learned++;
+          saveLessons();
+          countLessons();
+        }
+        const played = sample.move(result.move);
+        el("progress").value = i;
+        el("trainStatus").textContent =
+          counter +
+          " · " +
+          i +
+          "/100 · " +
+          colorName(played.color) +
+          " played " +
+          played.san +
+          " · " +
+          learned +
+          " learned";
+      }
+      if (trainer === session && (!rounds || round < rounds))
+        await new Promise((resolve) => setTimeout(resolve, 350));
     }
     if (trainer === session)
       stopTraining(
-        (sample.isCheckmate()
-          ? "Checkmate"
-          : sample.isDraw()
-            ? "Draw"
-            : "Session complete") +
+        (rounds > 1
+          ? rounds + " games complete"
+          : sample.isCheckmate()
+            ? "Checkmate"
+            : sample.isDraw()
+              ? "Draw"
+              : "Session complete") +
           " · " +
           learned +
           " new or improved moves",
