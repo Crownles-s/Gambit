@@ -1,3 +1,7 @@
+import { lesson, phases } from "./coach.js";
+import { arrow } from "./boardKit.js";
+import { player } from "./record.js";
+import { practice, rememberPuzzle } from "./academy.js";
 import { crest } from "./heraldry.js";
 import { Chess } from "chess.js";
 import { LocalEngine } from "./stockfish.js";
@@ -59,6 +63,7 @@ function jobFor(game, start, side, book, deep = false, imported = false) {
       rows: [],
       deep,
       corrections: 0,
+      owner: player(),
       headers: game.getHeaders(),
     });
   }
@@ -128,6 +133,7 @@ async function run(j, remember) {
             )
               j.corrections++;
           } else if (!j.imported && !j.auto) remember(board, row.best);
+          if (j.imported || row.color === j.side) rememberPuzzle(row, j.owner);
           j.rows.push(row);
           if (current === j) add(row, j.rows.length - 1);
           notify(j);
@@ -248,6 +254,10 @@ function add(row, index) {
       : "Jonathan",
     white ? "b" : "w",
   );
+  el("phaseScores").textContent =
+    (current.imported ? "Both sides" : "Your moves") +
+    " · " +
+    phases(current.rows, current.imported ? null : current.side);
   if (index === 0) pick(0);
   else el("rvNext").disabled = selected >= index;
 }
@@ -260,6 +270,17 @@ function pick(index, best = false) {
     board = new Chess(m.before),
     move = board.move(best ? row.best.move : m.lan);
   drawBoard(board, move, best ? "Best" : row.verdict);
+  const info = lesson(row);
+  const route = best ? row.best.variation?.[1] : info.reply;
+  if (route && el("replyArrow").checked)
+    arrow(el("reviewBoard"), route, flipped);
+  el("coachText").textContent = info.tag + " · " + info.text;
+  el("alternativeLine").textContent = row.alternative.length
+    ? (row.actual.move === row.best.move
+        ? "Alternative   "
+        : "Played line   ") + row.alternative.join("  ")
+    : "";
+  el("retryMove").disabled = false;
   const value = best ? row.best : row.after;
   el("meter").style.height = quality(value.value) + "%";
   el("verdict").replaceChildren(
@@ -320,6 +341,11 @@ function drawBoard(board, move, verdict) {
     pos.append(tile);
   }
 }
+el("retryMove").onclick = () => {
+  const row = current?.rows[selected];
+  if (row) practice(row);
+};
+el("replyArrow").onchange = () => pick(selected, alternative);
 el("rvPrev").onclick = () => pick(selected - 1);
 el("rvNext").onclick = () => pick(selected + 1);
 el("rvFlip").onclick = () => {
@@ -367,11 +393,15 @@ export function showReport(
   flipped = side === "b";
   selected = 0;
   alternative = false;
+  el("retryMove").disabled = true;
   el("study").hidden = !callback;
   el("deepen").disabled = deep;
   el("deepen").onclick = () =>
     showReport(game, side, start, callback, remember, book, true);
   for (const id of [
+    "phaseScores",
+    "alternativeLine",
+    "coachText",
     "scores",
     "graph",
     "reviewBoard",

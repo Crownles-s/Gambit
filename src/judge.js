@@ -70,7 +70,8 @@ export async function judge(engine, board, played, book, nodes) {
   };
   let best = await search(nodes);
   let actual = best,
-    gap = 0;
+    gap = 0,
+    other;
   if (best.move !== played.lan) {
     actual = await search(nodes, [played.lan]);
     const sign = played.color === "w" ? 1 : -1;
@@ -85,7 +86,7 @@ export async function judge(engine, board, played, book, nodes) {
     }
     if (actual.value * sign > best.value * sign) best = actual;
   } else if (!forced && !book) {
-    const other = await search(
+    other = await search(
       nodes,
       legal.filter((m) => m !== played.lan),
     );
@@ -105,6 +106,12 @@ export async function judge(engine, board, played, book, nodes) {
     after,
     book,
     color: played.color,
+    actual,
+    alternative: other
+      ? variation(board, other.variation)
+      : actual.move !== best.move
+        ? variation(board, actual.variation)
+        : [],
     line: variation(board, best.variation),
   };
 }

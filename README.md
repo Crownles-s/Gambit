@@ -25,6 +25,10 @@ Open the local URL Vite prints. Keep the terminal open while playing. On later v
 4. Select a move in the table or graph. Step with the arrows under the board or the left and right keys. **Show best** compares the engine line. **Deeper review** gives Stockfish more time. Elo ranges are estimates.
 5. Use **PGN** to save your game. Leave the tab open after a duel while Jonathan reviews mistakes and saves corrections.
 
+## The Academy
+
+Open **Academy** for puzzles from your mistakes and three practice positions. In a review, **Retry move** restores the position just before the selected move. A gold arrow shows the engine reply when available. **Show best** switches to the suggested continuation. The coach identifies tactical patterns on the suggested move. The phase figures are 100 minus average estimated quality loss, with the first ten moves or book positions classed as opening and low-material positions as endgames. Imported games contribute puzzles for either color.
+
 ## The Forge · Train from your own database
 
 1. Open **Train → Database → Choose databases**. Select one or more standard chess files in PGN, TXT with PGN moves, PGN.GZ or PGN.ZST format. Compressed files can stay compressed.

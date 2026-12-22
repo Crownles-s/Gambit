@@ -52,6 +52,7 @@
           <i data-lucide="play"></i><span>Begin the duel</span>
         </button>
         <button id="importGame" data-open="importer">Analyze a game</button>
+        <div class="courtLinks"><button id="openAcademy">Academy</button></div>
         <button id="lastDuel" hidden>Review last duel</button>
       </div>
     </main>
@@ -158,6 +159,17 @@
           </div>
           <div id="verdict"></div>
           <div id="line"></div>
+          <div id="alternativeLine"></div>
+          <div class="mentor">
+            <p id="coachText"></p>
+            <div>
+              <label
+                ><input type="checkbox" id="replyArrow" checked /> Reply
+                arrow</label
+              >
+              <button id="retryMove">Retry move</button>
+            </div>
+          </div>
         </section>
         <section class="reviewRight">
           <div class="summary">
@@ -184,6 +196,10 @@
             <button id="study">Study on board</button
             ><button id="deepen">Deeper review</button>
           </div>
+          <div
+            id="phaseScores"
+            title="100 minus mean quality loss per phase"
+          ></div>
           <details>
             <summary>Move symbols</summary>
             <div id="legend"></div>
@@ -287,6 +303,23 @@
           Begin the duel <i data-lucide="arrow-right"></i>
         </button>
       </form>
+    </dialog>
+    <dialog id="academy" class="miniDialog">
+      <button class="close" aria-label="Close"><i data-lucide="x"></i></button>
+      <small class="eyebrow">The Academy</small>
+      <h2 id="drillTheme"></h2>
+      <div id="drillNumber"></div>
+      <div
+        id="drillBoard"
+        class="miniBoard"
+        role="group"
+        aria-label="Puzzle board"
+      ></div>
+      <p id="drillNote" role="status"></p>
+      <div class="tools">
+        <button id="revealMove">Show answer</button
+        ><button id="nextDrill">Next puzzle</button>
+      </div>
     </dialog>
     <dialog id="training">
       <button class="close" aria-label="Close"><i data-lucide="x"></i></button>
