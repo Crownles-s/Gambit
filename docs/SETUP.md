@@ -1,4 +1,4 @@
-# Set up Gambit 3.0.0
+# Set up Gambit 3.1.0
 
 [Player’s guide](PLAY.md) · [Build and verify](#3-verify-and-build) · [Multiplayer](#private-rooms) · [GitHub](#4-upload-the-one-repository) · [Python](#6-optional-python-and-notebook-setup) · [Troubleshooting](#troubleshooting)
 
@@ -328,16 +328,29 @@ The candidate must beat the installed model on test loss and top-1 accuracy, whi
 
 These optional commands use the repository root. Both downloads already contain the network and tablebases.
 
-After `npm ci`, run one of these Node commands with a new output path. The arguments are games, output file, starting weights or `new`, and simulations per move. The first continues the shipped MCTS weights. The second repeats the original warm start and self-play recipe. Training runs on the CPU.
+After `npm ci`, run one of these Node commands with a new output path. The arguments are games, output file, starting weights or `new`, and simulations per move. The first continues the shipped MCTS weights. The second repeats the original 3.0 warm start and self-play recipe. Training runs on the CPU.
 
 ```sh
 node tools/reinforce.js 8 runs/candidate-tree.json src/treeWeights.json 16
 node tools/reinforce.js 24 runs/rebuilt-tree.json new 12
 ```
 
-Each completed game writes the candidate to the chosen path. To test one in the app, back up `src/treeWeights.json`, copy the candidate over that file, run `npm test` and `npm run portable`, then open the build in a clean browser profile. Existing local MCTS weights take priority. Compare both versions in the same [benchmark](PLAY.md#measure-jonathan). Restore the original if needed. This workflow is independent of the Python spatial trainer.
+Each completed game writes the candidate to the chosen path. To test one in the app, back up `src/treeWeights.json`, copy the candidate over that file, run `npm test` and `npm run portable`, then open the build in a clean browser profile. Choose **Train → Neural self-play → Active network → 3.1 · Expanded training** to select your replacement. The displayed benchmark is the release measurement and will not update for a custom checkpoint. Compare both versions in the same [benchmark](PLAY.md#measure-jonathan). Restore the original if needed. This workflow is independent of the Python spatial trainer.
 
 To regenerate the offline endgames, install a C++17 compiler accessible as `g++` and use the Python environment from section 6. Run `python tools/endings.py`. It rewrites `src/endingData.json`. Expect maximum distances of 32 plies for the rook and 20 for the queen. Run `npm test` and rebuild. No extra data download is needed.
+
+## 11. Repeat the 3.1 training and matches
+
+The download already includes both networks. For a complete rerun use the Node and Python environments from sections 1 and 6. Place the [January 2013 archive](https://database.lichess.org/standard/lichess_db_standard_rated_2013-01.pgn.zst) in `data/2013-01.zst` without extracting it. Use the original file because the script checks the archive checksum. Leave at least 4 GB of working disk space and several GB of free memory for features, PyTorch and workers. Choose an unused output directory.
+
+```sh
+npm ci
+python tools/treeExperiment.py data/2013-01.zst runs/experiment --workers 4
+```
+
+The runner uses up to eight parallel jobs. Choose `--workers 1` for lower CPU use. It plays the baseline, prepares the samples, fits the two heads, runs eight self-play branches, averages their parameters, plays the second match, validates the networks and replays all PGNs. The fixed search budget makes the matches CPU intensive. Stockfish’s limited-strength choices can vary across runs.
+
+Compare `runs/experiment/report/results.json`, `before.pgn` and `after.pgn` in that report folder with the [bundled comparison](mcts/README.md). `runs/experiment/after.json` contains your new candidate. The script leaves the deployed models untouched.
 
 ## Troubleshooting
 

@@ -4,6 +4,12 @@
 
 For a first game choose White and Gentle. For an immediate check of game review, choose **Analyze**, paste `1. f3 e5 2. g4 Qh4#` and choose **Analyze game**. Wait for all four half-moves, select **g4** and try **Retry move**. The puzzle starts before White’s mistake.
 
+## Choosing Jonathan’s MCTS model
+
+Open **Train → Neural self-play → Active network**. Select **3.1 · Expanded training** for the new weights or **3.0 · Original** for the baseline. Choose **My local training** to resume a saved browser model. Switching networks preserves local training. Close the dialog and choose **Begin the duel → MCTS** or select MCTS in the Arena. Adaptive also uses this network.
+
+An existing local model stays available after updating. If you start a training game from a bundled network with local training already present, confirm replacement only if you want the next completed game to take its place. Use **Kingdom → The vault** first to keep a copy. The comparison shown under Train comes from the [release matches](mcts/README.md) and stays fixed while you play.
+
 ## New in 3.0
 
 ### Timed duels and Adaptive play
@@ -13,7 +19,7 @@ Choose **Begin the duel → Chess clock**. The first number is minutes per side 
 - **Home** pauses the game. Choose **Resume game** to continue. Tab switching, hints, analysis, promotion and engine loading consume the active side’s time. Returning after a reload accounts for time since the last save. Use Home before leaving. Deep reduces its thinking budget in timed games.
 - A player out of time loses unless the opponent lacks mating material under Gambit’s material check. The archive and PGN include the time control and flag result. Timed games have no Undo. Clocks apply to duels against Jonathan. Friends and Arena keep their existing time rules.
 - **Adaptive** uses your previous replies and your tendency to check and capture. Finish a duel with at least one human move first. **Kingdom → The vault → Forget my playing style** clears the active player’s tendencies while preserving games. No coaching reports are generated.
-- **MCTS** uses a compact policy and value network to guide a tree search. **Train → Neural self-play → Train one game** runs a game on this device. You can stop early and discard it. A saved update is shared across players. **Use shipped model** resets only this experimental network. Back up first.
+- **MCTS** uses a compact policy and value network to guide a tree search. **Train → Neural self-play → Train one game** runs a game on this device. You can stop early and discard it. A saved update is shared across players. **Delete local model** clears your browser’s MCTS adjustments and returns to the default network. Back up first.
 
 ### Opening practice and endgames
 

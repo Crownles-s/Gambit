@@ -59,11 +59,15 @@ def check(page, url, extended):
     click("#home")
     click("#train")
     click("#treePanel summary")
+    page.select_option("#treeChoice", "baseline")
+    assert "24 self-play" in page.inner_text("#treeNote")
+    page.select_option("#treeChoice", "trained")
+    assert "30,000 rated games" in page.inner_text("#treeNote")
     click("#treeTrain")
     page.wait_for_function("document.querySelector('#treeNote').textContent.includes('Playing')")
     if extended:
         page.wait_for_function("localStorage['vg-tree']!==undefined", timeout=110000)
-        assert page.evaluate("JSON.parse(localStorage['vg-tree']).games===25")
+        assert page.evaluate("JSON.parse(localStorage['vg-tree']).games===1049")
     else:
         click("#treeTrain")
     click("#training .close")

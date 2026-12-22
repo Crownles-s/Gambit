@@ -1,0 +1,50 @@
+{
+  "before": {
+    "wins": 34,
+    "draws": 13,
+    "losses": 53,
+    "white": 24.5,
+    "black": 16.0,
+    "points": 40.5,
+    "elo": 1253.18,
+    "interval": [
+      1185.05,
+      1316.53
+    ],
+    "sha256": "10a461435a93a4e49a5696d693846ba81b04d279d4952672def54b2756023acd"
+  },
+  "after": {
+    "wins": 61,
+    "draws": 9,
+    "losses": 30,
+    "white": 32.5,
+    "black": 33.0,
+    "points": 65.5,
+    "elo": 1431.37,
+    "interval": [
+      1372.51,
+      1497.22
+    ],
+    "sha256": "1c6665847059ada36b3c7a7681108fafcb455e0d74b0b2216dead73de6064b74"
+  },
+  "change": {
+    "elo": 178.19,
+    "interval": [
+      91.45,
+      271.15
+    ],
+    "better": 27,
+    "tied": 15,
+    "worse": 8
+  },
+  "selfplay": {
+    "games": 1024,
+    "plies": 62300,
+    "outcomes": {
+      "w": 451,
+      "b": 421,
+      "draw": 141,
+      "capped": 11
+    }
+  }
+}

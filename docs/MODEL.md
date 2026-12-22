@@ -2,15 +2,17 @@
 
 ## Current release
 
-Gambit 3.0.0 ships the v1.5 spatial policy in `models/jonathan.pt` and its browser export in `public/policy.bin`. The network scores legal moves. Your choice of [play mode](#during-play) determines how search, local lessons and engine advice affect the final move. The notebook trains a separate teaching model.
+Gambit 3.1.0 ships the v1.5 spatial policy in `models/jonathan.pt` and its browser export in `public/policy.bin`. The network scores legal moves. Your choice of [play mode](#during-play) determines how search, local lessons and engine advice affect the final move. The notebook trains a separate teaching model.
 
 In the [32 paired games](duel-15.pgn), v1.5 recorded 13 wins, 11 losses and eight draws against v1.4. This small sample does not establish an Elo gain. See the [player’s guide](PLAY.md), [training setup](SETUP.md#9-automatic-neural-training) and [sources](CREDITS.md).
+
+The [3.1 network](../src/treeWeights.json) continues the [3.0 network](../models/mcts-v3.0.json) with 30,000 rated games and 1,024 additional self-play games. [Match results and limits](mcts/README.md) · [Full reproduction instructions](SETUP.md#11-repeat-the-31-training-and-matches). The spatial model and Stockfish workers are unchanged.
 
 ## Experimental tree search
 
 The separate [MCTS network](../src/tree.js) has 16 board inputs, a 16-unit tanh hidden layer, a scalar value head and a policy head that scores legal moves from 15 move features. The search expands legal positions, selects edges with a policy prior and visit bonus, backs up values with alternating signs and plays the most visited move. Immediate mates take priority. During play, the existing spatial policy contributes at the root. MCTS duels budget up to 220 simulations or 1.6 seconds. Arena uses 90 or 400 ms. Actual throughput varies by device.
 
-The [bundled weights](../src/treeWeights.json) started from 3,414 positions in the first 36 [Stockfish self-play records](selfplay.jsonl), with six supervised passes. The subsequent 24 self-play games used 12 simulations per move, with 5 White wins, 8 Black wins and 11 draws. These are training outcomes. They do not establish an Elo improvement. [Training instructions](SETUP.md#10-experimental-model-and-endgame-data)
+The [3.0 weights](../models/mcts-v3.0.json) started from 3,414 positions in the first 36 [Stockfish self-play records](selfplay.jsonl), with six supervised passes. The subsequent 24 self-play games used 12 simulations per move, with 5 White wins, 8 Black wins and 11 draws. These are training outcomes. They do not establish an Elo improvement. [Training instructions](SETUP.md#10-experimental-model-and-endgame-data)
 
 Browser reinforcement learning uses 16 simulations per move from the initial board. The first 32 plies sample from an exploratory visit distribution. Training targets are visit proportions for the policy and final win, draw or loss from the mover’s perspective for the value head. After 160 plies an unresolved game updates only the policy objective. One gradient pass runs after a game. The updated model is shared locally. Use the vault before training since an update can weaken play.
 

@@ -192,3 +192,5 @@ export function treeSearch(
     example: { ...root.input, target },
   };
 }
+
+export { forward as predictTree };

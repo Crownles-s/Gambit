@@ -633,9 +633,18 @@
           Train the MCTS policy and value heads locally. Only complete rounds
           are saved. This shared model is separate from Forge.
         </p>
+        <label
+          >Active network
+          <select id="treeChoice">
+            <option value="trained">3.1 · Expanded training</option>
+            <option value="baseline">3.0 · Original</option>
+            <option value="local">My local training</option>
+          </select></label
+        >
+        <p id="treeResult"></p>
         <p id="treeNote" role="status"></p>
         <button id="treeTrain" class="ink">Train one game</button>
-        <button class="ink" id="treeReset">Use shipped model</button>
+        <button class="ink" id="treeReset">Delete local model</button>
       </details>
       <div class="trainingModes" role="group" aria-label="Training mode">
         <button id="selfTab" aria-pressed="true" aria-controls="selfPanel">
@@ -870,14 +879,16 @@
     <dialog id="about">
       <button class="close" aria-label="Close"><i data-lucide="x"></i></button>
       <h2>Knight of the Board</h2>
-      <small class="eyebrow">Gambit · 3.0.0</small>
+      <small class="eyebrow">Gambit · 3.1.0</small>
       <p>
-        Jonathan learned from historical games, engine self-play and 21,639
+        Jonathan’s spatial policy learned from historical games, engine
+        self-play and 21,639
         <a target="_blank" rel="noopener" href="https://database.lichess.org/"
           >Lichess rated games</a
         >
-        (CC0). After a duel, keep the tab open while Stockfish checks his moves
-        and saves corrections on your device.
+        (CC0). The 3.1 MCTS network trained on 30,000 rated games and 1,024
+        additional self-play games. After a duel, keep the tab open while
+        Stockfish checks his moves and saves corrections on your device.
       </p>
       <button id="credits">Download license notices</button>
       <p class="credit">

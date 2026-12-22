@@ -17,6 +17,8 @@ Gambit is an independent chess project. Each license below applies to its named 
 
 The Gambit [tablebase generator](../tools/endings.cpp) produced the bundled three-piece ending tables locally. python-zstandard compresses them and fzstd reads them. The [experimental network](../src/treeWeights.json) uses Gambit’s [training code](../tools/reinforce.js), the Stockfish self-play records above and additional local self-play. See the [training recipe](MODEL.md#experimental-tree-search).
 
+The [MCTS experiment](mcts/README.md) uses the [January 2013 Lichess standard rated archive](https://database.lichess.org/standard/lichess_db_standard_rated_2013-01.pgn.zst) under CC0, plus Gambit-generated self-play. The paired matches use 50 lines from Lichess chess-openings and Stockfish 19 Lite through Stockfish.js. The batch trainer uses PyTorch and NumPy. The independent replay check uses python-chess. The browser and headless players use chess.js. All component credits and licenses above continue to apply.
+
 ## Artwork, icons and type
 
 - Pixel art by Varun Agarwal, CC BY 4.0. [Chess pieces, castle and clouds](https://github.com/varunswaika/pixel-assets/tree/b173177ad1d7e869d12719912f960fcc5eaeac35/sprites) · [Bundled license](../public/pieces/LICENSE) · [License summary](https://creativecommons.org/licenses/by/4.0/). Gambit scales and flips sprites, animates the scene and applies color filters to the castle and clouds.

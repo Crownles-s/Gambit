@@ -1,0 +1,252 @@
+[
+  [
+    "A54",
+    "Old Indian Defense: Tartakower-Indian",
+    "1. d4 Nf6 2. c4 d6 3. Nf3 Bg4"
+  ],
+  [
+    "A04",
+    "Modern Defense: Semi-Averbakh Variation, Polish Variation",
+    "1. Nf3 c5 2. c4 g6 3. d4 Bg7 4. e4 Qb6"
+  ],
+  [
+    "A35",
+    "English Opening: Symmetrical Variation, Two Knights Variation",
+    "1. c4 c5 2. Nc3 Nc6"
+  ],
+  [
+    "A15",
+    "English Opening: Anglo-Indian Defense, Queen's Indian Formation",
+    "1. c4 Nf6 2. Nf3 b6"
+  ],
+  [
+    "A21",
+    "English Opening: King's English Variation, Keres Defense",
+    "1. c4 e5 2. Nc3 d6 3. g3 c6"
+  ],
+  [
+    "A56",
+    "Benoni Defense: Hromádka System",
+    "1. d4 Nf6 2. c4 c5 3. d5 d6"
+  ],
+  [
+    "A00",
+    "Hungarian Opening: Slav Formation",
+    "1. g3 d5 2. Bg2 c6"
+  ],
+  [
+    "A05",
+    "Zukertort Opening",
+    "1. Nf3 Nf6 2. Nc3 Nc6"
+  ],
+  [
+    "A08",
+    "King's Indian Attack: French Variation",
+    "1. Nf3 d5 2. g3 c5 3. Bg2 Nc6"
+  ],
+  [
+    "A09",
+    "Réti Opening: Advance Variation",
+    "1. Nf3 d5 2. c4 d4"
+  ],
+  [
+    "B27",
+    "Sicilian Defense: Polish Gambit",
+    "1. e4 c5 2. Nf3 b5"
+  ],
+  [
+    "B28",
+    "Sicilian Defense: O'Kelly Variation, Normal System, Taimanov Line",
+    "1. e4 c5 2. Nf3 a6 3. d4 cxd4 4. Nxd4 e5"
+  ],
+  [
+    "B01",
+    "Scandinavian Defense: Kloosterboer Gambit",
+    "1. e4 d5 2. exd5 c6 3. dxc6 e5"
+  ],
+  [
+    "B06",
+    "Pterodactyl Defense: Eastern, Rhamphorhynchus",
+    "1. e4 g6 2. d4 Bg7 3. Nc3 c5 4. dxc5 Qa5"
+  ],
+  [
+    "B07",
+    "Lion Defense",
+    "1. e4 d6 2. d4 Nf6 3. Nc3 Nbd7"
+  ],
+  [
+    "B11",
+    "Caro-Kann Defense: Two Knights Attack, Mindeno Variation, Exchange Line",
+    "1. e4 c6 2. Nc3 d5 3. Nf3 Bg4 4. h3 Bxf3"
+  ],
+  [
+    "B00",
+    "St. George Defense: Zilbermints Gambit",
+    "1. e4 a6 2. d4 e5"
+  ],
+  [
+    "B40",
+    "Sicilian Defense: Paulsen-Basman Defense",
+    "1. e4 c5 2. Nf3 e6 3. d4 cxd4 4. Nxd4 Bc5"
+  ],
+  [
+    "B10",
+    "Caro-Kann Defense: Accelerated Panov Attack",
+    "1. e4 c6 2. c4 d5"
+  ],
+  [
+    "B03",
+    "Alekhine Defense: O'Sullivan Gambit",
+    "1. e4 Nf6 2. e5 Nd5 3. d4 b5"
+  ],
+  [
+    "C50",
+    "Four Knights Game: Italian Variation",
+    "1. e4 e5 2. Nf3 Nc6 3. Bc4 Bc5 4. Nc3 Nf6"
+  ],
+  [
+    "C25",
+    "Vienna Game: Anderssen Defense",
+    "1. e4 e5 2. Nc3 Bc5"
+  ],
+  [
+    "C60",
+    "Ruy Lopez: Alapin Defense",
+    "1. e4 e5 2. Nf3 Nc6 3. Bb5 Bb4"
+  ],
+  [
+    "C56",
+    "Italian Game: Scotch Invitation Declined",
+    "1. e4 e5 2. Nf3 Nc6 3. Bc4 Nf6 4. d4 d6"
+  ],
+  [
+    "C40",
+    "King's Pawn Game: Busch-Gass Gambit",
+    "1. e4 e5 2. Nf3 Bc5"
+  ],
+  [
+    "C34",
+    "King's Gambit Accepted: Gianutio Countergambit",
+    "1. e4 e5 2. f4 exf4 3. Nf3 f5"
+  ],
+  [
+    "C41",
+    "Philidor Defense: Philidor Countergambit",
+    "1. e4 e5 2. Nf3 d6 3. d4 f5"
+  ],
+  [
+    "C46",
+    "Three Knights Opening: Winawer Defense",
+    "1. e4 e5 2. Nf3 Nc6 3. Nc3 f5"
+  ],
+  [
+    "C00",
+    "French Defense: Franco-Sicilian Defense",
+    "1. e4 e6 2. d4 c5"
+  ],
+  [
+    "C44",
+    "Ponziani Opening: Caro Gambit",
+    "1. e4 e5 2. Nf3 Nc6 3. c3 d5 4. Qa4 Bd7"
+  ],
+  [
+    "D01",
+    "Richter-Veresov Attack",
+    "1. d4 Nf6 2. Nc3 d5 3. Bg5 Bf5"
+  ],
+  [
+    "D20",
+    "Queen's Gambit Accepted: Central Variation, Modern Defense",
+    "1. d4 d5 2. c4 dxc4 3. e4 Nc6"
+  ],
+  [
+    "D00",
+    "Blackmar-Diemer Gambit Declined: Lamb Defense",
+    "1. d4 d5 2. e4 dxe4 3. Nc3 Nf6 4. f3 Nc6"
+  ],
+  [
+    "D10",
+    "Slav Defense: Winawer Countergambit",
+    "1. d4 d5 2. c4 c6 3. Nc3 e5"
+  ],
+  [
+    "D32",
+    "Queen's Gambit Declined: Tarrasch Defense",
+    "1. d4 d5 2. c4 e6 3. Nc3 c5 4. cxd5 exd5"
+  ],
+  [
+    "D53",
+    "Queen's Gambit Declined",
+    "1. d4 d5 2. c4 e6 3. Nc3 Nf6 4. Bg5 Be7"
+  ],
+  [
+    "D02",
+    "Queen's Pawn Game: Anti-Torre",
+    "1. Nf3 d5 2. d4 Bg4"
+  ],
+  [
+    "D31",
+    "Semi-Slav Defense: Accelerated Move Order",
+    "1. d4 d5 2. c4 e6 3. Nc3 c6"
+  ],
+  [
+    "D37",
+    "Queen's Gambit Declined: Three Knights, Vienna Variation",
+    "1. d4 Nf6 2. c4 e6 3. Nf3 d5 4. Nc3 dxc4"
+  ],
+  [
+    "D15",
+    "Slav Defense: Two Knights Attack",
+    "1. d4 d5 2. c4 c6 3. Nf3 Nf6 4. Nc3 dxc4"
+  ],
+  [
+    "E02",
+    "Catalan Opening: Open Defense",
+    "1. d4 Nf6 2. c4 e6 3. g3 d5 4. Bg2 dxc4"
+  ],
+  [
+    "E40",
+    "Nimzo-Indian Defense: Rubinstein System, Taimanov Variation",
+    "1. d4 Nf6 2. c4 e6 3. Nc3 Bb4 4. e3 Nc6"
+  ],
+  [
+    "E43",
+    "Nimzo-Indian Defense: St. Petersburg Variation",
+    "1. d4 Nf6 2. c4 e6 3. Nc3 Bb4 4. e3 b6"
+  ],
+  [
+    "E15",
+    "Queen's Indian Defense: Fianchetto Variation, Nimzowitsch Variation",
+    "1. d4 Nf6 2. c4 e6 3. Nf3 b6 4. g3 Ba6"
+  ],
+  [
+    "E10",
+    "Blumenfeld Countergambit",
+    "1. d4 Nf6 2. c4 e6 3. Nf3 c5 4. d5 b5"
+  ],
+  [
+    "E12",
+    "Queen's Indian Defense",
+    "1. d4 Nf6 2. c4 e6 3. Nf3 b6"
+  ],
+  [
+    "E38",
+    "Nimzo-Indian Defense: Classical Variation, Berlin Variation",
+    "1. d4 Nf6 2. c4 e6 3. Nc3 Bb4 4. Qc2 c5"
+  ],
+  [
+    "E46",
+    "Nimzo-Indian Defense: Normal Variation",
+    "1. d4 Nf6 2. c4 e6 3. Nc3 Bb4 4. e3 O-O"
+  ],
+  [
+    "E70",
+    "King's Indian Defense: Normal Variation",
+    "1. d4 Nf6 2. c4 g6 3. Nc3 Bg7 4. e4 d6"
+  ],
+  [
+    "E60",
+    "Indian Defense: Anti-Grünfeld, Adorjan Gambit",
+    "1. d4 Nf6 2. c4 g6 3. d5 b5"
+  ]
+]

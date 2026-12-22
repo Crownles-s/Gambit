@@ -1,4 +1,4 @@
-# Gambit 3.0.0
+# Gambit 3.1.0
 
 Play Jonathan, review a game or watch him train against Stockfish. Gambit runs chess calculations on your device. The optional Node server connects friends in private rooms.
 
@@ -24,7 +24,13 @@ Open the **Local** URL printed in the terminal. Keep that terminal open. Press *
 
 Already have a copy? [Back up your progress before updating](docs/SETUP.md#upgrade-an-existing-installation).
 
-## New in 3.0
+## MCTS in 3.1
+
+Jonathan’s experimental network trained on 30,000 rated Lichess games and 1,024 additional self-play games. Against the 1320 Stockfish preset the score went from 40.5/100 to 65.5/100. The estimated change was +178.2 Elo with a 95% paired interval of +91.5 to +271.1. The paired interval excludes zero for this match setup. Test on fresh opponents and openings before generalizing.
+
+Use **Train → Neural self-play → Active network** to switch between 3.0, 3.1 and your local training. [Match records, results and method](docs/mcts/README.md) · [Repeat the experiment](docs/SETUP.md#11-repeat-the-31-training-and-matches)
+
+## Features from 3.0
 
 - **Kingdom → The vault** backs up every local player and both shared models in one file.
 - **Begin the duel** adds timed games, Adaptive play and experimental Monte Carlo tree search (MCTS).

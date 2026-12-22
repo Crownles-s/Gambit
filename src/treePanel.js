@@ -1,26 +1,75 @@
-import weights from "./treeWeights.json";
+import trained from "./treeWeights.json";
+import baseline from "../models/mcts-v3.0.json";
+import results from "../docs/mcts/results.json";
 import TreeWorker from "./treeWorker.js?worker&inline";
 import { validNet } from "./tree.js";
 const el = (id) => document.getElementById(id);
 export function treePanel(storage) {
+  const models = { trained, baseline };
   const saved = storage.read("tree");
-  let model = validNet(saved) ? saved : weights,
-    job;
-  const run = el("treeTrain"),
+  if (validNet(saved)) models.local = saved;
+  const selected = storage.read("tree-choice");
+  const defaultName = results.change.elo > 0 ? "trained" : "baseline";
+  const picker = el("treeChoice"),
+    run = el("treeTrain"),
     note = el("treeNote");
+  let job;
+  picker.value = Object.hasOwn(models, selected)
+    ? selected
+    : models.local
+      ? "local"
+      : defaultName;
+  const current = () => models[picker.value];
+  const delta = results.change.elo;
+  el("treeResult").textContent =
+    "100 games each vs Stockfish 1320 · " +
+    results.before.points +
+    " → " +
+    results.after.points +
+    " points · " +
+    (delta > 0 ? "+" : "") +
+    Math.round(delta) +
+    " estimated Elo. Paired 95% interval " +
+    results.change.interval.map((v) => Math.round(v)).join(" to ") +
+    ".";
   function stop(msg = "") {
     job?.terminate();
     job = null;
+    picker.disabled = false;
+    picker.querySelector('[value="local"]').disabled = !models.local;
     run.textContent = "Train one game";
-    note.textContent = model.games + " self-play games · " + (msg || "Ready");
-    el("treeReset").disabled = model === weights;
+    const model = current();
+    note.textContent =
+      (model.ratedGames
+        ? model.ratedGames.toLocaleString("en-US") + " rated games · "
+        : "") +
+      model.games +
+      " self-play games · " +
+      (msg || "Ready");
+    el("treeReset").disabled = !models.local;
   }
+  function select(value) {
+    picker.value = value;
+    storage.write("tree-choice", value);
+  }
+  picker.onchange = () => {
+    select(picker.value);
+    stop();
+  };
   stop();
   run.onclick = () => {
     if (job) return stop("Stopped · unfinished game discarded");
+    if (
+      models.local &&
+      picker.value !== "local" &&
+      !confirm(
+        "Completing this game will replace the existing local MCTS model. Back up your vault first if you want to keep it. Continue?",
+      )
+    )
+      return;
     const worker = (job = new TreeWorker());
     run.textContent = "Stop";
-    el("treeReset").disabled = true;
+    picker.disabled = el("treeReset").disabled = true;
     worker.onmessage = ({ data }) => {
       if (job !== worker) return;
       if (!data.net) {
@@ -29,27 +78,35 @@ export function treePanel(storage) {
         return;
       }
       if (!validNet(data.net)) return stop("Update invalid");
-      model = data.net;
-      storage.write("tree", model);
+      models.local = data.net;
+      storage.write("tree", data.net);
+      select("local");
       stop(
         data.result +
-          (storage.read("tree")?.games === model.games
+          (JSON.stringify(storage.read("tree")) === JSON.stringify(data.net)
             ? " · saved"
             : " · session only"),
       );
     };
     worker.onerror = () => stop("Worker unavailable");
-    worker.postMessage(model);
+    worker.postMessage(current());
   };
   el("treeReset").onclick = () => {
-    if (!confirm("Replace shared MCTS training with the bundled weights?"))
+    if (
+      !confirm(
+        "Delete your local MCTS training and switch to the default model?",
+      )
+    )
       return;
-    model = weights;
-    storage.write("tree", model);
+    select(defaultName);
+    delete models.local;
+    try {
+      localStorage.removeItem("vg-tree");
+    } catch {}
     stop();
   };
   el("training").addEventListener("close", () => {
     if (job) stop("Stopped");
   });
-  return () => model;
+  return current;
 }

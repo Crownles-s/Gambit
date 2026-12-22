@@ -9,9 +9,9 @@
   --gold: #edb675;
   --border: #795547;
   --bg: #191317;
-  --serif: "Almendra", serif;
+  --serif: "Almendra", Georgia, "Times New Roman", "Open Sans", sans-serif;
   --display: "Pirata One", var(--serif);
-  --pixel: "Pixelify Sans", monospace;
+  --pixel: "Pixelify Sans", Consolas, "Open Sans", sans-serif;
   --header: 90px;
   color-scheme: dark;
 }
