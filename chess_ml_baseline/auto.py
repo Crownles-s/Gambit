@@ -8,6 +8,8 @@ import subprocess
 import sys
 from urllib.request import urlopen
 
+import zstandard
+
 from .corpus import build
 from .spatial import train
 from .export import export
@@ -39,9 +41,10 @@ def download(month):
         size = response.headers.get("Content-Length")
         if size and tmp.stat().st_size != int(size):
             raise IOError("Incomplete archive")
-    with tmp.open("rb") as file:
-        if file.read(4) != b"\x28\xb5\x2f\xfd":
-            raise ValueError("Expected a Zstandard archive")
+    # Parallel Zstandard encoders can prepend skippable frames.
+    with zstandard.open(tmp, "rb") as stream:
+        if not stream.read(128).lstrip().startswith(b"[Event "):
+            raise ValueError("Expected a compressed Lichess PGN archive")
     tmp.replace(dest)
     return dest
 
