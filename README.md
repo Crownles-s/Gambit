@@ -25,15 +25,25 @@ Open the local URL Vite prints. Keep the terminal open while playing. On later v
 4. Select a move in the table or graph. Step with the arrows under the board or the left and right keys. **Show best** compares the engine line. **Deeper review** gives Stockfish more time. Elo ranges are estimates.
 5. Use **PGN** to save your game. Leave the tab open after a duel while Jonathan reviews mistakes and saves corrections.
 
-## Train from your own database
+## The Forge · Train from your own database
 
 1. Open **Train → Database → Choose databases**. Select one or more standard chess files in PGN, TXT with PGN moves, PGN.GZ or PGN.ZST format. Compressed files can stay compressed.
-2. Select **Train from games**. Check the learned and skipped counts. Keep the dialog open. You can keep playing after you finish or stop training.
+2. Select **Train from games**. Check the learned and skipped counts. Keep the dialog open. You can keep playing after you finish or pause training.
 3. Wait for **Complete** and **on this device**. Try **Gentle** to see the updated move preferences. **Classic** can override them after an engine check. **Deep** remains independent.
 
 There is no preset database byte or game limit. The browser reads chunks and checks each main line for legal moves. It samples one move from the winning side, or either side for draws and unfinished games. It skips invalid games and unsupported variants. Very large archives can take hours. Available memory, decompression requirements, time and browser storage still matter.
 
-The browser saves learned adjustments in IndexedDB about every five seconds and on completion. **Stop training** or closing the dialog keeps the last checkpoint. Reopening the same archive starts another pass from the beginning. **Session only** means the changes disappear on reload. **Reset database training** clears just these adjustments.
+### Read the dashboard
+
+**Games** counts valid games in the current or latest run. **Accuracy** measures how often Jonathan ranked the sampled move first before learning it. **Loss** measures how little probability he assigned to that move. Lower is better. Neither measures Elo. The two lines show cumulative results over games. **Training history** keeps the last 20 runs on this browser.
+
+### Pause, resume and move a model
+
+- Choose **Pause training** and wait for **Paused** and **on this device**. Closing the dialog also requests a pause. Progress is saved locally during training. **Session only** means reloading will lose changes.
+- After a reload, reselect the original files in the same order. Gambit checks filenames, sizes and modification times. Choose **Resume training**. The trainer skips completed files and rescans the current archive to the saved game without learning it twice. An abrupt exit may lose work since the last checkpoint.
+- **Finish with saved moves** ends a paused run early. Starting the same file as a new run trains on it again.
+- **Export model** saves the learned database weights as `Jonathan-Forge.json`. Use **Import model** on another device with the same Gambit model. This replaces local database weights. Training history, resume position, raw games, self-play lessons and the base neural network stay separate.
+- **Restore previous model** swaps back to the weights from before the last run or import. **Reset database training** deletes the local database model, its backup and history. Export first if you want a copy.
 
 ## Other ways to train
 

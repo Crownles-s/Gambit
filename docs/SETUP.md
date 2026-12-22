@@ -46,7 +46,7 @@ Choose **Train → Back up** to download `Jonathan-lessons.json`. On a new devic
 
 ### Train from local databases
 
-Open **Train → Database**. Select any number of PGN files or PGN text files, including gzip and Zstandard archives. Select **Train from games**. Keep the window open. The browser can process files larger than RAM by reading one chunk at a time. Decompression windows still need memory. See the [usage guide](../README.md#train-from-your-own-database) for checkpoints and storage. The 600 half-move analysis limit applies only to the single-game review tool. Database imports skip individual games with more than 16,384 half-moves to bound memory for malformed records. For reliable separation, include a result such as `*` after each game. Use standard chess and PGN headers for custom FENs.
+Open **Train → Database**. Select any number of PGN files or PGN text files, including gzip and Zstandard archives. Select **Train from games**. Keep the window open. The browser can process files larger than RAM by reading one chunk at a time. Decompression windows still need memory. See the [usage guide](../README.md#the-forge--train-from-your-own-database) for checkpoints and storage. The 600 half-move analysis limit applies only to the single-game review tool. Database imports skip individual games with more than 16,384 half-moves to bound memory for malformed records. For reliable separation, include a result such as `*` after each game. Use standard chess and PGN headers for custom FENs.
 
 ### Review a duel
 
@@ -84,6 +84,7 @@ python -m pip install playwright
 python -m playwright install chromium
 python tools/check_browser.py
 python tools/check_database.py
+python tools/check_forge.py
 python tools/check_browser.py http://localhost:4173/
 ```
 

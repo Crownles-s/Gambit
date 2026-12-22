@@ -131,7 +131,14 @@ export function pgnReader(accept, skip) {
 }
 
 // Update only after the complete main line has passed a legal replay.
-export function studyGame(policy, moves, result, fen, random = Math.random) {
+export function studyGame(
+  policy,
+  moves,
+  result,
+  fen,
+  random = Math.random,
+  score,
+) {
   const game = new Chess(fen);
   const winner = result === "1-0" ? "w" : result === "0-1" ? "b" : null;
   let sample,
@@ -142,7 +149,12 @@ export function studyGame(policy, moves, result, fen, random = Math.random) {
   }
   if (!sample) return false;
   const pos = new Chess(sample.before);
-  policy(pos, pos.moves({ verbose: true }), sample.lan);
+  const legal = pos.moves({ verbose: true });
+  const logits = policy(pos, legal, sample.lan);
+  score?.(
+    logits,
+    legal.findIndex((m) => m.lan === sample.lan),
+  );
   return true;
 }
 
@@ -170,13 +182,17 @@ export async function streamGames(file, accept, skip, progress) {
     for (;;) {
       const { value, done } = await reader.read();
       if (done) break;
-      if (unpack) unpack.push(value);
-      else decode(value);
-      progress(bytes);
+      const stride = unpack ? 2048 : 8192;
+      for (let i = 0; i < value.length; i += stride) {
+        const chunk = value.subarray(i, i + stride);
+        if (unpack) unpack.push(chunk);
+        else decode(chunk);
+        await progress(gzip ? bytes : bytes - value.length + i + chunk.length);
+      }
     }
     if (unpack) unpack.push(new Uint8Array(), true);
     feed(decoder.decode(), true);
-    progress(file.size);
+    await progress(file.size);
   } finally {
     await reader.cancel().catch(() => {});
   }

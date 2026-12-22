@@ -1,71 +1,81 @@
 import { loadPolicy } from "./policy.js";
 import { streamGames, studyGame } from "./database.js";
+import { observe, recordPoint } from "./forge.js";
 
-self.onmessage = async ({ data: { files, url, prior } }) => {
+let pause = false;
+self.onmessage = async ({ data }) => {
+  if (data.pause) {
+    pause = true;
+    return;
+  }
+  const { files, url, prior, run } = data;
   try {
     const response = await fetch(url);
     if (!response.ok) throw Error("Cannot load Jonathan’s model.");
     const policy = loadPolicy(await response.arrayBuffer());
-    policy.reset(prior?.rows);
-    let bytesRead = 0,
-      learned = 0,
-      skipped = 0,
-      offset = 0,
-      last = 0,
-      saved = 0;
-    let checkpoint = performance.now();
-    const total = files.reduce((n, f) => n + f.size, 0);
-    const errors = [];
-    function update(file, bytes, done = false) {
+    policy.reset(prior);
+    let last = performance.now(),
+      yieldAt = last,
+      started = last,
+      elapsed = run.ms;
+    let offset = files.slice(0, run.index).reduce((s, f) => s + f.size, 0);
+    const score = (logits, target) => observe(run, logits, target);
+    function save(state) {
       const now = performance.now();
-      if (!done && now - last < 220) return;
+      run.ms = elapsed + now - started;
       last = now;
-      const message = {
-        file,
-        learned,
-        skipped,
-        bytes: offset + bytes,
-        total,
-        done,
-        errors,
-      };
-      if (learned > saved && (done || !saved || now - checkpoint > 5000)) {
-        message.profile = {
-          games: (prior?.games || 0) + learned,
-          rows: policy.snapshot(),
-        };
-        saved = learned;
-        checkpoint = now;
-      }
-      self.postMessage(message);
+      recordPoint(run);
+      self.postMessage({ state, run, rows: policy.snapshot() });
     }
-    const skip = () => skipped++;
-    for (const file of files) {
+    for (; run.index < files.length; run.index++) {
+      const file = files[run.index];
+      let scanned = 0;
+      const skip = () => {
+        run.skipped++;
+      };
+      function visit(moves, result, fen) {
+        if (++scanned <= run.ordinal) return;
+        run.ordinal = scanned;
+        try {
+          if (
+            moves &&
+            studyGame(policy, moves, result, fen, Math.random, score)
+          )
+            run.learned++;
+          else skip();
+        } catch {
+          skip();
+        }
+        if (performance.now() - last > 1500) save("running");
+      }
       try {
         await streamGames(
           file,
-          (moves, result, fen) => {
-            try {
-              if (studyGame(policy, moves, result, fen)) learned++;
-              else skip();
-            } catch {
-              skip();
+          visit,
+          () => visit(),
+          async (bytes) => {
+            if (scanned >= run.ordinal) run.bytes = offset + bytes;
+            const now = performance.now();
+            if (now - yieldAt > 100) {
+              await new Promise((resolve) => setTimeout(resolve, 0));
+              yieldAt = performance.now();
             }
-            update(file.name, bytesRead);
-          },
-          skip,
-          (bytes) => {
-            bytesRead = bytes;
-            update(file.name, bytes);
+            if (pause) {
+              save("paused");
+              // The panel terminates this worker after recording the checkpoint.
+              await new Promise(() => {});
+            }
+            if (now - last > 1500) save("running");
           },
         );
       } catch (e) {
-        errors.push(file.name + " · " + e.message);
+        run.errors.push(file.name + " · " + e.message);
       }
       offset += file.size;
-      bytesRead = 0;
+      run.ordinal = 0;
+      run.bytes = offset;
     }
-    update("", 0, true);
+    save("complete");
   } catch (e) {
     self.postMessage({ error: e.message });
   }

@@ -40,54 +40,175 @@ function access(db, profile) {
   });
 }
 
+import { encodeProfile, decodeProfile, sameFiles } from "./forge.js";
+
+const pct = (x) => (100 * x).toFixed(1) + "%";
+const summary = (r) =>
+  number(r.learned) + " learned · " + number(r.skipped) + " skipped";
+const title = (r) =>
+  r.files[0].name + (r.files.length > 1 ? " + " + (r.files.length - 1) : "");
+const empty = () => ({ games: 0, rows: [] });
+function plot(r) {
+  const n = r?.learned || 0,
+    points = r?.points || [];
+  el("forgeGames").textContent = number(n);
+  el("forgeHits").textContent = n ? pct(r.hits / n) : "—";
+  el("forgeLoss").textContent = n ? (r.loss / n).toFixed(2) : "—";
+  el("forgeSpeed").textContent =
+    n && r.ms ? ((1000 * n) / r.ms).toFixed(1) : "—";
+  el("forgePlot").hidden = !points.length;
+  const cap = Math.max(1, Math.ceil(Math.max(...points.map((p) => p[2]))));
+  el("lossScale").textContent = "Loss · 0–" + cap;
+  for (const [id, col, max] of [
+    ["hitsPlot", 1, 1],
+    ["lossPlot", 2, cap],
+  ]) {
+    const dots = points.map((p) => [
+      (360 * p[0]) / n,
+      61 - (58 * p[col]) / max,
+    ]);
+    if (dots.length === 1) dots.unshift([0, dots[0][1]]);
+    el(id).setAttribute("points", dots.map((p) => p.join(",")).join(" "));
+  }
+  el("databaseProgress").value = r?.finished
+    ? 1
+    : r
+      ? Math.min(0.99, r.bytes / Math.max(1, r.total))
+      : 0;
+}
+
 export function databasePanel() {
   const input = el("archives"),
     button = el("runDatabase"),
     status = el("databaseStatus"),
     reset = el("resetDatabase"),
-    progress = el("databaseProgress");
-  let job,
-    db,
+    undo = el("undoModel"),
+    finish = el("finishRun"),
+    importer = el("modelInput");
+  let db,
     loaded = false,
-    profile = null,
+    storage = "on this device",
+    job,
     synced,
-    storage = "on this device";
-  function refresh() {
-    const busy = !!job;
-    input.disabled = el("selfTab").disabled = busy;
-    reset.disabled = busy || !profile;
-    button.disabled = !loaded || (!busy && !input.files.length);
-    button.textContent = busy ? "Stop training" : "Train from games";
+    pausing = false,
+    profile = empty(),
+    pending,
+    previous,
+    history = [],
+    revision = 0;
+  const files = () => Array.from(input.files);
+  function render() {
+    const busy = !!job,
+      locked = busy || !loaded;
+    const selected = files(),
+      match = pending && sameFiles(selected, pending.files);
+    input.disabled = locked;
+    el("selfTab").disabled = busy;
+    for (const id of [
+      "importModel",
+      "undoModel",
+      "resetDatabase",
+      "exportModel",
+    ])
+      el(id).disabled = locked || !!pending;
+    undo.disabled ||= !previous;
+    reset.disabled ||= !profile.games;
+    el("exportModel").disabled ||= !profile.games;
+    button.textContent = busy
+      ? pausing
+        ? "Saving…"
+        : "Pause training"
+      : pending
+        ? "Resume training"
+        : "Train from games";
+    button.disabled =
+      pausing || !loaded || (!busy && (pending ? !match : !selected.length));
+    finish.hidden = busy || !pending;
+    el("fileInfo").textContent = selected.length
+      ? (selected.length === 1
+          ? selected[0].name
+          : selected.length + " files") +
+        " · " +
+        size(selected.reduce((n, f) => n + f.size, 0))
+      : "PGN · TXT · PGN.GZ · PGN.ZST";
     el("databaseCount").textContent =
-      number(profile?.games || 0) + " games studied · " + storage;
+      number(profile.games) + " games studied · " + storage;
+    const r = pending || history[0];
+    plot(r);
+    el("forgeState").textContent = busy
+      ? "Training"
+      : pending
+        ? "Paused"
+        : r
+          ? "Last run"
+          : "Ready";
+    if (pending && !busy)
+      status.textContent =
+        "Paused · " +
+        summary(pending) +
+        (match
+          ? ""
+          : " · Select the original files in order, starting with " +
+            title(pending) +
+            ".");
+    el("runList").replaceChildren(
+      ...history.map((r) => {
+        const li = document.createElement("li");
+        const label = document.createElement("strong");
+        label.textContent =
+          title(r) + " · " + new Date(r.finished).toLocaleDateString();
+        li.append(
+          label,
+          summary(r) +
+            (r.learned
+              ? " · " +
+                pct(r.hits / r.learned) +
+                " · loss " +
+                (r.loss / r.learned).toFixed(2)
+              : "") +
+            " · " +
+            r.result,
+        );
+        return li;
+      }),
+    );
+    if (!history.length)
+      el("runList").textContent = "Completed runs will appear here.";
   }
-  async function init() {
+  async function keep() {
+    synced = null;
+    const version = ++revision;
+    if (!db) {
+      render();
+      return;
+    }
+    storage = "saving…";
+    render();
+    try {
+      await access(db, { ...profile, pending, history, previous });
+      if (version === revision) storage = "on this device";
+    } catch {
+      if (version === revision) storage = "session only";
+    }
+    if (version === revision) render();
+  }
+  (async () => {
     try {
       db = await connect();
-      profile = (await access(db)) || null;
-      synced = null;
+      const value = await access(db);
+      if (value) {
+        profile = { games: value.games, rows: value.rows };
+        pending = value.pending;
+        previous = value.previous;
+        history = value.history || [];
+        synced = null;
+      }
     } catch {
       storage = "session only";
     }
     loaded = true;
-    refresh();
-  }
-  init();
-  async function keep(next) {
-    profile = next;
-    synced = null;
-    if (db) {
-      storage = "saving…";
-      refresh();
-      try {
-        await access(db, next);
-        storage = "on this device";
-      } catch {
-        storage = "session only";
-      }
-    }
-    refresh();
-  }
+    render();
+  })();
   function mode(database) {
     el("selfTab").setAttribute("aria-pressed", String(!database));
     el("databaseTab").setAttribute("aria-pressed", String(database));
@@ -98,79 +219,169 @@ export function databasePanel() {
   el("selfTab").onclick = () => mode(false);
   el("databaseTab").onclick = () => mode(true);
   input.onchange = () => {
-    const files = Array.from(input.files);
-    el("fileInfo").textContent = files.length
-      ? (files.length === 1 ? files[0].name : files.length + " files") +
-        " · " +
-        size(files.reduce((n, f) => n + f.size, 0))
-      : "PGN · TXT · PGN.GZ · PGN.ZST";
-    progress.value = 0;
-    status.textContent = files.length
+    reset.textContent = "Reset database training";
+    status.textContent = files().length
       ? "Ready to study. Files stay on this device."
       : "Select files to begin.";
-    reset.textContent = "Reset database training";
-    refresh();
+    render();
   };
-  function stop(message) {
-    if (!job) return;
-    job.terminate();
-    job = null;
-    status.textContent = message || "Stopped. Latest checkpoint kept.";
-    refresh();
+  function stop() {
+    if (!job || pausing) return;
+    pausing = true;
+    job.postMessage({ pause: true });
+    render();
   }
+  function end() {
+    job?.terminate();
+    job = null;
+    pausing = false;
+  }
+  function complete(result) {
+    const r = pending;
+    history = [{ ...r, result, finished: Date.now() }, ...history].slice(0, 20);
+    pending = null;
+    status.textContent =
+      result +
+      " · " +
+      summary(r) +
+      (r.errors.length ? " · " + r.errors.join(" · ") : "");
+    keep();
+  }
+  finish.onclick = () => complete("Ended early");
+  function start() {
+    if (job) return stop();
+    if (
+      !loaded ||
+      !files().length ||
+      (pending && !sameFiles(files(), pending.files))
+    )
+      return;
+    reset.textContent = "Reset database training";
+    if (!pending) {
+      previous = profile;
+      pending = {
+        files: files().map(({ name, size, lastModified }) => ({
+          name,
+          size,
+          lastModified,
+        })),
+        total: files().reduce((n, f) => n + f.size, 0),
+        index: 0,
+        ordinal: 0,
+        bytes: 0,
+        ms: 0,
+        learned: 0,
+        skipped: 0,
+        hits: 0,
+        loss: 0,
+        points: [],
+        errors: [],
+        base: profile.games,
+      };
+    }
+    status.textContent = pending.ordinal
+      ? "Finding the saved game…"
+      : "Preparing Jonathan…";
+    try {
+      const session = (job = new DatabaseWorker());
+      render();
+      const fail = (message) => {
+        end();
+        keep();
+        status.textContent = message;
+      };
+      session.onerror = () => {
+        if (job === session)
+          fail("Trainer stopped. Resume from the saved game.");
+      };
+      session.onmessage = ({ data }) => {
+        if (session !== job) return;
+        if (data.error) return fail(data.error);
+        pending = data.run;
+        profile = { games: pending.base + pending.learned, rows: data.rows };
+        if (data.state !== "running") end();
+        if (data.state === "complete") {
+          complete(
+            pending.errors.length
+              ? "Finished with errors"
+              : pending.learned
+                ? "Complete"
+                : "No usable games",
+          );
+          return;
+        }
+        status.textContent =
+          pending.files[pending.index].name +
+          " · " +
+          size(pending.bytes) +
+          " / " +
+          size(pending.total) +
+          " · " +
+          summary(pending);
+        keep();
+      };
+      session.postMessage({
+        files: files(),
+        url: asset("./policy.bin"),
+        prior: profile.rows,
+        run: pending,
+      });
+    } catch (e) {
+      end();
+      render();
+      status.textContent = e.message;
+    }
+  }
+  button.onclick = start;
+  function replace(next, message) {
+    previous = profile;
+    profile = next;
+    reset.textContent = "Reset database training";
+    status.textContent = message;
+    keep();
+  }
+  undo.onclick = () =>
+    replace(previous, "Restored the previous database weights.");
   reset.onclick = () => {
     if (reset.textContent !== "Confirm reset") {
       reset.textContent = "Confirm reset";
       return;
     }
+    previous = null;
+    profile = empty();
+    history = [];
     reset.textContent = "Reset database training";
-    keep(null);
-    progress.value = 0;
-    status.textContent = "Database training cleared.";
+    status.textContent = "Database weights and history cleared.";
+    keep();
   };
-  button.onclick = () => {
-    if (job) return stop();
-    progress.value = 0;
-    reset.textContent = "Reset database training";
-    status.textContent = "Preparing Jonathan…";
+  el("exportModel").onclick = () => {
+    const a = document.createElement("a");
+    a.download = "Jonathan-Forge.json";
+    a.href = URL.createObjectURL(
+      new Blob([encodeProfile(profile)], { type: "application/json" }),
+    );
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 30000);
+  };
+  el("importModel").onclick = () => importer.click();
+  importer.onchange = async () => {
+    const file = importer.files[0];
+    importer.value = "";
+    if (!file || pending) return;
+    const before = revision;
     try {
-      const session = (job = new DatabaseWorker());
-      refresh();
-      session.onmessage = ({ data }) => {
-        if (job !== session) return;
-        if (data.error) return stop(data.error);
-        if (data.profile) keep(data.profile);
-        const { learned, skipped, bytes, total, file, done, errors } = data;
-        progress.value = done ? 1 : Math.min(0.99, bytes / Math.max(1, total));
-        const counts =
-          number(learned) + " learned · " + number(skipped) + " skipped";
-        if (done)
-          stop(
-            (errors.length
-              ? "Finished with errors"
-              : learned
-                ? "Complete"
-                : "No usable games") +
-              " · " +
-              counts +
-              (errors.length ? " · " + errors.join(" · ") : ""),
-          );
-        else
-          status.textContent =
-            file + " · " + size(bytes) + " / " + size(total) + " · " + counts;
-      };
-      session.onerror = () =>
-        stop("Could not run the trainer. Try a current desktop browser.");
-      session.postMessage({
-        files: Array.from(input.files),
-        url: asset("./policy.bin"),
-        prior: profile,
-      });
-    } catch (e) {
-      job?.terminate();
-      job = null;
-      status.textContent = e.message;
-      refresh();
+      if (file.size > 20 * 1024 * 1024) throw Error();
+      const model = decodeProfile(await file.text());
+      if (before === revision && !pending)
+        replace(
+          model,
+          "Imported " +
+            number(model.games) +
+            " games of training. Restore previous model to undo.",
+        );
+    } catch {
+      status.textContent =
+        "Invalid Forge model. Your current weights are unchanged.";
     }
   };
   return {

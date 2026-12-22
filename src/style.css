@@ -1540,3 +1540,134 @@ nav button:hover {
   font-size: 14px;
   text-decoration: underline;
 }
+
+#training:has(#databasePanel:not([hidden])) {
+  max-width: min(94vw, 590px);
+  padding: 24px clamp(18px, 5vw, 34px);
+  max-height: 94svh;
+  scrollbar-width: thin;
+  scrollbar-color: #8b6246 #2a191a;
+}
+#training:has(#databasePanel:not([hidden])) > img {
+  display: none;
+}
+#training:has(#databasePanel:not([hidden])) h2 {
+  margin: 0;
+  font-size: 32px;
+}
+.forgeTitle,
+.forgeStats,
+.forgeActions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.forgeTitle h3 {
+  font: 26px var(--serif);
+  margin: 0;
+  color: var(--gold);
+}
+.forgeTitle small {
+  color: #b7d3af;
+  font-size: 12px;
+  letter-spacing: 1px;
+  text-transform: uppercase;
+}
+.forgeStats {
+  padding: 12px 0;
+  margin-top: 9px;
+  border-block: 1px solid #77503d;
+  background: #21151775;
+}
+.forgeStats span {
+  flex: 1;
+  font-size: 12px;
+  color: var(--muted);
+}
+.forgeStats span + span {
+  border-left: 1px solid #674331;
+}
+.forgeStats b {
+  display: block;
+  color: var(--paper);
+  font-size: clamp(15px, 4vw, 20px);
+  font-variant-numeric: tabular-nums;
+}
+#forgePlot {
+  background: #20141866;
+  padding: 4px 6px;
+}
+#forgePlot svg {
+  display: block;
+  width: 100%;
+  height: 64px;
+}
+#forgePlot small {
+  color: #f8c579;
+  font-size: 12px;
+}
+#forgePlot #lossScale {
+  color: #95c6ac;
+  margin-left: 1.5em;
+}
+#databasePanel .archivePicker {
+  padding: 11px;
+}
+#databasePanel .credit {
+  margin: 8px auto;
+  font-size: 13px;
+  line-height: 1.4;
+}
+#databaseStatus {
+  margin: 6px auto;
+  min-height: 24px;
+  line-height: 1.5;
+}
+#runDatabase {
+  margin: 5px auto;
+}
+#finishRun:not([hidden]) {
+  display: block;
+  margin: 8px auto;
+}
+#forgeHistory {
+  text-align: left;
+  border-block: 1px solid #77503d;
+  padding: 9px 0;
+  margin: 12px 0;
+}
+#forgeHistory summary {
+  cursor: pointer;
+  font: 19px var(--serif);
+  color: var(--gold);
+}
+#runList {
+  list-style: none;
+  padding: 0;
+  font-size: 13px;
+  color: var(--muted);
+  max-height: 170px;
+  overflow: auto;
+}
+#runList strong {
+  display: block;
+  color: var(--paper);
+  margin-top: 10px;
+}
+.forgeActions {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+}
+.forgeActions button,
+.forgeActions #resetDatabase {
+  padding: 7px;
+  background: #50312b;
+  border-radius: 5px;
+  font-size: 13px;
+  text-decoration: none;
+  min-height: 36px;
+}
+.forgeActions button:enabled:hover {
+  background: #704736;
+}

@@ -305,9 +305,47 @@
         </button>
       </div>
       <section id="databasePanel" hidden>
-        <p>
-          Choose one game or an entire archive. Jonathan reads the games in
-          small chunks on this device.
+        <div class="forgeTitle">
+          <h3>The Forge</h3>
+          <small id="forgeState">Ready</small>
+        </div>
+        <div class="forgeStats">
+          <span>Games<b id="forgeGames">0</b></span>
+          <span>Accuracy<b id="forgeHits">—</b></span>
+          <span>Loss<b id="forgeLoss">—</b></span>
+          <span>Games/s<b id="forgeSpeed">—</b></span>
+        </div>
+        <div id="forgePlot" hidden>
+          <svg
+            viewBox="0 0 360 64"
+            preserveAspectRatio="none"
+            role="img"
+            aria-label="Training trends over games"
+          >
+            <path
+              d="M0 16H360M0 32H360M0 48H360"
+              stroke="#705041"
+              fill="none"
+              stroke-dasharray="3 4"
+            />
+            <polyline
+              id="hitsPlot"
+              stroke="#f8c579"
+              fill="none"
+              stroke-width="2"
+            />
+            <polyline
+              id="lossPlot"
+              stroke="#95c6ac"
+              fill="none"
+              stroke-width="2"
+            />
+          </svg>
+          <small>Accuracy · 0–100%</small><small id="lossScale"></small>
+        </div>
+        <p class="credit">
+          One move per game, scored before learning. Higher accuracy and lower
+          loss mean closer predictions.
         </p>
         <label class="archivePicker"
           >Choose databases
@@ -327,14 +365,29 @@
         ></progress>
         <p id="databaseStatus" role="status">Select files to begin.</p>
         <button id="runDatabase" class="cta" disabled>Train from games</button>
-        <p id="databaseCount" class="credit"></p>
-        <button class="link" id="resetDatabase" disabled>
-          Reset database training
+        <button class="link" id="finishRun" hidden>
+          Finish with saved moves
         </button>
+        <p id="databaseCount" class="credit"></p>
+        <details id="forgeHistory">
+          <summary>Training history</summary>
+          <ol id="runList"></ol>
+        </details>
+        <div class="forgeActions">
+          <button id="exportModel">Export model</button>
+          <button id="importModel">Import model</button>
+          <input
+            type="file"
+            hidden
+            id="modelInput"
+            accept=".json,application/json"
+          />
+          <button id="undoModel">Restore previous model</button>
+          <button id="resetDatabase">Reset database training</button>
+        </div>
         <p class="credit">
-          Gentle and Classic learn one move per valid game. Keep this window
-          open. Stopping keeps the latest checkpoint. Lesson backups are
-          separate.
+          Model files carry Gentle and Classic database weights. Self-play
+          lessons have a separate backup.
         </p>
       </section>
       <section id="selfPanel">
