@@ -1,0 +1,194 @@
+// Shared board trunk, scalar value head and position-dependent move weights.
+// All features and rewards are relative to the player about to move.
+const H = 16,
+  F = 16,
+  M = 15,
+  pieces = "pnbrqk",
+  prices = [1, 3, 3, 5, 9, 0];
+const dot = (a, b) => a.reduce((v, x, i) => v + x * b[i], 0);
+const vector = (n, f) => Array.from({ length: n }, (_, i) => f(i));
+export function newNet(rng = Math.random) {
+  const row = (n) => vector(n, () => 0.18 * (rng() - 0.5));
+  return {
+    trunk: vector(H, () => row(F)),
+    value: row(H + 1),
+    policy: vector(M, () => row(H + 1)),
+    games: 0,
+  };
+}
+export function validNet(n) {
+  const row = (a, k) =>
+    Array.isArray(a) &&
+    a.length === k &&
+    a.every((x) => Number.isFinite(x) && Math.abs(x) <= 10);
+  return (
+    !!n &&
+    Number.isSafeInteger(n.games) &&
+    n.games >= 0 &&
+    Array.isArray(n.trunk) &&
+    n.trunk.length === H &&
+    n.trunk.every((a) => row(a, F)) &&
+    row(n.value, H + 1) &&
+    Array.isArray(n.policy) &&
+    n.policy.length === M &&
+    n.policy.every((a) => row(a, H + 1))
+  );
+}
+export function sample(board, moves) {
+  const side = board.turn(),
+    x = Array(F).fill(0);
+  x[0] = 1;
+  x[1] = +board.inCheck();
+  x[2] = moves.length / 40;
+  for (const p of board.board().flat())
+    if (p) {
+      const i = pieces.indexOf(p.type),
+        us = p.color === side;
+      x[3 + i + (us ? 0 : 5)] += i === 5 ? 0 : i === 0 ? 0.125 : 0.5;
+      x[13] += ((us ? 1 : -1) * prices[i]) / 10;
+      if (i === 0)
+        x[14] +=
+          ((us ? 1 : -1) *
+            (us === (side === "w") ? p.square[1] - 2 : 7 - p.square[1])) /
+          16;
+      if (i === 5)
+        x[15] += ((us ? 1 : -1) * Math.abs(p.square.charCodeAt(0) - 100.5)) / 4;
+    }
+  const features = moves.map((m) => {
+    const rank = side === "w" ? +m.to[1] : 9 - m.to[1],
+      file = m.to.charCodeAt(0) - 96;
+    return [
+      ...vector(6, (i) => +(m.piece === pieces[i])),
+      +!!m.captured,
+      m.captured ? prices[pieces.indexOf(m.captured)] / 5 : 0,
+      +!!m.promotion,
+      +(m.promotion === "q"),
+      +m.san.includes("+"),
+      +m.san.startsWith("O"),
+      rank / 8,
+      1 - (Math.abs(file - 4.5) + Math.abs(rank - 4.5)) / 7,
+      +board.isAttacked(m.to, side === "w" ? "b" : "w"),
+    ];
+  });
+  return { x, features };
+}
+function forward(net, { x, features }) {
+  const hidden = [1, ...net.trunk.map((row) => Math.tanh(dot(row, x)))];
+  const weights = net.policy.map((row) => dot(row, hidden));
+  return {
+    hidden,
+    logits: features.map((row) => dot(row, weights)),
+    value: Math.tanh(dot(net.value, hidden)),
+  };
+}
+function softmax(arr) {
+  const max = Math.max(...arr),
+    weights = arr.map((v) => Math.exp(v - max)),
+    s = weights.reduce((a, b) => a + b, 0);
+  return weights.map((w) => w / s);
+}
+export function update(net, example, rate = 0.015) {
+  const { hidden, logits, value } = forward(net, example);
+  const prob = softmax(logits);
+  const grad = vector(M, () => 0);
+  for (let i = 0; i < prob.length; i++) {
+    const diff = example.target[i] - prob[i];
+    for (let j = 0; j < M; j++) grad[j] += diff * example.features[i][j];
+  }
+  const back = Array(H + 1).fill(0);
+  function apply(row, g, inputs, head) {
+    for (let j = 0; j < row.length; j++) {
+      if (head) back[j] += row[j] * g;
+      row[j] = Math.max(-10, Math.min(10, row[j] + rate * g * inputs[j]));
+    }
+  }
+  apply(
+    net.value,
+    example.reward == null ? 0 : (example.reward - value) * (1 - value * value),
+    hidden,
+    true,
+  );
+  net.policy.forEach((row, i) => apply(row, grad[i], hidden, true));
+  net.trunk.forEach((row, i) =>
+    apply(row, back[i + 1] * (1 - hidden[i + 1] ** 2), example.x, false),
+  );
+}
+export function treeSearch(
+  board,
+  net,
+  {
+    simulations = 100,
+    ms = Infinity,
+    policy,
+    style,
+    explore = false,
+    rng = Math.random,
+  } = {},
+) {
+  const root = { n: 0, sum: 0 },
+    end = performance.now() + ms;
+  function visit(node, depth) {
+    node.n++;
+    if (board.isCheckmate()) return -1;
+    if (board.isDraw()) return 0;
+    if (!node.children) {
+      const moves = board.moves({ verbose: true }),
+        input = sample(board, moves);
+      const out = forward(net, input);
+      const base = policy && depth === 0 ? policy(board, moves) : null;
+      if (style && depth % 2) {
+        const key = board.fen().split(" ").slice(0, 4).join(" ");
+        for (const r of style.lines)
+          if (r.key === key) {
+            const i = moves.findIndex((m) => m.lan === r.move);
+            if (i >= 0) out.logits[i] += Math.min(3, Math.log1p(r.n) * 1.5);
+          }
+      }
+      const probs = softmax(
+        out.logits.map((v, i) => (base ? v * 0.45 + base[i] * 0.85 : v)),
+      );
+      if (!depth) root.input = input;
+      node.children = moves.map((move, i) => ({
+        move,
+        n: 0,
+        sum: 0,
+        prior:
+          explore && !depth
+            ? 0.75 * probs[i] + (0.25 * rng() * 2) / moves.length
+            : probs[i],
+      }));
+      node.mate = node.children.find((c) => c.move.san.endsWith("#"));
+      return node.mate ? 1 : out.value;
+    }
+    const u = 1.55 * Math.sqrt(node.n);
+    const score = (c) => (c.n ? c.sum / c.n : 0) + (u * c.prior) / (1 + c.n);
+    const next =
+      node.mate ||
+      node.children.reduce((a, b) => (score(a) >= score(b) ? a : b));
+    board.move(next.move);
+    let v;
+    try {
+      v = -visit(next, depth + 1);
+    } finally {
+      board.undo();
+    }
+    next.sum += v;
+    return v;
+  }
+  visit(root, 0);
+  if (!root.children) return null;
+  for (let i = 0; i < simulations && (!i || performance.now() < end); i++)
+    visit(root, 0);
+  const edges = root.children;
+  const best = edges.reduce((a, b) => (a.n >= b.n ? a : b));
+  const target = edges.map((c) => c.n / (root.n - 1));
+  let draw = rng();
+  const played = explore
+    ? edges.find((c, i) => (draw -= target[i]) <= 0) || best
+    : best;
+  return {
+    move: played.move.lan,
+    visits: root.n - 1,
+    example: { ...root.input, target },
+  };
+}

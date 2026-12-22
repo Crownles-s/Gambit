@@ -1,4 +1,4 @@
-# Set up Gambit 2.1.1
+# Set up Gambit 3.0.0
 
 [Player’s guide](PLAY.md) · [Build and verify](#3-verify-and-build) · [Multiplayer](#private-rooms) · [GitHub](#4-upload-the-one-repository) · [Python](#6-optional-python-and-notebook-setup) · [Troubleshooting](#troubleshooting)
 
@@ -48,22 +48,22 @@ npm run dev
 
 ### Upgrade an existing installation
 
-1. In the old app, finish training and [export your games, lessons and neural adjustments](PLAY.md#what-to-back-up). Switch profiles to save each player’s lessons. Export the shared Forge model once.
+1. For Gambit 3 or newer, use **Kingdom → The vault → Back up all**. For older versions, finish training and [export your games, lessons and neural adjustments](PLAY.md#what-to-back-up). Switch profiles to save each player’s lessons. Export the shared Forge model once.
 2. For standalone play, keep a copy of the old HTML and close the old tab. Open the new file in the same browser. Local file storage can vary by path and browser. Check **Kingdom** and **Train** before importing anything.
 3. For the ZIP, extract into a fresh folder. Keep your previous repository, local commits, training data and custom checkpoints intact. Follow the installation steps above. Use the same scheme, host and port to access existing browser saves.
-4. If lessons are missing, select the intended profile and restore its lesson file. Import a compatible Forge model only if needed. Check that the game starts and the learned counts look right before removing the old copy.
+4. With a vault file, use **Restore all** only if you want to replace the destination profiles. With legacy backups, if lessons are missing, select the intended profile and restore its lesson file. Import a compatible Forge model only if needed. Check that the game starts and the learned counts look right before removing the old copy.
 
 ## 2. Start a game or practice a line
 
 - Pick a side and difficulty. If you choose Black, Jonathan moves first. White and Black refer to the cream and dark brown armies.
-- Choose **Openings**. Search for a name like Najdorf, a code like B90, or a numbered line like `1. e4 c5`. Press **Play from here**, check the side shown in setup, choose difficulty and confirm **Auto-play opening**. The final position appears with your army facing you. Undo stops at that position. For Fool’s Mate and Sea-Cadet Mate, play the final mating move yourself.
+- Choose **Openings**. Search for a name like Najdorf, a code like B90, or a numbered line like `1. e4 c5`. Press **Play from here**, check the side shown in setup, choose difficulty and confirm **Auto-play opening**. The final position appears with your army facing you. In untimed games Undo stops at that position. For Fool’s Mate and Sea-Cadet Mate, play the final mating move yourself.
 - Tap or drag a piece. On a keyboard, Tab into the board, use arrows to navigate, Enter to select and Escape to clear. Move the king two squares to castle. Choose a piece in the promotion dialogue.
 - The opening label updates by position. **Last opening** means the current board has left the recorded lines. Click the label to explore the family. PGN includes the played line and ECO information when available.
-- Return home to pause. Resume restores the latest game saved on that browser and origin. Starting a new game replaces it. Threefold repetition and the fifty-move rule end games automatically. The bot has a move budget and players have no clock.
+- Return home to pause. Resume restores the latest game saved on that browser and origin. Starting a new game replaces it. Threefold repetition and the fifty-move rule end games automatically. The default is untimed. Pick **Chess clock** before starting a duel to time both sides. See [clocks and Adaptive play](PLAY.md#timed-duels-and-adaptive-play).
 
 ### Give Jonathan more time
 
-**Deep** is the default for new players. Adaptive spends three seconds and searches for seven more when the leading move changes at least twice from depth nine onward. Fixed budgets run from 1 to 60 seconds. The first Deep move may take longer while the full engine loads. On slower or memory-limited devices use the included portable edition or switch to Classic. Stop an active search with Undo where available or return home.
+**Deep** is the default for new players. In an untimed game, the adaptive **Time per move** setting spends three seconds and searches for seven more when the leading move changes at least twice from depth nine onward. Fixed budgets run from 1 to 60 seconds. The first Deep move may take longer while the full engine loads. On slower or memory-limited devices use the included portable edition or switch to Classic. Stop an active search with Undo where available or return home.
 
 The site downloads the selected engine from its own host. The engine works on your CPU. The local Vite server sets the isolation headers needed for multiple threads. Ordinary static hosting uses one thread unless the host supplies both `Cross-Origin-Opener-Policy: same-origin` and `Cross-Origin-Embedder-Policy: require-corp` in a secure context. Serve `.wasm` as `application/wasm`. The build stages the full threaded, full single-threaded and Lite engines from npm. Allow about 200 MB for the deployed files. Never commit `node_modules` or `public/stockfish`.
 
@@ -157,6 +157,7 @@ python tools/check_database.py
 python tools/check_forge.py
 python tools/check_browser.py http://127.0.0.1:4173/
 python tools/check_kingdom.py
+python tools/check_release.py --extended
 ```
 
 If you already have a compatible Chromium executable, use `--browser` followed by its full path instead of installing another browser.
@@ -322,6 +323,21 @@ The launcher runs one round by default and then exits. It does not install a sch
 Each round downloads two consecutive CC0 standard rated months into `data/`. It starts with August and September 2013 and remembers the next pair in `models/auto.json`. The first month supplies training games. The second supplies separate validation and test games. The default filters retain both players rated at least 1,800, cap training at 6,500 eligible games and run four epochs using three workers. Use `--cap 0` to lift the monthly training game cap. Use `--rounds 3` to continue unattended for three rounds or reduce load with `--workers 2 --cap 1500`. Each round requires disk space for two complete archives and intermediate tensors. Newer archives can be much larger. Run one trainer at a time.
 
 The candidate must beat the installed model on test loss and top-1 accuracy, while matching or improving top-5 accuracy. The best validation epoch is checked on at least 1,000 test positions. A rejected model remains in `runs/auto`. A passing model replaces the local weights and browser fixtures, runs the JavaScript tests and builds `dist/Gambit.html`. The trainer saves the prior model under the attempt’s `fit/previous` directory and restores the model files on a test or build failure. If the build failed, rebuild after resolving the error. Back up any custom changes before training. No changes are pushed to GitHub. The trainer exits after the requested rounds. Play the new file in `dist` and use **Train → Self-play → Restore** for your saved lessons.
+
+## 10. Experimental model and endgame data
+
+These optional commands use the repository root. Both downloads already contain the network and tablebases.
+
+After `npm ci`, run one of these Node commands with a new output path. The arguments are games, output file, starting weights or `new`, and simulations per move. The first continues the shipped MCTS weights. The second repeats the original warm start and self-play recipe. Training runs on the CPU.
+
+```sh
+node tools/reinforce.js 8 runs/candidate-tree.json src/treeWeights.json 16
+node tools/reinforce.js 24 runs/rebuilt-tree.json new 12
+```
+
+Each completed game writes the candidate to the chosen path. To test one in the app, back up `src/treeWeights.json`, copy the candidate over that file, run `npm test` and `npm run portable`, then open the build in a clean browser profile. Existing local MCTS weights take priority. Compare both versions in the same [benchmark](PLAY.md#measure-jonathan). Restore the original if needed. This workflow is independent of the Python spatial trainer.
+
+To regenerate the offline endgames, install a C++17 compiler accessible as `g++` and use the Python environment from section 6. Run `python tools/endings.py`. It rewrites `src/endingData.json`. Expect maximum distances of 32 plies for the rook and 20 for the queen. Run `npm test` and rebuild. No extra data download is needed.
 
 ## Troubleshooting
 

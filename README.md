@@ -1,4 +1,4 @@
-# Gambit 2.1.1
+# Gambit 3.0.0
 
 Play Jonathan, review a game or watch him train against Stockfish. Gambit runs chess calculations on your device. The optional Node server connects friends in private rooms.
 
@@ -23,6 +23,16 @@ npm run dev
 Open the **Local** URL printed in the terminal. Keep that terminal open. Press **Ctrl+C** to stop. Run only `npm run dev` next time unless dependencies change. To create the standalone edition, run `npm run portable` and open `dist/Gambit.html`.
 
 Already have a copy? [Back up your progress before updating](docs/SETUP.md#upgrade-an-existing-installation).
+
+## New in 3.0
+
+- **Kingdom → The vault** backs up every local player and both shared models in one file.
+- **Begin the duel** adds timed games, Adaptive play and experimental Monte Carlo tree search (MCTS).
+- **Openings** includes spaced practice and offline rook and queen endings.
+- **Arena → Series → Benchmark** estimates playing strength against a fixed Stockfish level with a 95% interval.
+- **Train → Neural self-play** trains the experimental model through self-play updates. Measure results before assuming a strength gain.
+
+See the [3.0 walkthrough](docs/PLAY.md#new-in-30) and [model and benchmark notes](docs/MODEL.md#experimental-tree-search).
 
 ## Pick a first session
 

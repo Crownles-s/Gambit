@@ -22,15 +22,17 @@ export const ratings = [
   "max",
 ];
 export const ratingLabel = (value, jonathan = true) =>
-  value === "max"
-    ? "Max"
-    : value === "neural"
-      ? "Neural only"
-      : jonathan
-        ? "≈ " + value
-        : Number(value) < 1320
-          ? value + " · simulated"
-          : String(value);
+  value === "tree"
+    ? "MCTS"
+    : value === "max"
+      ? "Max"
+      : value === "neural"
+        ? "Neural only"
+        : jonathan
+          ? "≈ " + value
+          : Number(value) < 1320
+            ? value + " · simulated"
+            : String(value);
 export function options(select, value, jonathan = true, raw = false) {
   const list = raw ? ["neural", ...ratings] : ratings;
   select.replaceChildren(

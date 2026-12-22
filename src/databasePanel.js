@@ -17,7 +17,7 @@ function size(n) {
     ["B", "KiB", "MiB", "GiB", "TiB"][unit]
   );
 }
-function connect() {
+export function connect() {
   return new Promise((resolve, reject) => {
     const request = indexedDB.open("gambit-training", 1);
     request.onupgradeneeded = () =>
@@ -27,7 +27,7 @@ function connect() {
     request.onsuccess = () => resolve(request.result);
   });
 }
-function access(db, profile) {
+export function access(db, profile) {
   return new Promise((resolve, reject) => {
     const read = profile === undefined;
     const tx = db.transaction("profiles", read ? "readonly" : "readwrite");

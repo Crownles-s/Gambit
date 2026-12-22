@@ -2,9 +2,29 @@
 
 ## Current release
 
-Gambit 2.1.1 ships the v1.5 spatial policy in `models/jonathan.pt` and its browser export in `public/policy.bin`. The network scores legal moves. Your choice of [play mode](#during-play) determines how search, local lessons and engine advice affect the final move. The notebook trains a separate teaching model.
+Gambit 3.0.0 ships the v1.5 spatial policy in `models/jonathan.pt` and its browser export in `public/policy.bin`. The network scores legal moves. Your choice of [play mode](#during-play) determines how search, local lessons and engine advice affect the final move. The notebook trains a separate teaching model.
 
 In the [32 paired games](duel-15.pgn), v1.5 recorded 13 wins, 11 losses and eight draws against v1.4. This small sample does not establish an Elo gain. See the [player’s guide](PLAY.md), [training setup](SETUP.md#9-automatic-neural-training) and [sources](CREDITS.md).
+
+## Experimental tree search
+
+The separate [MCTS network](../src/tree.js) has 16 board inputs, a 16-unit tanh hidden layer, a scalar value head and a policy head that scores legal moves from 15 move features. The search expands legal positions, selects edges with a policy prior and visit bonus, backs up values with alternating signs and plays the most visited move. Immediate mates take priority. During play, the existing spatial policy contributes at the root. MCTS duels budget up to 220 simulations or 1.6 seconds. Arena uses 90 or 400 ms. Actual throughput varies by device.
+
+The [bundled weights](../src/treeWeights.json) started from 3,414 positions in the first 36 [Stockfish self-play records](selfplay.jsonl), with six supervised passes. The subsequent 24 self-play games used 12 simulations per move, with 5 White wins, 8 Black wins and 11 draws. These are training outcomes. They do not establish an Elo improvement. [Training instructions](SETUP.md#10-experimental-model-and-endgame-data)
+
+Browser reinforcement learning uses 16 simulations per move from the initial board. The first 32 plies sample from an exploratory visit distribution. Training targets are visit proportions for the policy and final win, draw or loss from the mover’s perspective for the value head. After 160 plies an unresolved game updates only the policy objective. One gradient pass runs after a game. The updated model is shared locally. Use the vault before training since an update can weaken play.
+
+**Adaptive** uses the same search for up to 100 simulations or 800 ms with Stockfish Lite tactical checks. It learns per-player capture and check frequencies and up to 256 frequent replies within the first 16 played plies of finished duels. It biases development or forcing moves at the root and raises the prior for replies you have played before. Prepared opening moves are excluded.
+
+## Paired Elo benchmark
+
+Each pair independently samples one of twelve starting lines with replacement, then reverses colors. Training and exact-position lessons are disabled. The same engine instance starts each game with a new-game command. The score for a completed pair is the average of its two outcomes, counting a win as 1 and a draw as 0.5. Capped pairs are excluded. This can bias the sample toward decisive games.
+
+For `n` completed pairs and mean score `p`, the fixed-sample 95% Hoeffding bounds are `p ± sqrt(log(40) / (2n))`, clipped to [0,1]. The display maps scores to the opponent preset plus `400 log10(p / (1-p))`. Zero and one have unbounded Elo endpoints. Results assume independent pairs and apply to this opening pool, engine preset and search budget. They do not calibrate the preset or establish an official rating.
+
+## Offline endgames
+
+The [retrograde generator](../tools/endings.cpp) enumerates positions with two kings and one rook or queen, without castling rights. Mate seeds the table. The winning side minimizes distance and the defender maximizes it or escapes to a draw. The [probe](../src/endings.js) accounts for the half-move clock and immediate threefold repetition. Hints and Classic, Adaptive, Deep and MCTS duels use the table when available. Gentle and Elo preserve their chosen difficulty. Unsupported endings use normal search.
 
 ## Version 1.5
 

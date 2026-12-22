@@ -2342,3 +2342,149 @@ h1 {
     min-height: 20px;
   }
 }
+
+/* The study, vault and duel controls share the board's walnut and brass. */
+.choices.six {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+}
+.choices.six label {
+  padding: 10px 0;
+}
+.timeChoice,
+.bookActions,
+.deckRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin: 12px 0;
+}
+.timeChoice {
+  font: 19px var(--serif);
+}
+#timeHelp,
+.deckRow small,
+#tbTools small {
+  display: block;
+  color: var(--muted);
+  font:
+    13px "DM Sans",
+    sans-serif;
+}
+.bookActions {
+  font-size: 14px;
+  justify-content: center;
+}
+#tbFen {
+  min-width: 5rem;
+  flex: 1;
+  padding: 10px;
+  border-radius: 7px;
+  border: 1px solid var(--border);
+  background: #180f11;
+  color: var(--paper);
+}
+.ink,
+.deckRow button,
+.vaultBox summary {
+  border: 1px solid var(--border);
+  background: #39231f;
+  color: var(--gold);
+  padding: 9px 13px;
+  border-radius: 9px;
+  font: 500 16px var(--serif);
+  cursor: pointer;
+}
+.ink:hover,
+.deckRow button:hover,
+.vaultBox summary:hover {
+  background: #55362a;
+  color: var(--paper);
+}
+.ink:disabled {
+  opacity: 0.58;
+  cursor: default;
+}
+#results .ink {
+  margin-left: 12px;
+  padding: 5px 9px;
+  font-size: 15px;
+}
+.deckRow button:first-child {
+  flex: 1;
+  text-align: left;
+  min-width: 150px;
+}
+.deckRow small {
+  margin-top: 4px;
+}
+#deckList {
+  margin: 16px 0;
+}
+.vaultBox {
+  margin: 12px 0;
+}
+.vaultBox p,
+#estimate {
+  font:
+    13px/1.5 "DM Sans",
+    sans-serif;
+  color: var(--muted);
+}
+#estimate:not(:empty) {
+  padding: 9px 0;
+  border-block: 1px solid var(--border);
+  color: var(--gold);
+}
+#drillFeedback {
+  min-height: 2.6em;
+  margin: 12px auto;
+}
+#drills h2 {
+  font-size: clamp(22px, 4vw, 30px);
+}
+.timepiece {
+  font: 500 21px var(--pixel);
+  display: inline-block;
+  color: var(--muted);
+  padding: 4px 10px;
+  min-width: 78px;
+  text-align: center;
+  border: 1px solid var(--border);
+  background: #211617;
+  border-radius: 6px;
+  flex: none;
+}
+.timepiece.active {
+  color: #291a1b;
+  background: var(--gold);
+}
+.timepiece.low {
+  background: #852f31;
+  color: var(--paper);
+}
+.player:has(.timepiece) .taken {
+  overflow: hidden;
+}
+@media (max-width: 600px) {
+  .player:has(.timepiece) {
+    gap: 5px;
+    font-size: 19px;
+  }
+  .timepiece {
+    font-size: 18px;
+    min-width: 64px;
+    padding: 4px;
+  }
+  .player:has(.timepiece) .taken {
+    visibility: hidden;
+  }
+  .bookActions {
+    gap: 5px;
+  }
+  .bookActions .ink {
+    padding: 7px;
+  }
+}

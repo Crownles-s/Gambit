@@ -1,3 +1,16 @@
+import { player } from "./record.js";
+import { vault } from "./vault.js";
+import { drills, repertoireButton, count } from "./drills.js";
+import { treePanel } from "./treePanel.js";
+import { observeStyle, styleLabel } from "./stylePlay.js";
+import {
+  startClock,
+  remaining,
+  stopClock,
+  clockText,
+  canMate,
+} from "./clock.js";
+import { endingMove } from "./endings.js";
 import {
   showReport,
   learnFinished,
@@ -85,6 +98,9 @@ const pieces = {
   b: "bishop",
 };
 const levels = {
+  tree: "Experimental · A policy and value network guides Monte Carlo tree search. Train it under Train → Neural self-play.",
+  adaptive:
+    "Jonathan adjusts move priorities to your opening replies, checks and captures. Stockfish Lite checks his tactics.",
   elo: "Estimated strength. Lower levels use the learned policy. Higher levels add Stockfish assistance. Max removes the strength limit.",
   gentle:
     "Jonathan follows the neural network and takes any immediate checkmate.",
@@ -224,6 +240,51 @@ let budget = [0, 1000, 3000, 10000, 30000, 60000].includes(
 let engineNote = "",
   rating = "1200";
 const database = databasePanel();
+const currentNet = treePanel(storage);
+let clock = null,
+  flag = null;
+const clockPick = el("timeControl");
+clockPick.value = storage.read("clock") || "";
+function paintClock() {
+  if (!clock) return;
+  for (const badge of document.querySelectorAll(".timepiece")) {
+    const color = badge.dataset.color,
+      ms = remaining(clock, color, game.turn());
+    badge.textContent = clockText(ms);
+    badge.classList.toggle("active", clock.at != null && color === game.turn());
+    badge.classList.toggle("low", ms <= 10000);
+  }
+}
+function timeout() {
+  if (
+    !clock ||
+    done() ||
+    clock.at == null ||
+    remaining(clock, game.turn(), game.turn()) > 0
+  )
+    return false;
+  stopClock(clock, game.turn());
+  const other = game.turn() === "w" ? "b" : "w";
+  flag = canMate(game, other) ? other : "draw";
+  cancelBot();
+  resetDrag();
+  selected = null;
+  el("promotion").close();
+  render();
+  showEnd();
+  return true;
+}
+setInterval(() => {
+  if (clock?.at != null && playing()) {
+    paintClock();
+    timeout();
+  }
+}, 150);
+function tagClock() {
+  if (clock) game.setHeader("TimeControl", clock.preset);
+  if (flag) game.setHeader("Termination", "time forfeit");
+}
+
 const lessons = new Lessons(storage.read(scope("lessons-v1")));
 let saved = true;
 function saveLessons() {
@@ -250,12 +311,14 @@ if (window.gambitFiles)
     setTimeout(() => URL.revokeObjectURL(url), 5000);
   };
 const history = () => game.history({ verbose: true }).map((m) => m.lan);
-const done = () => resigned || game.isGameOver();
+const done = () => !!flag || resigned || game.isGameOver();
 const playing = () => !el("match").hidden;
 const ourTurn = () => !review && playing() && !done() && game.turn() === side;
 function save() {
   storage.write(scope("game"), {
     moves: history(),
+    clock,
+    flag,
     side,
     level,
     rating,
@@ -279,6 +342,12 @@ if (
     if (ratings.map(String).includes(previous.rating)) rating = previous.rating;
     flipped = Boolean(previous.flipped);
     resigned = Boolean(previous.resigned);
+    clock = previous.clock || null;
+    flag = previous.flag || null;
+    if (clock && clock.at != null) {
+      stopClock(clock, game.turn());
+      save();
+    }
     started = true;
   } catch {
     game = new Chess();
@@ -331,6 +400,7 @@ function normalize(text) {
     .trim();
 }
 function listOpenings() {
+  count();
   const words = normalize(el("search").value).split(" ");
   const found = rows.filter((row) => words.every((w) => row.text.includes(w)));
   el("count").textContent = bookError
@@ -356,7 +426,7 @@ function listOpenings() {
         el("book").close();
         setup({ ...openingGame(pgn), name, eco });
       };
-      item.append(heading, line, launch);
+      item.append(heading, line, launch, repertoireButton({ eco, name, pgn }));
       results.append(item);
     }
     offset += 40;
@@ -398,11 +468,19 @@ function openLibrary(query = "") {
   el("search").focus();
 }
 el("search").oninput = listOpenings;
+el("repSide").onchange = listOpenings;
+el("deck").addEventListener("close", listOpenings);
+el("studyDone").onclick = () => el("drills").close();
+drills();
 el("browse").onclick = () => openLibrary();
 el("opening").onclick = () =>
   openLibrary(current?.matches[0].name.split(":")[0] || "");
 
 function conclusion() {
+  if (flag)
+    return flag === "draw"
+      ? ["Draw", "Time expired · insufficient mating material."]
+      : [flag === side ? "You win!" : "Jonathan wins", "Time expired."];
   if (resigned) return ["You resigned", "Jonathan wins by resignation."];
   if (game.isCheckmate())
     return [game.turn() === side ? "Jonathan wins" : "You win!", "Checkmate"];
@@ -432,6 +510,14 @@ function pieceBar(id, color, log) {
     label,
     taken,
   );
+  if (clock) {
+    const badge = document.createElement("span");
+    badge.className = "timepiece";
+    badge.dataset.color = color;
+    badge.setAttribute("aria-label", colorName(color) + " clock");
+    el(id).append(badge);
+    paintClock();
+  }
 }
 function render(move) {
   clearHint();
@@ -558,8 +644,11 @@ function render(move) {
       moves.clientHeight / 2
     : 0;
   el("undo").disabled =
-    !!review || resigned || full.length <= (startPly || (side === "w" ? 0 : 1));
-  el("export").disabled = !full.length && !resigned;
+    !!clock ||
+    !!review ||
+    resigned ||
+    full.length <= (startPly || (side === "w" ? 0 : 1));
+  el("export").disabled = !full.length && !resigned && !flag;
   el("resign").disabled = !!review || Boolean(end);
   refreshOpening();
   save();
@@ -608,20 +697,18 @@ function showEnd() {
   engine = null;
   el("learning").textContent = "";
 
-  const winColor = resigned
-    ? side === "w"
-      ? "b"
-      : "w"
-    : game.turn() === "w"
-      ? "b"
-      : "w";
+  tagClock();
+  player().style = observeStyle(player().style, game, side, startPly);
+  const winColor =
+    flag ||
+    (resigned ? (side === "w" ? "b" : "w") : game.turn() === "w" ? "b" : "w");
   archiveGame(game, {
     mode: level === "elo" ? "Jonathan " + ratingLabel(rating) : level,
     side,
     versusBot: true,
     opening: current?.matches?.[0]?.name || "",
     result:
-      !resigned && !game.isCheckmate()
+      flag === "draw" || (!flag && !resigned && !game.isCheckmate())
         ? "1/2-1/2"
         : winColor === "w"
           ? "1-0"
@@ -631,7 +718,14 @@ function showEnd() {
 }
 function commit(move, animate = true) {
   selected = null;
+  if (done() || timeout()) return;
+  if (!stopClock(clock, game.turn(), true)) {
+    clock.at = Date.now();
+    timeout();
+    return;
+  }
   const played = game.move(move);
+  if (clock && !done()) clock.at = Date.now();
   render(animate ? played : null);
   chime(played.captured ? 260 : game.inCheck() ? 750 : 490);
   if (done()) {
@@ -662,6 +756,18 @@ async function respond() {
     cancelBot();
     failed = true;
     render();
+  }
+  const exact = level !== "elo" && level !== "gentle" && endingMove(game);
+  if (exact) {
+    engineNote =
+      "Tablebase · " + (exact.winner ? exact.plies + " plies to mate" : "draw");
+    setTimeout(() => {
+      if (id === request) {
+        pending = false;
+        commit(exact.move);
+      }
+    }, 250);
+    return;
   }
   const preferred = lessons.lookup(game);
   if (level === "elo") {
@@ -718,7 +824,18 @@ async function respond() {
             " CPU thread" +
             (engine.options.threads > 1 ? "s" : "");
         let result = await engine.search(game, {
-          ms: budget || 3000,
+          ms: clock
+            ? Math.max(
+                50,
+                Math.min(
+                  budget || 3000,
+                  Math.floor(
+                    remaining(clock, game.turn(), game.turn()) / 28 +
+                      clock.inc * 0.55,
+                  ),
+                ),
+              )
+            : budget || 3000,
           preferred,
           progress(depth) {
             if (id === request)
@@ -727,6 +844,7 @@ async function respond() {
         });
         if (id !== request) return;
         if (
+          !clock &&
           budget === 0 &&
           result.changes >= 2 &&
           result.score?.type !== "mate"
@@ -772,7 +890,9 @@ async function respond() {
         fail();
         return;
       }
-      if (level === "classic") {
+      if (level === "tree")
+        engineNote = "MCTS · " + data.visits + " simulations";
+      if (level === "classic" || level === "adaptive") {
         try {
           if (!engine) {
             engine = new LocalEngine(true);
@@ -794,7 +914,10 @@ async function respond() {
             if (shouldOverride(best.score, candidate.score))
               data.move = best.move;
           }
-          engineNote = "Neural policy · tactics checked";
+          engineNote =
+            level === "adaptive"
+              ? "Adaptive · tactics checked"
+              : "Neural policy · tactics checked";
         } catch {
           if (id !== request) return;
           engine?.close();
@@ -816,6 +939,8 @@ async function respond() {
       id,
       level,
       moves: history(),
+      net: level === "tree" || level === "adaptive" ? currentNet() : undefined,
+      style: level === "adaptive" ? player().style : undefined,
       preferred,
       corrected: lessons.records.get(
         game.fen().split(" ").slice(0, 5).join(" "),
@@ -929,9 +1054,10 @@ function showBoard() {
   el("landing").hidden = true;
   el("match").hidden = false;
   started = true;
+  if (clock && !done()) clock.at = Date.now();
   landingLabel();
   render();
-  respond();
+  if (!timeout()) respond();
 }
 function setup(entry = null) {
   practice = entry?.game ? entry : null;
@@ -960,7 +1086,10 @@ function setup(entry = null) {
 strengthOptions(el("duelRating"), rating);
 function updateOptions() {
   const selectedLevel = el("options").elements.level.value;
-  el("levelinfo").textContent = levels[selectedLevel];
+  el("levelinfo").textContent =
+    levels[selectedLevel] +
+    (selectedLevel === "adaptive" ? " " + styleLabel(player().style) : "");
+  el("timeHelp").hidden = !clockPick.value;
   el("thinking").hidden = selectedLevel !== "deep";
   el("ratingField").hidden = selectedLevel !== "elo";
 }
@@ -975,6 +1104,9 @@ el("options").onsubmit = (e) => {
   side = practice?.side ?? data.get("side");
   if (side === "random") side = Math.random() < 0.5 ? "w" : "b";
   level = data.get("level");
+  flag = null;
+  clock = startClock(clockPick.value);
+  storage.write("clock", clockPick.value);
   rating = el("duelRating").value;
   budget = Number(data.get("budget"));
   storage.write("budget", budget);
@@ -986,6 +1118,11 @@ el("options").onsubmit = (e) => {
   chime(630);
 };
 el("home").onclick = () => {
+  if (playing() && clock && !done()) {
+    if (timeout()) return;
+    stopClock(clock, game.turn());
+    save();
+  }
   cancelBot();
   resetDrag();
   selected = null;
@@ -1019,20 +1156,29 @@ el("giveup").onclick = () => {
   el("confirm").close();
   if (done()) return;
   cancelBot();
+  if (timeout()) return;
+  stopClock(clock, game.turn());
   resigned = true;
   selected = null;
   render();
   showEnd();
 };
 el("export").onclick = () => {
+  tagClock();
   const whiteWon = resigned ? side === "b" : game.turn() === "b";
   const result = !done()
     ? "*"
-    : resigned || game.isCheckmate()
-      ? whiteWon
-        ? "1-0"
-        : "0-1"
-      : "1/2-1/2";
+    : flag
+      ? flag === "draw"
+        ? "1/2-1/2"
+        : flag === "w"
+          ? "1-0"
+          : "0-1"
+      : resigned || game.isCheckmate()
+        ? whiteWon
+          ? "1-0"
+          : "0-1"
+        : "1/2-1/2";
   game.setHeader("White", side === "w" ? "Player" : "Jonathan");
   game.setHeader("Black", side === "b" ? "Player" : "Jonathan");
   game.setHeader("Event", "Gambit");
@@ -1286,6 +1432,15 @@ el("hint").onclick = async () => {
   if (pending) return;
   clearHint();
   const pos = displayed();
+  const exact = endingMove(pos);
+  if (exact) {
+    showLine(
+      exact.move,
+      [exact.san],
+      "Tablebase · " + (exact.winner ? exact.plies + " plies to mate" : "draw"),
+    );
+    return;
+  }
   const session = (counselor = new LocalEngine(true));
   el("hint").disabled = true;
   el("advice").hidden = false;
@@ -1409,8 +1564,10 @@ learnFinished(remember);
 
 const reviewSaved = (text) =>
   importGame(text, (board) => (book ? identify(board, book)?.ply || 0 : 0));
+vault(() => pending || !!trainer || database.active());
 setupFriends(reviewSaved);
 setupArena({
+  currentNet,
   database,
   lessons,
   remember,

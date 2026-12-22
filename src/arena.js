@@ -1,3 +1,6 @@
+import { describe } from "./benchmark.js";
+import { treeSearch } from "./tree.js";
+import { endingMove } from "./endings.js";
 import { observe, recordPoint } from "./forge.js";
 import { Chess } from "chess.js";
 import { LocalEngine } from "./stockfish.js";
@@ -22,6 +25,12 @@ const lines = [
   "c4 e5 Nc3 Nf6",
   "e4 c6 d4 d5",
   "d4 Nf6 c4 g6",
+  "e4 e6 d4 d5",
+  "Nf3 d5 g3 Nf6",
+  "e4 d5 exd5 Qxd5",
+  "d4 d5 Nf3 Nf6",
+  "e4 c5 Nf3 Nc6",
+  "d4 Nf6 c4 e6",
 ];
 const controls = [
   "arenaJ",
@@ -38,6 +47,7 @@ export function setupArena({
   reviewSaved,
   available,
   saved,
+  currentNet,
 }) {
   const dialog = el("arena"),
     run = el("arenaRun"),
@@ -45,7 +55,43 @@ export function setupArena({
     advice = el("arenaAdvice"),
     stop = el("arenaStop");
   options(el("arenaJ"), 1200, true, true);
+  el("arenaJ").add(new Option("MCTS", "tree"));
   options(el("arenaSF"), 800, false);
+  const testing = () => el("arenaGames").value.startsWith("test");
+  let savedSettings;
+  function configure() {
+    const test = testing();
+    for (const opt of el("arenaSF").options)
+      opt.disabled = test && !(Number(opt.value) >= 1320);
+    if (test && !savedSettings) {
+      savedSettings = ["arenaSF", "arenaSpeed", "arenaStart"].map(
+        (id) => el(id).value,
+      );
+      savedSettings.push(el("arenaLearn").checked);
+    } else if (!test && savedSettings) {
+      [
+        el("arenaSF").value,
+        el("arenaSpeed").value,
+        el("arenaStart").value,
+        el("arenaLearn").checked,
+      ] = savedSettings;
+      savedSettings = null;
+    }
+    if (test) {
+      if (!(Number(el("arenaSF").value) >= 1320)) el("arenaSF").value = "1320";
+      el("arenaLearn").checked = false;
+      el("arenaSpeed").value = "0";
+      el("arenaStart").value = "varied";
+    }
+    el("arenaLearn").disabled = el("arenaStart").disabled = test || !!session;
+  }
+  el("arenaGames").onchange = () => {
+    configure();
+    el("estimate").textContent = testing()
+      ? "Color-reversed pairs · fixed weights · native Stockfish levels only. The final interval excludes unfinished pairs."
+      : "";
+    if (!log.length) resetBoard(0);
+  };
   let session,
     board = new Chess(),
     side = "w",
@@ -120,6 +166,7 @@ export function setupArena({
   function buttons() {
     dialog.querySelector(".arenaPanel").classList.toggle("running", !!session);
     for (const id of controls) el(id).disabled = !!session;
+    configure();
     run.textContent = session
       ? session.paused
         ? "Resume"
@@ -153,7 +200,11 @@ export function setupArena({
     side = el("arenaSide").value;
     if (n % 2) side = side === "w" ? "b" : "w";
     if (el("arenaStart").value === "varied") {
-      for (const san of lines[Math.floor(n / 2) % lines.length].split(" ")) {
+      if (session?.test && n % 2 === 0)
+        session.line = lines[Math.floor(Math.random() * lines.length)];
+      for (const san of (
+        session?.line || lines[Math.floor(n / 2) % lines.length]
+      ).split(" ")) {
         last = board.move(san);
         log.push(last.san);
       }
@@ -221,6 +272,9 @@ export function setupArena({
   }
   async function play() {
     const s = (session = {
+      test: testing(),
+      sample: [],
+      skipped: 0,
       wins: 0,
       draws: 0,
       losses: 0,
@@ -234,7 +288,16 @@ export function setupArena({
       initial = el("arenaSF").value,
       series = el("arenaGames").value,
       ladder = ratings.map(String).slice(ratings.map(String).indexOf(initial)),
-      count = series === "ladder" ? ladder.length : Number(series);
+      count = s.test
+        ? series === "test"
+          ? 20
+          : 100
+        : series === "ladder"
+          ? ladder.length
+          : Number(series);
+    if (s.test)
+      el("estimate").textContent = describe([], Number(initial), false, 0);
+    else el("estimate").textContent = "";
     s.update = s.learn && database.canLearn();
     archive = [];
     flip = el("arenaSide").value === "b";
@@ -272,6 +335,7 @@ export function setupArena({
         const sf = series === "ladder" ? ladder[n] : initial;
         el("arenaSF").value = sf;
         if (n) resetBoard(n);
+        if (s.test) s.engine.send("ucinewgame");
         const started = performance.now();
         s.metrics = {
           arena: true,
@@ -293,15 +357,25 @@ export function setupArena({
           if (!(await active(s))) return;
           status.textContent = title + name(board.turn()) + " thinking";
           const mine = board.turn() === side;
-          const move = mine
-            ? await jonathanMove(
-                board,
-                s.policy,
-                lessons.lookup(board),
-                j,
-                s.engine,
-              )
-            : await rivalMove(board, s.engine, sf);
+          const move =
+            mine && j === "tree"
+              ? (
+                  endingMove(board) ||
+                  treeSearch(board, currentNet(), {
+                    policy: s.policy,
+                    simulations: 90,
+                    ms: 400,
+                  })
+                ).move
+              : mine
+                ? await jonathanMove(
+                    board,
+                    s.policy,
+                    s.test ? null : lessons.lookup(board),
+                    j,
+                    s.engine,
+                  )
+                : await rivalMove(board, s.engine, sf);
           if (!(await active(s))) return;
           if (mine && s.learn) {
             status.textContent = title + "Checking Jonathan’s move";
@@ -333,6 +407,23 @@ export function setupArena({
         else if (victor) s.losses++;
         else if (draw) s.draws++;
         else s.unfinished++;
+        if (s.test) {
+          const point = draw
+            ? 0.5
+            : mate
+              ? Number(victor === "Jonathan")
+              : null;
+          if (n % 2 === 0) s.first = point;
+          else if (s.first == null || point == null) s.skipped++;
+          else s.sample.push((point + s.first) / 2);
+          el("estimate").textContent = describe(
+            s.sample,
+            Number(initial),
+            n + 1 === count,
+            s.skipped,
+          );
+          board.setHeader("BenchmarkPair", String(Math.floor(n / 2) + 1));
+        }
         board.setHeader("Result", score);
         archive.push(board.pgn());
         paired = true;

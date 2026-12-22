@@ -1,3 +1,4 @@
+import { styleLabel } from "./stylePlay.js";
 import {
   player,
   profiles,
@@ -123,7 +124,23 @@ export function setupKingdom(launch, review) {
     if (!games.length) el("archiveList").textContent = "No matching games yet.";
   }
   el("archiveSearch").oninput = showArchive;
+  function showStyle() {
+    el("styleFacts").textContent = styleLabel(player().style);
+    el("styleClear").disabled = !player().style?.moves;
+  }
+  el("styleClear").onclick = () => {
+    if (
+      !confirm(
+        "Forget the active player’s move tendencies? Your archive and lessons will stay.",
+      )
+    )
+      return;
+    delete player().style;
+    persist();
+    showStyle();
+  };
   el("openKingdom").onclick = () => {
+    showStyle();
     el("profileList").replaceChildren(
       ...profiles().map((p, i) => new Option(p.name, i, false, p === player())),
     );

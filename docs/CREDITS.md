@@ -15,6 +15,8 @@ Gambit is an independent chess project. Each license below applies to its named 
 - The [Lichess standard rated database](https://database.lichess.org/) provides game records under [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/). January–February and April–June 2013 supplied 21,639 training games across two runs. March and July supplied held-out samples. [First manifest](lichess-manifest.json) · [Second manifest](lichess-15.json)
 - The historical checkpoint used the first 400 accepted games from the [Alexander Alekhine collection maintained by usefulmove/chessdb](https://github.com/usefulmove/chessdb/blob/6254aa4763f72da19b2e22c145498dfd30fc64ef/AlexanderAlekhine.pgn). Stockfish 19 Lite generated [self-play records](selfplay.jsonl). See [Jonathan’s model history](MODEL.md) for the split, methods and evaluation limits.
 
+The Gambit [tablebase generator](../tools/endings.cpp) produced the bundled three-piece ending tables locally. python-zstandard compresses them and fzstd reads them. The [experimental network](../src/treeWeights.json) uses Gambit’s [training code](../tools/reinforce.js), the Stockfish self-play records above and additional local self-play. See the [training recipe](MODEL.md#experimental-tree-search).
+
 ## Artwork, icons and type
 
 - Pixel art by Varun Agarwal, CC BY 4.0. [Chess pieces, castle and clouds](https://github.com/varunswaika/pixel-assets/tree/b173177ad1d7e869d12719912f960fcc5eaeac35/sprites) · [Bundled license](../public/pieces/LICENSE) · [License summary](https://creativecommons.org/licenses/by/4.0/). Gambit scales and flips sprites, animates the scene and applies color filters to the castle and clouds.

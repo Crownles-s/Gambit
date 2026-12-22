@@ -1,0 +1,203 @@
+import { connect, access } from "./databasePanel.js";
+import { decodeProfile, encodeProfile } from "./forge.js";
+import { player, profiles } from "./record.js";
+import { Chess } from "chess.js";
+import { validNet } from "./tree.js";
+
+const court = "gambit-court-v1";
+const allowed = (k) =>
+  k === court ||
+  /^vg-(sound|budget|tree|clock|(?:game|lessons-v1|pending-reviews)(?:-[1-9]\d*)?)$/.test(
+    k,
+  );
+const keys = () => Object.keys(localStorage).filter(allowed);
+function local() {
+  const entries = Object.fromEntries(
+    keys().map((k) => [k, JSON.parse(localStorage.getItem(k))]),
+  );
+  entries[court] = {
+    active: profiles().indexOf(player()),
+    players: profiles(),
+  };
+  return entries;
+}
+function check(ok) {
+  if (!ok) throw Error("Invalid or incompatible Gambit backup.");
+}
+function verifyProfile(p) {
+  if (!p) return;
+  if (!p.games) {
+    check(p.games === 0 && Array.isArray(p.rows) && !p.rows.length);
+    return;
+  }
+  check(Array.isArray(p.rows));
+  p.rows = decodeProfile(encodeProfile(p)).rows;
+}
+function ints(...vs) {
+  check(vs.every((n) => Number.isSafeInteger(n) && n >= 0));
+}
+function legal(fen, answer) {
+  const board = new Chess(fen);
+  board.move(answer);
+}
+export function validate(data) {
+  check(data?.format === "gambit-3" && data.local?.[court]);
+  const { players, active } = data.local[court];
+  ints(active);
+  check(Array.isArray(players) && players[active]);
+  for (const p of players) {
+    check(
+      typeof p.name === "string" &&
+        Array.isArray(p.archive) &&
+        Array.isArray(p.puzzles) &&
+        ["oak", "night", "grove", "ruby"].includes(p.theme),
+    );
+    ints(p.wins, p.played, p.solved, p.stage ?? 0);
+    for (const game of p.archive)
+      check(
+        typeof game?.pgn === "string" &&
+          ["Win", "Loss", "Draw"].includes(game.outcome),
+      );
+    for (const q of p.puzzles) legal(q.fen, q.answer);
+    for (const line of p.repertoire || []) {
+      const b = new Chess();
+      b.loadPgn(line.pgn);
+      check(b.history().length && ["w", "b"].includes(line.side));
+      ints(line.box, line.due);
+    }
+    if (p.style) {
+      ints(p.style.games, p.style.moves, p.style.captures, p.style.checks);
+      check(
+        Array.isArray(p.style.lines) &&
+          p.style.lines.every(
+            (r) => typeof r?.key === "string" && Number.isInteger(r.n),
+          ),
+      );
+    }
+  }
+  for (const [k, v] of Object.entries(data.local)) {
+    check(allowed(k));
+    if (k === "vg-tree") check(validNet(v));
+    if (k.startsWith("vg-game")) {
+      check(
+        ["w", "b"].includes(v.side) &&
+          Array.isArray(v.moves) &&
+          ["elo", "classic", "deep", "gentle", "adaptive", "tree"].includes(
+            v.level,
+          ),
+      );
+      const board = new Chess();
+      for (const m of v.moves) board.move(m);
+      if (v.clock) ints(v.clock.w, v.clock.b, v.clock.inc);
+    }
+    if (k.startsWith("vg-lessons")) {
+      check(Array.isArray(v) && v.length <= 2048);
+      for (const r of v) legal(r.fen + " 1", r.move);
+    }
+    if (k.startsWith("vg-pending"))
+      check(Array.isArray(v) && v.every((j) => Array.isArray(j.moves)));
+  }
+  const f = data.forge;
+  check(f === null || (f && Array.isArray(f.history)));
+  if (f) {
+    verifyProfile(f);
+    verifyProfile(f.previous);
+    for (const rec of [...f.history, ...(f.pending ? [f.pending] : [])]) {
+      check(
+        Array.isArray(rec.files) &&
+          rec.files.length &&
+          rec.files.every((t) => typeof t?.name === "string") &&
+          (!rec.points ||
+            (Array.isArray(rec.points) &&
+              rec.points.every((p) => Array.isArray(p)))),
+      );
+    }
+  }
+  return data;
+}
+const el = (id) => document.getElementById(id);
+function replaceLocal(entries) {
+  keys().forEach((k) => localStorage.removeItem(k));
+  for (const [k, v] of Object.entries(entries))
+    localStorage.setItem(k, JSON.stringify(v));
+}
+export function vault(busy) {
+  const note = el("vaultNote"),
+    pick = el("vaultFile");
+  let locked = false;
+  async function run(action) {
+    if (locked || busy()) {
+      note.textContent = "Finish the move or pause training first.";
+      return;
+    }
+    locked = true;
+    note.textContent = "Reading the vault…";
+    let db;
+    try {
+      db = await connect();
+      await action(db);
+    } catch (err) {
+      note.textContent =
+        err.message ||
+        "Storage unavailable. Try a browser with site storage enabled.";
+    } finally {
+      db?.close();
+      locked = false;
+    }
+  }
+  el("vaultSave").onclick = () =>
+    run(async (db) => {
+      const data = {
+        format: "gambit-3",
+        created: Date.now(),
+        local: local(),
+        forge: (await access(db)) ?? null,
+      };
+      const blob = new Blob(
+        [
+          JSON.stringify(data, (_, x) =>
+            x instanceof Float32Array ? Array.from(x) : x,
+          ),
+        ],
+        { type: "application/json" },
+      );
+      const a = document.createElement("a");
+      a.download =
+        "Gambit-vault-" + new Date().toISOString().slice(0, 10) + ".json";
+      a.href = URL.createObjectURL(blob);
+      a.click();
+      setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+      note.textContent =
+        "Saved " + profiles().length + " player(s) and shared training data.";
+    });
+  el("vaultLoad").onclick = () => pick.click();
+  pick.onchange = () =>
+    run(async (db) => {
+      const file = pick.files[0];
+      pick.value = "";
+      if (!file || file.size > 160 * 1024 * 1024)
+        throw Error("Choose a Gambit vault under 160 MB.");
+      const data = validate(JSON.parse(await file.text()));
+      if (
+        !confirm(
+          "Replace all local players and shared training with " +
+            data.local[court].players.length +
+            " player(s) from this backup? This will reload Gambit.",
+        )
+      ) {
+        note.textContent = "Restore cancelled.";
+        return;
+      }
+      const before = local();
+      try {
+        replaceLocal(data.local);
+        await access(db, data.forge);
+      } catch (e) {
+        replaceLocal(before);
+        throw Error(
+          "Restore failed. Previous data retained. Check storage space.",
+        );
+      }
+      location.reload();
+    });
+}

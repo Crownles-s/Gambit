@@ -1,3 +1,5 @@
+import { treeSearch } from "./tree.js";
+import { adapt } from "./stylePlay.js";
 import { Chess } from "chess.js";
 import { loadPolicy } from "./policy.js";
 import { choose, replay } from "./engine.js";
@@ -36,6 +38,21 @@ self.onmessage = async ({ data }) => {
     const known =
       (level !== "gentle" || data.corrected) &&
       legal.find((m) => m.lan === data.preferred);
+    if (data.net) {
+      const result = treeSearch(game, data.net, {
+        policy: level === "adaptive" ? adapt(policy, data.style) : policy,
+        style: data.style,
+        simulations: level === "adaptive" ? 100 : 220,
+        ms: level === "adaptive" ? 800 : 1600,
+      });
+      self.postMessage({
+        id,
+        move: result.move,
+        visits: result.visits,
+        offline: !policy,
+      });
+      return;
+    }
     const move =
       legal.find((m) => m.san.endsWith("#")) ||
       known ||

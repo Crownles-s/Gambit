@@ -4,6 +4,28 @@
 
 For a first game choose White and Gentle. For an immediate check of game review, choose **Analyze**, paste `1. f3 e5 2. g4 Qh4#` and choose **Analyze game**. Wait for all four half-moves, select **g4** and try **Retry move**. The puzzle starts before White’s mistake.
 
+## New in 3.0
+
+### Timed duels and Adaptive play
+
+Choose **Begin the duel → Chess clock**. The first number is minutes per side and the second is seconds added after each legal move. Choose Bullet 1+0, Blitz 3+0, 3+2 or 5+3, or Rapid 10+0, 15+10 or 30+0. The clock starts with the side to move after any automatic opening. Flipping the board keeps each clock with its owner.
+
+- **Home** pauses the game. Choose **Resume game** to continue. Tab switching, hints, analysis, promotion and engine loading consume the active side’s time. Returning after a reload accounts for time since the last save. Use Home before leaving. Deep reduces its thinking budget in timed games.
+- A player out of time loses unless the opponent lacks mating material under Gambit’s material check. The archive and PGN include the time control and flag result. Timed games have no Undo. Clocks apply to duels against Jonathan. Friends and Arena keep their existing time rules.
+- **Adaptive** uses your previous replies and your tendency to check and capture. Finish a duel with at least one human move first. **Kingdom → The vault → Forget my playing style** clears the active player’s tendencies while preserving games. No coaching reports are generated.
+- **MCTS** uses a compact policy and value network to guide a tree search. **Train → Neural self-play → Train one game** runs a game on this device. You can stop early and discard it. A saved update is shared across players. **Use shipped model** resets only this experimental network. Back up first.
+
+### Opening practice and endgames
+
+1. Open **Openings**, choose **Practice as** White or Black and select **+ Save line** beside a variation. Pick a line that includes a move for your color.
+2. Open **Repertoire → Practice next due line**. Play your moves on the board. The other side replies automatically. You can also select any saved line for an extra review.
+3. Correct unaided reviews schedule the next attempt in 1, 3, 7, 14, 30 then 60 days. A different legal move or **Show move** resets the interval to ten minutes when you finish the line. Repeating a clean line early preserves its due date.
+4. Open **Openings → Endgames** for the queen or rook example. Alternatively paste a legal six-field FEN such as `7k/8/4K3/8/1R6/8/8/8 w - - 0 1` and choose **Load FEN**. Play either color or press **Play best move** repeatedly. One ply is one side’s move.
+
+### Measure Jonathan
+
+Open **Arena** and select Jonathan’s mode, including **Neural only** or **MCTS**. Under **Series** select **Benchmark · 20 games** or **100 games**, then choose a native Stockfish preset from 1320 to 3190. Press **Start match**. Keep the tab open. Learning is disabled. Opening pairs play with colors reversed. A 200-ply cap excludes the entire affected pair from the estimate. Interim scores are provisional. Wait for the final 95% interval and use **Strength & training → Save series PGN** before starting another series. Try to find an opponent near a 50% score. An open bound means the sample could not establish that limit. [Interpretation](MODEL.md#paired-elo-benchmark)
+
 ## Play and review
 
 1. Select **Begin the duel**, pick a color and choose **Gentle** for neural play, **Classic** for engine checks or **Deep** for Stockfish 19. **Elo** offers adjustable strength from approximately 400 through Max. Click a piece and its destination, or drag it.
@@ -80,6 +102,12 @@ A passing candidate rebuilds `dist/Gambit.html`. The bundled model learned from 
 
 ## What to back up
 
+**Kingdom → The vault → Back up all** saves a private JSON file of all local players, ranks, puzzles, archives, saved duels, clocks, styles, repertoire schedules, lesson queues, browser preferences, shared MCTS adjustments and Forge data including its previous weights, history and paused checkpoint. Stop other training, return Home and close duplicate tabs first. Keep the JSON private. It can contain player names, moves and training filenames.
+
+To move devices, open Gambit 3 on the destination, back up its existing players, then select **Kingdom → The vault → Restore all**. Pick your file, check the player count and confirm replacement. The page reloads. Check the profiles and **Train → Database**. For a paused run, select the original files in order. The backup excludes raw input databases, Python files, active room seats and unsaved Arena sessions. Export series PGNs separately. The vault requires working site storage and IndexedDB.
+
+For selective transfers, use the individual exports below.
+
 | What to keep | How to save | How to recover |
 |---|---|---|
 | Games | Use **PGN**, **Kingdom → The Archives → PGN** or **Arena → Strength & training → Save series PGN** | Load one game in **Analyze**. Extract one PGN first for a multi-game series. |
@@ -87,4 +115,4 @@ A passing candidate rebuilds `dist/Gambit.html`. The bundled model learned from 
 | Shared browser model adjustments | Finish the active run, then **Train → Database → Export model** | **Import model** replaces the shared adjustments. Use **Restore previous model** to swap back. |
 | Python training checkpoint | Keep the `.pt` file, metrics and corpus manifest together | Use the checkpoint with the Python CLI or export a compatible browser binary. |
 
-Ranks, saved puzzles, interrupted runs, profile records and open multiplayer seats are local state. The two model backups do not include those records. Export before clearing site data or moving the HTML file. Local files, different browsers, different ports and hosted URLs can have separate storage.
+Individual exports omit ranks, saved puzzles and profile records. Use the vault to transfer those together. Export before clearing site data or moving the HTML file. Local files, different browsers, different ports and hosted URLs can have separate storage.

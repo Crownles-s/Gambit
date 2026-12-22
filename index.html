@@ -247,8 +247,54 @@
         placeholder="Find a variation, move sequence or ECO code"
         aria-label="Find an opening"
       />
+      <div class="bookActions">
+        <label
+          >Practice as
+          <select id="repSide">
+            <option value="w">White</option>
+            <option value="b">Black</option>
+          </select></label
+        ><button id="repOpen" class="ink">Repertoire</button
+        ><button id="tbOpen" class="ink">Endgames</button>
+      </div>
       <p id="count" role="status"></p>
       <div id="results"></div>
+    </dialog>
+    <dialog class="miniDialog" id="deck">
+      <button class="close" aria-label="Close"><i data-lucide="x"></i></button>
+      <small class="eyebrow">The opening book</small>
+      <h2>My repertoire</h2>
+      <p>
+        Recall your moves in order. Clean reviews extend the interval. A miss or
+        hint brings the line back in ten minutes.
+      </p>
+      <button id="repNext" class="ink">Practice next due line</button>
+      <div id="deckList"></div>
+    </dialog>
+    <dialog class="miniDialog" id="drills">
+      <button class="close" aria-label="Close"><i data-lucide="x"></i></button>
+      <small class="eyebrow">The study</small>
+      <h2 id="repTitle"></h2>
+      <div id="tbTools">
+        <div class="bookActions">
+          <button class="ink" id="tbQueen">Queen</button
+          ><button class="ink" id="tbRook">Rook</button
+          ><input aria-label="Endgame FEN" id="tbFen" /><button
+            class="ink"
+            id="tbLoad"
+          >
+            Load FEN
+          </button>
+        </div>
+        <small
+          >Move either side or step through perfect play. One ply is one side’s
+          move.</small
+        >
+      </div>
+      <div id="repBoard" class="miniBoard"></div>
+      <p role="status" id="drillFeedback"></p>
+      <button class="ink" id="repHint">Show move</button>
+      <button class="ink" id="studyDone">Done</button>
     </dialog>
     <dialog id="arena" aria-labelledby="arenaTitle">
       <button class="close" aria-label="Close"><i data-lucide="x"></i></button>
@@ -283,6 +329,8 @@
                 <option value="1">One game</option>
                 <option value="5">5 games</option>
                 <option value="10">10 games</option>
+                <option value="test">Benchmark · 20 games</option>
+                <option value="test100">Benchmark · 100 games</option>
                 <option value="ladder">Climb to Max</option>
                 <option value="0">Until stopped</option>
               </select></label
@@ -319,6 +367,7 @@
             <button id="arenaRun" class="cta">Start match</button
             ><button id="arenaStop" disabled>Stop</button>
           </div>
+          <div role="status" id="estimate"></div>
           <div id="arenaStats">0 moves studied · 0 corrections</div>
           <div id="arenaAdvice">Jonathan switches colors after each game.</div>
           <div id="arenaMoves" aria-label="Game moves"></div>
@@ -373,7 +422,7 @@
         </fieldset>
         <fieldset>
           <legend>Difficulty</legend>
-          <div class="choices">
+          <div class="choices six">
             <label
               ><input type="radio" name="level" value="gentle" />Gentle</label
             >
@@ -388,6 +437,13 @@
                 checked
               />Deep</label
             ><label><input type="radio" name="level" value="elo" />Elo</label>
+            <label
+              ><input
+                type="radio"
+                name="level"
+                value="adaptive"
+              />Adaptive</label
+            ><label><input type="radio" name="level" value="tree" />MCTS</label>
           </div>
         </fieldset>
         <label id="ratingField" hidden
@@ -405,6 +461,23 @@
             <option value="30000">30 seconds</option>
             <option value="60000">60 seconds</option>
           </select></label
+        >
+        <label class="timeChoice"
+          >Chess clock
+          <select id="timeControl">
+            <option value="">Untimed</option>
+            <option value="60+0">Bullet · 1 + 0</option>
+            <option value="180+0">Blitz · 3 + 0</option>
+            <option value="180+2">Blitz · 3 + 2</option>
+            <option value="300+3">Blitz · 5 + 3</option>
+            <option value="600+0">Rapid · 10 + 0</option>
+            <option value="900+10">Rapid · 15 + 10</option>
+            <option value="1800+0">Rapid · 30 + 0</option>
+          </select></label
+        >
+        <small id="timeHelp" hidden
+          >Minutes + seconds per move. Home pauses both clocks. No
+          takebacks.</small
         >
         <p id="replace" hidden>This will replace the current game.</p>
         <button class="cta" type="submit">
@@ -428,6 +501,20 @@
           /><button>Add</button>
         </form>
       </div>
+      <details class="vaultBox">
+        <summary>The vault · Back up or restore all players</summary>
+        <p>
+          Save games, ranks, puzzles, opening lines, lessons and shared models
+          in one private file. Pause training and close other Gambit tabs first.
+          Restore replaces all saved profiles on this device.
+        </p>
+        <button id="vaultSave" class="ink">Back up all</button>
+        <button class="ink" id="vaultLoad">Restore all</button
+        ><input id="vaultFile" type="file" accept=".json" hidden />
+        <p id="styleFacts"></p>
+        <button id="styleClear" class="ink">Forget my playing style</button>
+        <p id="vaultNote" role="status"></p>
+      </details>
       <div id="profileNote" role="status"></div>
       <progress id="rankMeter" aria-label="Rank progress"></progress>
       <small id="rankNext"></small>
@@ -540,6 +627,16 @@
       <button id="trainArena">
         Watch Jonathan vs Stockfish <span aria-hidden="true">❯</span>
       </button>
+      <details id="treePanel" class="vaultBox">
+        <summary>Neural self-play · MCTS</summary>
+        <p>
+          Train the MCTS policy and value heads locally. Only complete rounds
+          are saved. This shared model is separate from Forge.
+        </p>
+        <p id="treeNote" role="status"></p>
+        <button id="treeTrain" class="ink">Train one game</button>
+        <button class="ink" id="treeReset">Use shipped model</button>
+      </details>
       <div class="trainingModes" role="group" aria-label="Training mode">
         <button id="selfTab" aria-pressed="true" aria-controls="selfPanel">
           Self-play
@@ -704,6 +801,26 @@
       <button class="close" aria-label="Close"><i data-lucide="x"></i></button>
       <h2>Rules of the Realm</h2>
       <p>
+        <strong>Kingdom → The vault</strong> saves all local players, their
+        games and shared training in one file. Restore replaces local progress
+        after confirmation.
+      </p>
+      <p>
+        <strong>Openings → Repertoire</strong> schedules saved variations for
+        review. Choose Endgames for the three-piece rook and queen tables.
+      </p>
+      <p>
+        <strong>Adaptive</strong> learns how you play.
+        <strong>MCTS</strong> searches with a separate policy and value network.
+        Under Train, open Neural self-play to train it one game at a time.
+        Closing the panel stops unfinished play.
+      </p>
+      <p>
+        <strong>Arena → Benchmark</strong> tests a fixed configuration in
+        color-reversed pairs. Its 95% interval is an estimate relative to the
+        selected Stockfish preset.
+      </p>
+      <p>
         Choose Arena to watch Jonathan face Stockfish. Pick their strengths
         independently and select Climb to Max for a rising series. Jonathan
         studies his moves unless you turn off learning. To play him yourself,
@@ -745,15 +862,15 @@
         game to resume.
       </p>
       <p>
-        Your time is your own. Undo takes you back to your previous turn. The
-        game automatically ends in a draw at threefold repetition or the
-        fifty-move limit. Use PGN to save a game record.
+        Choose a clock for a timed duel. Home pauses the clock. Undo works in
+        untimed games. The game automatically ends in a draw at threefold
+        repetition or the fifty-move limit. Use PGN to save a game record.
       </p>
     </dialog>
     <dialog id="about">
       <button class="close" aria-label="Close"><i data-lucide="x"></i></button>
       <h2>Knight of the Board</h2>
-      <small class="eyebrow">Gambit · 2.1.1</small>
+      <small class="eyebrow">Gambit · 3.0.0</small>
       <p>
         Jonathan learned from historical games, engine self-play and 21,639
         <a target="_blank" rel="noopener" href="https://database.lichess.org/"
