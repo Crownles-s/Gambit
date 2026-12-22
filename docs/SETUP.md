@@ -1,22 +1,57 @@
-# Set up Gambit
+# Set up Gambit 2.1.1
+
+[Player’s guide](PLAY.md) · [Build and verify](#3-verify-and-build) · [Multiplayer](#private-rooms) · [GitHub](#4-upload-the-one-repository) · [Python](#6-optional-python-and-notebook-setup) · [Troubleshooting](#troubleshooting)
 
 ## 1. Choose how you want to play
 
-**Open the portable edition.** Download `Gambit.html` and open it in a modern browser. On a phone, the hosted site is the easiest option because some file viewers disable scripts. A browser can limit saved games for local files. Export a PGN to keep a permanent game record.
+| What you have | What you need | Where to start |
+|---|---|---|
+| The separate `Gambit.html` download | Desktop browser with JavaScript and WebAssembly | Double-click the file. The first screen should show Gambit and **Begin the duel**. |
+| `Gambit_Repo.zip` | Node.js 24 with npm, internet for the first dependency install | Extract the ZIP and follow the steps below. |
+| A built `dist/` folder | Node.js for the included room server, or a static web host for solo play | See [private rooms](#private-rooms) or [Pages](#5-publish-on-github-pages). |
+| A notebook or neural training task | Python 3.12 and the project environment | Start at [section 6](#6-optional-python-and-notebook-setup). |
 
-**Run the repository.** Extract the ZIP to a writable folder. In VS Code choose File → Open Folder and open the folder containing `package.json`. The web app includes its model, opening catalogue, pieces, fonts and sounds. It needs Node.js for development. Python is optional for training and desktop UCI play.
+### Windows 11 and VS Code
 
-Install [Node.js 24](https://nodejs.org/), [Git](https://git-scm.com/downloads) and, for the upload commands below, [GitHub CLI](https://cli.github.com/). Reopen the terminal after installing. In Windows PowerShell, macOS Terminal or Linux, check the tools and launch the site.
+1. Install [Node.js 24](https://nodejs.org/) with npm. Close and reopen VS Code so the terminal sees the new tools. Git is optional until you work with version history.
+2. Right-click `Gambit_Repo.zip` and choose **Extract All**. In VS Code choose **File → Open Folder**. Open the inner **Gambit** folder where `package.json`, `package-lock.json`, `index.html`, `src` and `models` sit together.
+3. Open **Terminal → New Terminal** in VS Code. In PowerShell run the following commands one line at a time. The first should print `True`.
+
+```powershell
+Test-Path .\package.json
+node --version
+npm.cmd --version
+npm.cmd ci
+npm.cmd run dev
+```
+
+`npm.cmd` works independently of PowerShell’s script execution policy. In later sections, use `npm.cmd` wherever the command starts with `npm` if necessary.
+
+### macOS and Linux
+
+Install Node.js 24. Extract the ZIP and open Terminal inside the directory containing `package.json`. If you opened this directory in VS Code, use its integrated terminal.
 
 ```sh
+ls package.json package-lock.json
 node --version
 npm --version
-git --version
 npm ci
 npm run dev
 ```
 
-Open the URL printed next to Local. Stop the server with Ctrl+C. If Windows blocks the PowerShell npm script, use `npm.cmd ci` and `npm.cmd run dev`. Use the exact port printed by Vite when another app already occupies port 5173.
+### Confirm the first launch
+
+- Node should report `v24.x`. The project minimum is 22.12.0. Run `npm ci` from the lockfile once per fresh checkout and after dependency changes. It replaces the local dependency folder. The Stockfish package includes large engine files, so allow time for download.
+- Follow the **Local** URL printed by Vite, usually [localhost:5173](http://localhost:5173/). If that port is busy, use the one shown in your terminal. Keep the terminal running. The repository’s `index.html` needs this server.
+- Select **Begin the duel → White → Gentle → Begin the duel**, play e2 to e4 and wait for Jonathan’s reply. Then test **Analyze**. Portable play uses Stockfish Lite. The web edition can fetch the full Stockfish files from its own server.
+- Press **Ctrl+C** in the terminal to stop the server. Next time run `npm run dev` in the same folder. Use a consistent URL to keep browser saves together. Back up [games, lessons and model adjustments](PLAY.md#what-to-back-up) before moving files or changing origins.
+
+### Upgrade an existing installation
+
+1. In the old app, finish training and [export your games, lessons and neural adjustments](PLAY.md#what-to-back-up). Switch profiles to save each player’s lessons. Export the shared Forge model once.
+2. For standalone play, keep a copy of the old HTML and close the old tab. Open the new file in the same browser. Local file storage can vary by path and browser. Check **Kingdom** and **Train** before importing anything.
+3. For the ZIP, extract into a fresh folder. Keep your previous repository, local commits, training data and custom checkpoints intact. Follow the installation steps above. Use the same scheme, host and port to access existing browser saves.
+4. If lessons are missing, select the intended profile and restore its lesson file. Import a compatible Forge model only if needed. Check that the game starts and the learned counts look right before removing the old copy.
 
 ## 2. Start a game or practice a line
 
@@ -35,24 +70,24 @@ The site downloads the selected engine from its own host. The engine works on yo
 ### Teach a position
 
 1. Play a line or start with **Openings**. Wait for Jonathan to finish moving.
-2. Choose **Train → Current game → Start self-play**. You can also pick a random opening or the starting position.
+2. Choose **Train → Self-play**. Set **Start from** to **Current game**, then choose **Start self-play**. You can also pick a random opening or the starting position.
 3. Set **Auto-train** to one game, 5 games, 20 games or **Until stopped**. Each session runs for up to 100 half-moves per game. After the first game Jonathan selects fresh openings. This mode teaches the local move memory. Keep the tab and training dialog open.
 4. Watch the saved position count and the latest move. Close or stop at any time. The original game stays intact. Deep also saves its own analyzed replies during normal play.
 5. Use **Classic** to check learned moves against tactical search, **Gentle** to try the adapted network or **Deep** for fresh analysis. To reset the local examples, choose **Train → Clear learned moves → Confirm clear**.
 
 The browser stores up to 2,048 examples for this site and browser profile. Clearing site data, changing ports or renaming a local HTML file may lose access. If storage is blocked, learning lasts for the session. Use one training tab at a time. Games and lessons are never sent to a training server.
 
-Choose **Train → Back up** to download `Jonathan-lessons.json`. On a new device or after upgrading the HTML file, use **Train → Restore**. The app validates the backup and merges it using the same depth rules as local training. A backup contains position records only. Export games separately with PGN.
+Choose **Train → Self-play → Back up** to download `Jonathan-lessons.json`. On a new device or after upgrading the HTML file, use **Train → Self-play → Restore**. The app validates the backup and merges it using the same depth rules as local training. A backup contains position records only. Export games separately with PGN.
 
 ### Arena strength and teaching
 
-The [Arena guide](../README.md#watch-jonathan-against-stockfish) covers playback, series and saving. Both Stockfish 19 WASM builds in the repository advertise a UCI Elo range of 1320–3190. At 400–1200, Gambit starts from the lowest native setting and sometimes picks another legal move. Jonathan’s lower levels sample his policy with increasing randomness. Higher levels use the learned move or an engine-assisted choice, with assistance increasing up the ladder. Max searches up to 125,000 nodes per turn with the strength limit disabled. The hosted app attempts the full build for Max or a climb and can fall back to Lite. No preset is a certified rating.
+The [Arena guide](PLAY.md#watch-jonathan-against-stockfish) covers playback, series and saving. Both Stockfish 19 WASM builds in the repository advertise a UCI Elo range of 1320–3190. At 400–1200, Gambit starts from the lowest native setting and sometimes picks another legal move. Jonathan’s lower levels sample his policy with increasing randomness. Higher levels use the learned move or an engine-assisted choice, with assistance increasing up the ladder. Max searches up to 125,000 nodes per turn with the strength limit disabled. The hosted app attempts the full build for Max or a climb and can fall back to Lite. No preset is a certified rating.
 
 The teacher uses a separate Lite instance with a 16,000-node budget. When Jonathan differs, it checks his move with an 11,000-node search. A materially worse choice or missed forced mate can produce a correction. Only a new or improved correction counts. Training updates local neural adjustments using the teacher’s choice, including positions where Jonathan already agreed. Weak opponent moves are never teacher targets. The packaged base network remains unchanged. Stopping mid-game preserves saved position lessons and the last completed game’s weights. The paired **Test against original** under Database is separate from Arena matches.
 
 ### Train from local databases
 
-Open **Train → Database**. Select any number of PGN files or PGN text files, including gzip and Zstandard archives. Select **Train from games**. Keep the window open. The browser can process files larger than RAM by reading one chunk at a time. Decompression windows still need memory. See the [usage guide](../README.md#the-forge--train-from-your-own-database) for checkpoints and storage. The 600 half-move analysis limit applies only to the single-game review tool. Database imports skip individual games with more than 16,384 half-moves to bound memory for malformed records. For reliable separation, include a result such as `*` after each game. Use standard chess and PGN headers for custom FENs.
+Open **Train → Database**. Select any number of PGN files or PGN text files, including gzip and Zstandard archives. Select **Train from games**. Keep the window open. The browser can process files larger than RAM by reading one chunk at a time. Decompression windows still need memory. See the [usage guide](PLAY.md#the-forge--train-from-your-own-database) for checkpoints and storage. The 600 half-move analysis limit applies only to the single-game review tool. Database imports skip individual games with more than 16,384 half-moves to bound memory for malformed records. For reliable separation, include a result such as `*` after each game. Use standard chess and PGN headers for custom FENs.
 
 ### Review a duel
 
@@ -73,7 +108,7 @@ The review displays a rough Elo comparison separately for each side after eight 
 
 ### Private rooms
 
-The Node service runs one in-memory room list. Build the app with `npm run build`, then run `npm start`. The default address is `127.0.0.1:4173`. For two computers on a trusted home network, run this in PowerShell on the host after building.
+The Node service runs one in-memory room list. Build the app with `npm run build`, then run `npm start`. The default address is `127.0.0.1:4173`. For two computers on a trusted home network, first stop the local server with **Ctrl+C**. Run this in PowerShell on the host after building.
 
 ```powershell
 $env:HOST = "0.0.0.0"
@@ -81,23 +116,36 @@ $env:PORT = "4173"
 npm start
 ```
 
-For macOS or Linux use `HOST=0.0.0.0 PORT=4173 npm start`. Both players should browse to the same host address, for example `http://192.168.1.20:4173/` if that is the host computer’s LAN address. Choose **Friends**, share the host’s room code privately and have the second player join. To test on one computer use two browser profiles. Only the first guest can take Black. Closing the Friends dialog pauses polling. Reopen it to catch up. After a reload, use **Rejoin** in the same tab.
+Close that PowerShell terminal after the session to discard the host and port settings. For macOS or Linux use `HOST=0.0.0.0 PORT=4173 npm start`. Both players should browse to the same host address, for example `http://192.168.1.20:4173/` if that is the host computer’s LAN address. Choose **Friends**, share the host’s room code privately and have the second player join. To test on one computer use two browser profiles. Only the first guest can take Black. Closing the Friends dialog pauses polling. Reopen it to catch up. After a reload, use **Rejoin** in the same tab.
 
 For remote play, use one persistent Node process with HTTPS at the hosting service or reverse proxy. Route both the web app and `/api/room` to that process. Configure the host binding and port for your provider. Run only the built app for hosted games. Rooms are intended for private games with friends. There is no account service or abuse protection for a public lobby. Moves go to the host for legal validation. The room store is limited to 256 tables. Rooms expire two hours after the last move or join, or when the process stops. Finished games are archived locally for clients that receive the result. A static host has no room server.
 
 ## 3. Verify and build
 
+Stop the development server with **Ctrl+C**, then use the same project directory. Choose the output you need.
+
+| Command | Expected result |
+|---|---|
+| `npm test` | Node’s test report ends with zero failures. |
+| `npm run build` | A deployable website in `dist/`, including workers, weights and notices. |
+| `npm run portable` | Rebuilds the site and adds `dist/Gambit.html`. Copy that single file to keep an offline edition. |
+| `npm start` | Serves the existing build with the room service at [127.0.0.1:4173](http://127.0.0.1:4173/). |
+| `npm run preview` | Local Vite preview of the last build. Stop other servers on port 4173 first. |
+| `npm run benchmark` | A dated folder under `runs/` with a puzzle report and games against a capture-first opponent. An asterisk means the game hit the move cap. |
+
+Each build replaces `dist/`. If you need the portable file, make `npm run portable` your final build step. For a standard verification run use the following commands.
+
 ```sh
 npm test
-npm run build
-npm run preview
+npm run portable
+npm start
 ```
 
-The production site is in `dist/`. Serve that directory over HTTP. To make a double-clickable edition, run `npm run portable` and open `dist/Gambit.html`. A subsequent build clears the output folder, so copy the HTML elsewhere before rebuilding.
+For a second device, follow the [LAN binding instructions](#private-rooms) first. To test offline, open `dist/Gambit.html` directly and start an Arena match. Check **About → Download license notices** in both editions.
 
-For games against a simple capture-first opponent and a small puzzle check, run `npm run benchmark`. It creates a dated run under `runs/` with PGN and a JSON report. To specify an unused folder and difficulty, use `npm run benchmark -- runs/my-match classic`. A star result means the game reached the move cap.
+### Optional browser checks
 
-For an optional browser test after `npm run portable`, install Playwright in a Python environment. The last two commands assume `npm start` running on port 4173 in a second terminal.
+Leave `npm start` running in terminal one. In terminal two, open the project root and select the [Python environment](#6-optional-python-and-notebook-setup). These scripts automate real games, so expect them to take longer than the unit tests. If using PowerShell with no activated environment, substitute `.\.venv\Scripts\python.exe` for `python`.
 
 ```sh
 python -m pip install playwright
@@ -111,29 +159,42 @@ python tools/check_browser.py http://127.0.0.1:4173/
 python tools/check_kingdom.py
 ```
 
+If you already have a compatible Chromium executable, use `--browser` followed by its full path instead of installing another browser.
+
 ## 4. Upload the one repository
 
-The source archive includes a committed Git repository on `main`. Open its root folder, including the hidden `.git` directory. The following commands check the working tree and create a new private repository owned by the account you sign into.
+Install [Git](https://git-scm.com/downloads). The ZIP contains a Git repository on `main` with history and tags. Keep its hidden `.git` folder when extracting. Check the following first.
 
 ```sh
-git status
+git status --short --branch
 git log -1 --oneline
 git remote -v
+```
+
+In a fresh archive, the three commands show a clean `main` branch, the latest commit and no remotes. If a remote appears, check its owner and URL before pushing. Keep local game files under ignored `data/` and generated training outputs under `runs/`. Avoid committing private files, `.venv/`, `node_modules/`, `dist/` or generated engine files.
+
+### Create a new private repository
+
+Use this route when you have [GitHub CLI](https://cli.github.com/) and the destination does not exist. The create command uploads your commits. The final command includes the release tags.
+
+```sh
 gh auth login
 gh auth status
 gh repo create Gambit --private --source=. --remote=origin --push
+git push origin --tags
 ```
 
-Choose a different unused name if necessary. To share the source publicly, choose `--public` in place of `--private`. If your extraction utility discarded the hidden directory, first run `git init -b main`, `git add .` and `git commit -m "Release Gambit"`. If Git asks for your identity, configure your author name and verified email in this repository.
+### Connect an existing empty repository
 
-For an existing empty GitHub repository, substitute your repository URL below and skip the create command.
+Use this route only if the remote repository is empty and no local `origin` exists. Replace `YOUR-USERNAME` with the repository owner. If the remote has commits, inspect them before merging. Do not overwrite its history.
 
 ```sh
 git remote add origin https://github.com/YOUR-USERNAME/Gambit.git
 git push -u origin main
+git push origin --tags
 ```
 
-If a remote is already configured, inspect it with `git remote -v` before pushing. All Python packages and the web frontend share this root. Keep your private PGNs under the ignored `data/` folder and training outputs under `runs/`.
+Verify the remote with `git remote -v` and check the latest commit and tags on GitHub. [GitHub CLI reference](https://cli.github.com/manual/gh_repo_create)
 
 ## 5. Publish on GitHub Pages
 
@@ -146,31 +207,73 @@ If a remote is already configured, inspect it with `git remote -v` before pushin
 
 ## 6. Optional Python and notebook setup
 
-Use Python 3.11 or 3.12. From the repository root in Windows PowerShell, run the following commands.
+Use Python 3.12 for the commands below. The browser does not require Python. You need Python for the inspector, dataset tools, PyTorch, UCI adapter and optional browser tests. Use a writable project folder. A full training install can occupy several gigabytes.
+
+### Windows PowerShell
+
+Install [Python 3.12](https://www.python.org/downloads/) with its launcher. Run from the folder containing `pyproject.toml`. The commands call the project interpreter directly.
 
 ```powershell
+py -3.12 --version
 py -3.12 -m venv .venv
 .\.venv\Scripts\python.exe -m pip install "torch>=2.6,<3" --index-url https://download.pytorch.org/whl/cpu
 .\.venv\Scripts\python.exe -m pip install -e ".[notebook]"
 .\.venv\Scripts\python.exe -m unittest discover -s tests -v
 ```
 
-On Linux or macOS, use `python3 -m venv .venv` and replace the Windows interpreter with `.venv/bin/python`. On macOS, install the notebook extra from the default package index, which also resolves PyTorch.
+If `py` is missing but `python --version` reports Python 3.12, use `python -m venv .venv`. For every later command starting with `python`, use `.\.venv\Scripts\python.exe` instead. No activation or policy change is required.
 
-In VS Code install the Python and Jupyter extensions. Open [Train.ipynb](../Train.ipynb), select the project virtual environment as kernel, and choose Run All. The notebook creates a small demonstration run from 20 illustrative opening lines. To train with a larger export, set `dataset_override` to a Path to the export folder. The website ships with the spatial model described in [MODEL.md](MODEL.md).
+### Linux and macOS
 
-The commands below use `python` for the project interpreter. In PowerShell, replace it with `.\.venv\Scripts\python.exe` if the environment is inactive.
+```sh
+python3.12 --version
+python3.12 -m venv .venv
+source .venv/bin/activate
+```
+
+On Linux, install CPU PyTorch first. On macOS skip this command and let the editable installation below resolve the platform build.
+
+```sh
+python -m pip install "torch>=2.6,<3" --index-url https://download.pytorch.org/whl/cpu
+```
+
+On both platforms finish with the following commands. In a fresh terminal run `source .venv/bin/activate` again or use `.venv/bin/python` explicitly.
+
+```sh
+python -m pip install -e ".[notebook]"
+python -m unittest discover -s tests -v
+```
+
+The test run should finish with `OK`. If you want only the command-line tools, use `python -m pip install -e .` instead of the notebook extra. Use `python -c "import sys; print(sys.executable)"` to check which interpreter is active.
+
+### First run without external data
 
 ```sh
 python -m chess_position_inspector --demo
-python -m chess_dataset_builder --input data/games.pgn.zst --output runs/dataset --format both --max-games 1000
-python -m chess_ml_baseline train --dataset runs/dataset --output runs/trained --epochs 6 --batch-size 128
-python -m chess_ml_baseline uci --checkpoint runs/trained/policy.pt
+python -m chess_dataset_builder --input chess_ml_baseline/demo.pgn --output runs/first-data --format both --validation-percent 20
+python -m chess_ml_baseline train --dataset runs/first-data --output runs/first-fit --epochs 2 --batch-size 64
+python -m chess_ml_baseline uci --checkpoint runs/first-fit/policy.pt
 ```
 
-Use a new output directory for each run. Both train and validation splits must contain NPZ shards. Convert older PGNs to UTF-8 first. To try the shipped weights directly, point the UCI command at `models/jonathan.pt`. Enter `uci`, `isready`, `position startpos`, then `go movetime 500` on separate lines. Wait for `bestmove`, then enter `quit`. The Python UCI plugin selects legal moves directly using the network. Search and playing levels are implemented by the website.
+Expect the legal promotion `a7a8n`, a dataset split into 18 training and two validation games, then a saved `policy.pt`. The last command waits for UCI input. Follow the [UCI handshake](../chess_uci_adapter/README.md). Use a fresh output folder for each repeat. To play Jonathan’s shipped policy, use `models/jonathan.pt` as the checkpoint.
 
-To replace the deployed model, copy the trained checkpoint to `models/jonathan.pt`, run `python -m chess_ml_baseline.export models/jonathan.pt`, then run `python tools/reference.py` to refresh the PyTorch parity fixtures. Test, rebuild, and commit the checkpoint, browser binary, updated fixtures and run metadata together.
+### Run the notebook
+
+In VS Code install the Python and Jupyter extensions from Microsoft. Open [Train.ipynb](../Train.ipynb), choose **Select Kernel → Python Environments**, choose the interpreter in this project’s `.venv` and run all cells. Keep `dataset_override = None` for the first run. A successful run prints a legal UCI move and saves an example checkpoint under a new `runs/baseline-*` folder. To reuse the sample dataset above, set `dataset_override = Path("runs/first-data")` and restart the kernel before running all cells. The notebook trains the smaller demonstration network. For the deployed spatial model use sections 8 or 9.
+
+### Check a candidate safely
+
+To inspect the binary export without changing the shipped files, create `runs/` if necessary, then run `python -m chess_ml_baseline.export models/jonathan.pt runs/check.bin`. For routine full-model upgrades, use section 9. Manual promotion replaces three tracked files. Keep a backup of `models/jonathan.pt`, `public/policy.bin` and `tests/torch.json` first. After evaluating a compatible spatial candidate, copy it to `models/jonathan.pt` and run the following from the project root.
+
+```sh
+python -m chess_ml_baseline.export models/jonathan.pt
+python -m tools.reference
+python -m unittest discover -s tests -v
+npm test
+npm run portable
+```
+
+If a check fails, restore the three backed-up files together and rebuild. The browser adjustments are local to each user and can be reset separately.
 
 ## 7. Train the historical model with self-play
 
@@ -180,16 +283,16 @@ After npm and Python setup, run the following from the repository root. These co
 
 ```sh
 python -m chess_ml_baseline.selfplay --seed 83 --games 48 --nodes 1500 --plies 100
-python -m chess_ml_baseline.refine --replay runs/dataset --output runs/candidate
+python -m chess_ml_baseline.refine --games runs/selfplay.jsonl --output runs/candidate
 ```
 
-Use your own historical dataset from section 6 for replay. Omit `--replay runs/dataset` to train solely on self-play and skip the historical accuracy check. Pass `--engine "path/to/stockfish"` to the first command for a native UCI engine. Larger node budgets take longer. For another run choose a new JSONL file using `--output` on selfplay and `--games` on refine. Pick a fresh refinement directory too.
+For a historical accuracy check, add `--replay runs/history` to the second command after building a representative historical dataset under that path. Without it, training uses only self-play. Pass `--engine "path/to/stockfish"` to the first command for a native UCI engine. Larger node budgets take longer. For another run choose a new JSONL file using `--output` on selfplay and `--games` on refine. Pick a fresh refinement directory too.
 
-Inspect `runs/candidate/metrics.json`. An eligible epoch must improve validation loss, maintain initial validation top-1 accuracy and allow at most a 0.2 percentage point drop on historical validation when available. If no epoch passes, the trainer selects epoch zero and writes no candidate. Compare the untouched test results and play test matches before promoting `runs/candidate/candidate.pt` via section 6. Use fresh openings for future evaluations. The included run and reproduction commands are in [MODEL.md](MODEL.md).
+Inspect `runs/candidate/metrics.json`. An eligible epoch must improve validation loss, maintain initial validation top-1 accuracy and allow at most a 0.2 percentage point drop on historical validation when available. If no epoch passes, the trainer selects epoch zero and writes no candidate. Compare the untouched test results and play test matches. If selected, use `runs/candidate/candidate.pt` as the historical starting point for section 8. Only the resulting spatial model belongs in the browser promotion step. Use fresh openings for future evaluations. The included run and reproduction commands are in [MODEL.md](MODEL.md).
 
 ## 8. Train on Lichess games
 
-Use the Python setup in section 6 and run commands from the repository root. The web app already ships with trained weights. Download only if you want to repeat training. Place these standard-rated CC0 exports under `data/` with the indicated names.
+Use the Python setup in section 6 and run commands from the repository root. The web app already ships with trained weights. Download only if you want to repeat training. Create the `data` folder in the project root. Rename each download to the short filename shown below. Place these standard-rated CC0 exports under `data/` with the indicated names.
 
 - [2013-01.zst](https://database.lichess.org/standard/lichess_db_standard_rated_2013-01.pgn.zst)
 - [2013-02.zst](https://database.lichess.org/standard/lichess_db_standard_rated_2013-02.pgn.zst)
@@ -214,14 +317,23 @@ For permanent changes to the model, complete the Node and Python setup first. On
 python -m chess_ml_baseline.auto --rounds 1
 ```
 
+The launcher runs one round by default and then exits. It does not install a scheduled task. A small first run can use `python -m chess_ml_baseline.auto --workers 2 --cap 500 --epochs 1`. Even a small test downloads two complete months and advances the month cursor after a completed evaluation.
+
 Each round downloads two consecutive CC0 standard rated months into `data/`. It starts with August and September 2013 and remembers the next pair in `models/auto.json`. The first month supplies training games. The second supplies separate validation and test games. The default filters retain both players rated at least 1,800, cap training at 6,500 eligible games and run four epochs using three workers. Use `--cap 0` to lift the monthly training game cap. Use `--rounds 3` to continue unattended for three rounds or reduce load with `--workers 2 --cap 1500`. Each round requires disk space for two complete archives and intermediate tensors. Newer archives can be much larger. Run one trainer at a time.
 
-The candidate must beat the installed model on test loss and top-1 accuracy, while matching or improving top-5 accuracy. The best validation epoch is checked on at least 1,000 test positions. A rejected model remains in `runs/auto`. A passing model replaces the local weights and browser fixtures, runs the JavaScript tests and builds `dist/Gambit.html`. The trainer saves the prior model under the attempt’s `fit/previous` directory and restores the model files on a test or build failure. If the build failed, rebuild after resolving the error. Back up any custom changes before training. No changes are pushed to GitHub. The trainer exits after the requested rounds. Play the new file in `dist` and use **Train → Restore** for your saved lessons.
+The candidate must beat the installed model on test loss and top-1 accuracy, while matching or improving top-5 accuracy. The best validation epoch is checked on at least 1,000 test positions. A rejected model remains in `runs/auto`. A passing model replaces the local weights and browser fixtures, runs the JavaScript tests and builds `dist/Gambit.html`. The trainer saves the prior model under the attempt’s `fit/previous` directory and restores the model files on a test or build failure. If the build failed, rebuild after resolving the error. Back up any custom changes before training. No changes are pushed to GitHub. The trainer exits after the requested rounds. Play the new file in `dist` and use **Train → Self-play → Restore** for your saved lessons.
 
 ## Troubleshooting
 
 | Symptom | Action |
 |---|---|
+| PowerShell says scripts are disabled | Use `npm.cmd` and the full project Python executable instead of activating the environment. |
+| npm cannot find package.json | Open the inner Gambit folder. Run `Test-Path .\package.json` or `ls package.json`. |
+| Port 4173 is already in use | Stop the other preview or server with Ctrl+C. Start only one process on that port. |
+| Private rooms unavailable | Use the URL served by `npm start` after building. Local files and GitHub Pages support pass and play. |
+| Existing output directory error | Select an unused path under `runs/`. Keep the old run if you need its metrics. |
+| Wrong notebook kernel | Select the interpreter under `.venv`, restart the kernel and rerun the first code cell. |
+| Browser shows session only | Export weights, lessons and PGNs before closing. Try the same local server origin with storage enabled. |
 | Board loads but Jonathan reports fallback search | Check the deployed `policy.bin` file, then reload. Rebuild if the binary has a different model version. |
 | Opening catalogue unavailable | Reopen the library to retry and check that `openings.json` was deployed beside the HTML. |
 | Browser blocks local module loading | Use the portable HTML or run the Vite preview server. |

@@ -56,15 +56,7 @@ html = html
     /(href|src)="(\.\/(?:pieces|scene)\/[^"]+\.png)"/g,
     (_, attribute, path) => attribute + '="' + assets[path] + '"',
   );
-const notices = [
-  "pieces/LICENSE",
-  "OPENINGS-LICENSE.txt",
-  ...readdirSync("dist/licenses").map((file) => "licenses/" + file),
-];
-const text = notices
-  .map((file) => file + "\n" + read(file))
-  .join("\n\n")
-  .replace(/<\/script/gi, "<\\/script");
+const text = read("notices.txt").replace(/<\/script/gi, "<\\/script");
 html = html.replace(
   "</body>",
   () => '<script type="text/plain" id="licenses">' + text + "</script></body>",

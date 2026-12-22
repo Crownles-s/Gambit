@@ -1,5 +1,11 @@
 # Jonathan
 
+## Current release
+
+Gambit 2.1.1 ships the v1.5 spatial policy in `models/jonathan.pt` and its browser export in `public/policy.bin`. The network scores legal moves. Your choice of [play mode](#during-play) determines how search, local lessons and engine advice affect the final move. The notebook trains a separate teaching model.
+
+In the [32 paired games](duel-15.pgn), v1.5 recorded 13 wins, 11 losses and eight draws against v1.4. This small sample does not establish an Elo gain. See the [player’s guide](PLAY.md), [training setup](SETUP.md#9-automatic-neural-training) and [sources](CREDITS.md).
+
 ## Version 1.5
 
 Jonathan continued training from the v1.4 weights on 451,226 sampled positions from 14,783 additional games in the April–June 2013 Lichess rated archives. Across both runs, 21,639 human games contributed to training. Each round removes duplicate sampled positions within that round. Positions can recur across rounds.
@@ -61,7 +67,7 @@ The new policy scored 30 wins, two draws and zero losses in 32 games. Each of 16
 
 Validation accuracy measures whether the recorded move appeared among the model’s top predictions across all score slots. Opening positions can appear in multiple games. The small historical sample favors certain openings and players. Playing strength depends on the search settings and opponent. There is no calibrated Elo rating.
 
-To reproduce the run, download the linked PGN, decode its original bytes as ISO-8859-1 and save as UTF-8 under `data/alekhine.pgn`. Then use the project interpreter.
+For a historical comparison, download the linked PGN, decode its original bytes as ISO-8859-1 and save as UTF-8 under `data/alekhine.pgn`. Then use the project interpreter.
 
 ```sh
 python -m chess_dataset_builder --input data/alekhine.pgn --format npz --max-games 400 --output runs/history
@@ -88,7 +94,7 @@ Three additional correct predictions on six games are a small signal. These metr
 
 [Self-play records](selfplay.jsonl) · [Epochs and test results](refinement.json)
 
-To reproduce refinement, use the historical training folder above. Retrieve the previous model without changing your working tree, then run the trainer on the included games.
+Current data sharding and candidate selection may change the result of a rerun. To repeat the refinement exercise, use the historical training folder above. Retrieve the previous model without changing your working tree, then run the trainer on the included games.
 
 ```sh
 python -c "import pathlib, subprocess; pathlib.Path('runs/base.pt').write_bytes(subprocess.check_output(['git','show','v1.0.1:models/jonathan.pt']))"
@@ -97,11 +103,18 @@ python -m chess_ml_baseline.refine --checkpoint runs/base.pt --games docs/selfpl
 
 ## During play
 
-- **Deep** runs Stockfish 19 with its own pretrained neural evaluation, maximum skill and strength limiting off. It receives the game history and searches all legal moves. A remembered move is submitted first when available. Search always makes the final decision. A device with cross-origin isolation can use up to ten threads, leaving one logical CPU free on multi-core devices. The full build uses a search hash of up to 256 MB. Lite uses one thread and 16 MB of hash. The engine and browser need additional memory.
-- **Gentle** uses the spatial policy with exact corrections when available. **Classic** uses a legal exact-position memory hit when available, otherwise a two-ply alpha-beta search with a bounded policy preference. Both check for immediate mate first. Classic now runs an 18,000-node Stockfish Lite search. If the engine prefers a different move, it runs a 12,000-node search restricted to the proposed move. It switches when the alternative gains at least 65 centipawns or improves a mating outcome. The local policy remains playable if that check fails. If full Stockfish fails to load the site tries Lite, then a three-ply local fallback.
-- **Train** runs one game with Stockfish Lite playing both sides, up to 100 half-moves at 8,000 nodes each. It uses a separate board. Deep and Train record legal moves matching a reported principal variation at depth four or more. Memory keys include piece locations, turn, castling, en passant and the half-move clock. They omit earlier repetition history, so Classic can repeat a line. Deep considers the actual move history.
-- At the same key a deeper search wins. Ties favor the full engine, then more nodes. Depth is a heuristic for quality. The 2,048-position store removes older shallow searches first. Only engine choices are learned. A move someone plays against Jonathan never automatically becomes the target.
-- For Gentle and Classic, a worker reconstructs a small adjustment to the final neural layer from the latest 96 saved positions whenever they change. One online gradient step per example uses the legal-move softmax and normalized 32-dimensional features. Each adjustment is limited to ±0.75 logit. The saved examples persist locally and clearing them restores the shipped network on the next move. This never rewrites Stockfish weights or the repository checkpoint.
+- **Gentle** checks for immediate mate and exact corrections, then uses the highest-ranked legal policy move.
+- **Classic** checks for mate and saved lessons. Its local search uses iterative deepening up to five plies within an 850 ms budget, with up to three extra tactical plies. A cache helps order moves. Stockfish Lite checks the proposed move with 18,000 nodes and, on disagreement, searches the proposed move with 12,000 nodes. It can override the choice for a 65-centipawn advantage or an improved mate outcome.
+- **Deep** uses Stockfish 19 with strength limiting off. Choose 1–60 seconds or adaptive search from three to ten seconds. The hosted version can use up to ten threads with isolation enabled. The standalone file uses Lite. If engine loading fails, the local fallback searches up to seven plies with a 1,800 ms budget and up to three extra tactical plies.
+- **Elo** mixes policy sampling and engine assistance. The Stockfish builds support 1320–3190 directly. Lower settings simulate mistakes. Max removes the strength limit and budgets 125,000 nodes. See [Arena settings](SETUP.md#arena-strength-and-teaching).
+
+## What Jonathan remembers
+
+**Self-play** runs one, five or 20 games, or continues until stopped. Stockfish Lite plays both colors at 8,000 nodes per move with a 100 half-move cap. Deep and self-play can save legal principal moves from depth four onward. For an ordinary lesson, deeper searches take priority, followed by full-engine results and then node count.
+
+Each player can keep 2,048 local positions. Gentle and Classic rebuild a small neural adjustment from the most recent 96 lessons. Each example applies a gradient step using normalized 32-dimensional features and the legal-move softmax. Each score adjustment is bounded to ±0.75 logit.
+
+**Database** samples a position per eligible game. **Arena** can teach on every Jonathan turn. A separate unrestricted Lite teacher searches 16,000 nodes and checks a different Jonathan move with another 11,000 nodes. Position lessons can save immediately. Arena commits neural updates at game end unless a paused import holds the checkpoint. The Forge stores its adjustments in IndexedDB and shares them across local players on the same origin. The packaged weights stay unchanged. [How to back up each layer](PLAY.md#what-to-back-up)
 
 ## Checks
 

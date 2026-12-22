@@ -13,9 +13,10 @@ const notices = [
   "OPENINGS-LICENSE.txt",
   ...readdirSync("public/licenses").map((n) => "licenses/" + n),
 ];
-writeFileSync(
-  "public/notices.txt",
+const text =
+  readFileSync("docs/CREDITS.md", "utf8") +
+  "\n\n" +
   notices
     .map((n) => n + "\n" + readFileSync("public/" + n, "utf8"))
-    .join("\n\n"),
-);
+    .join("\n\n");
+writeFileSync("public/notices.txt", text.replace(/\r\n/g, "\n"));
