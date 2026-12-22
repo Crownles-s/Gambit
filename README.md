@@ -1,4 +1,4 @@
-# Gambit
+# Gambit 2.0
 
 Play Jonathan, study openings and review your games with Stockfish. All chess calculations and training run on your device.
 
@@ -21,9 +21,28 @@ Open the local URL Vite prints. Keep the terminal open while playing. On later v
 
 1. Select **Begin the duel**, pick a color and choose **Gentle** for neural play, **Classic** for engine checks or **Deep** for Stockfish 19. Click a piece and its destination, or drag it.
 2. To practice a line, choose **Openings**, search by name, moves or ECO code and select **Play from here → Auto-play opening**. You take the next turn.
-3. Select **Analyze** during your turn or **Analyze game** after the duel. To review a different game, use **Analyze a game** on the home screen and paste or load one PGN.
+3. Select **Analyze** during your turn or **Analyze game** after the duel. To review a different game, use **Analyze** on the home screen and paste or load one PGN.
 4. Select a move in the table or graph. Step with the arrows under the board or the left and right keys. **Show best** compares the engine line. **Deeper review** gives Stockfish more time. Elo ranges are estimates.
 5. Use **PGN** to save your game. Leave the tab open after a duel while Jonathan reviews mistakes and saves corrections.
+
+## The Kingdom
+
+From the home screen, open **Kingdom** to create or switch local players. Each player keeps their current duel, position lessons, puzzles, rank, board and the last 100 finished games. Switching players reloads the page. Pause training first. The underlying model and Forge database weights are shared in this browser.
+
+- **The Observatory** tracks your last 15 duels against Jonathan. The **Gauntlet** advances when you win on Gentle, then Classic, then Deep.
+- **The Armoury** unlocks boards at 20, 60 and 120 XP. Finish a bot duel for 5 XP, earn 15 more for winning, or solve a new puzzle without revealing the answer for 10.
+- **The Archives** let you search by opening, moves, game mode or result. Select **Review** or save a PGN. Browser data can be cleared, so export games and weights you want to keep.
+
+## Play a friend
+
+Choose **Friends → Pass and play** to share a board offline. For private online games, run the repository on one Node.js server that both players can reach. After `npm ci` run the following commands.
+
+```sh
+npm run build
+npm start
+```
+
+Open [the local server](http://127.0.0.1:4173/) to test in two separate browsers. Select **Friends → Host a room**. Your opponent opens the same server URL and enters your code to play Black. See [hosting and room limits](docs/SETUP.md#private-rooms) to play from separate devices. The standalone HTML and GitHub Pages support shared-device play only.
 
 ## The Academy
 

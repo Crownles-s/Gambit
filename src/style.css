@@ -1778,3 +1778,273 @@ nav button:hover {
 #phaseScores {
   margin: 12px auto;
 }
+/* Court navigation and rank colors */
+#landing {
+  padding: 24px 0 28px;
+}
+.cover {
+  width: min(44svh, 42vw, 520px);
+}
+h1 {
+  font-size: min(19vw, 18svh, 208px);
+}
+.invitation {
+  margin-top: clamp(16px, 3svh, 30px);
+}
+.courtLinks {
+  margin-top: 23px;
+  gap: clamp(14px, 2vw, 32px);
+  max-width: 96vw;
+  align-items: center;
+}
+.courtLinks button,
+.courtLinks #importGame {
+  display: inline-flex;
+  margin: 0;
+  font: 20px var(--serif);
+  color: #ebc68e;
+  text-decoration: none;
+  gap: 0;
+}
+.courtLinks button:before {
+  display: none;
+}
+.courtLinks button + button:before {
+  display: block;
+  position: relative;
+  left: clamp(-16px, -1vw, -7px);
+  font-size: 9px;
+  color: #ab744a;
+}
+.courtLinks button:hover,
+.courtLinks #importGame:hover {
+  color: #fff2cb;
+  text-decoration: underline;
+  text-underline-offset: 5px;
+}
+@media (max-width: 740px) {
+  .cover {
+    width: min(46svh, 76vw);
+  }
+  h1 {
+    font-size: min(29vw, 18svh);
+  }
+  .courtLinks {
+    gap: 15px;
+    margin-inline: auto;
+  }
+  .courtLinks button,
+  .courtLinks #importGame {
+    font-size: clamp(15px, 4.2vw, 19px);
+  }
+  .courtLinks button + button:before {
+    position: absolute;
+    left: -10px;
+    font-size: 7px;
+  }
+  .courtLinks button {
+    position: relative;
+  }
+}
+@media (max-height: 680px) {
+  #landing {
+    padding: 18px 0;
+  }
+  .cover {
+    width: min(38svh, 74vw);
+  }
+  h1 {
+    font-size: 15.5svh;
+  }
+  .invitation p {
+    margin-bottom: 10px;
+  }
+  .courtLinks {
+    margin-top: 18px;
+  }
+}
+#kingdom {
+  max-width: min(94vw, 620px);
+  scrollbar-width: thin;
+  scrollbar-color: #aa774e #281a1a;
+}
+#kingdom section,
+#networkLobby {
+  border-top: 1px solid #78533d;
+  margin-top: 16px;
+  padding-top: 12px;
+}
+.miniDialog h3 {
+  margin: 0 0 8px;
+  color: var(--gold);
+  font: 24px var(--serif);
+}
+#kingdom p,
+#networkLobby p {
+  font-size: 14px;
+  margin: 4px auto;
+  color: var(--muted);
+}
+#kingdom small,
+#friendMoves,
+#roomCode {
+  color: var(--muted);
+  font-size: 13px;
+}
+#kingdom input,
+#networkLobby input {
+  font: inherit;
+  font-size: 14px;
+  background: #24161b;
+  padding: 10px;
+  border: 1px solid #835c42;
+  border-radius: 6px;
+  color: var(--paper);
+  min-width: 0;
+  width: 100%;
+}
+.profileLine,
+#newProfile,
+.archiveRow,
+#recent,
+#palette {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.profileLine {
+  margin: 12px 0;
+}
+#profileList {
+  max-width: 41%;
+  margin: 0;
+  flex: 1;
+}
+#newProfile {
+  flex: 1.6;
+  min-width: 0;
+}
+#kingdom progress {
+  accent-color: var(--gold);
+  display: block;
+  width: 100%;
+  height: 10px;
+  margin: 10px auto 6px;
+}
+#newProfile button,
+.archiveRow button {
+  color: var(--gold);
+  font: 18px var(--serif);
+  min-height: 36px;
+  padding: 4px;
+}
+#recent {
+  justify-content: center;
+  font-size: 13px;
+  color: var(--muted);
+  gap: 4px;
+  flex-wrap: wrap;
+}
+#recent span {
+  background: #755536;
+  color: var(--paper);
+  border-radius: 4px;
+  padding: 5px;
+}
+#recent [data-outcome="Win"] {
+  background: #43664b;
+}
+#recent [data-outcome="Loss"] {
+  background: #923f39;
+}
+#palette button {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  border: 1px solid #684732;
+  border-radius: 7px;
+  padding: 8px 0;
+  gap: 6px;
+  font: 16px var(--serif);
+}
+#palette button:before {
+  content: "";
+  width: 32px;
+  height: 32px;
+  background: conic-gradient(
+    var(--a, #f0d19f) 25%,
+    var(--b, #ad7153) 0 50%,
+    var(--a, #f0d19f) 0 75%,
+    var(--b, #ad7153) 0
+  );
+  border-radius: 4px;
+}
+#palette button[aria-pressed="true"] {
+  border-color: var(--gold);
+  color: var(--gold);
+}
+[data-theme="grove"],
+[data-swatch="grove"] {
+  --a: #e9e3bd;
+  --b: #698364;
+}
+[data-theme="night"],
+[data-swatch="night"] {
+  --a: #d3dae4;
+  --b: #596181;
+}
+[data-theme="ruby"],
+[data-swatch="ruby"] {
+  --a: #f4d4bf;
+  --b: #983f47;
+}
+.cell:not(.last, .chosen, .check) {
+  background: var(--a, #f0d19f);
+}
+.cell.dark:not(.last, .chosen, .check) {
+  background: var(--b, #ad7153);
+}
+#archiveList {
+  margin-top: 12px;
+  font-size: 14px;
+  max-height: 240px;
+  overflow: auto;
+}
+.archiveRow {
+  border-top: 1px solid #5f4235;
+  padding: 9px 0;
+}
+.archiveRow div {
+  flex: 1;
+  text-align: left;
+  text-transform: capitalize;
+}
+.archiveRow small {
+  display: block;
+  margin-top: 4px;
+  text-transform: none;
+}
+#friendNote {
+  line-height: 1.4;
+  margin: 12px 0;
+  font-size: 16px;
+}
+#friends .miniBoard {
+  max-width: 47svh;
+}
+#friends select {
+  font-size: 14px;
+  padding: 4px;
+}
+@media (max-width: 430px) {
+  #friends .tools {
+    flex-wrap: wrap;
+    font-size: 14px;
+  }
+  #palette button {
+    font-size: 14px;
+  }
+  .profileLine {
+    flex-wrap: wrap;
+  }
+}

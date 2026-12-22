@@ -6,6 +6,9 @@ import {
 } from "./report.js";
 import { variation, shouldOverride } from "./analysis.js";
 import { LocalEngine } from "./stockfish.js";
+import { setupKingdom } from "./kingdom.js";
+import { setupFriends } from "./friends.js";
+import { scope, archiveGame } from "./record.js";
 import { Lessons, importLessons } from "./memory.js";
 import { databasePanel } from "./databasePanel.js";
 import EngineWorker from "./worker.js?worker&inline";
@@ -211,11 +214,14 @@ let budget = [0, 1000, 3000, 10000, 30000, 60000].includes(
   : 0;
 let engineNote = "";
 const database = databasePanel();
-const lessons = new Lessons(storage.read("lessons-v1"));
+const lessons = new Lessons(storage.read(scope("lessons-v1")));
 let saved = true;
 function saveLessons() {
   try {
-    localStorage.setItem("vg-lessons-v1", JSON.stringify(lessons.list()));
+    localStorage.setItem(
+      scope("vg-lessons-v1"),
+      JSON.stringify(lessons.list()),
+    );
     saved = true;
   } catch {
     saved = false;
@@ -238,7 +244,7 @@ const done = () => resigned || game.isGameOver();
 const playing = () => !el("match").hidden;
 const ourTurn = () => !review && playing() && !done() && game.turn() === side;
 function save() {
-  storage.write("game", {
+  storage.write(scope("game"), {
     moves: history(),
     side,
     level,
@@ -247,7 +253,7 @@ function save() {
     startPly,
   });
 }
-const previous = storage.read("game");
+const previous = storage.read(scope("game"));
 if (
   previous &&
   ["w", "b"].includes(previous.side) &&
@@ -588,6 +594,25 @@ function showEnd() {
   engine = null;
   el("learning").textContent = "";
 
+  const winColor = resigned
+    ? side === "w"
+      ? "b"
+      : "w"
+    : game.turn() === "w"
+      ? "b"
+      : "w";
+  archiveGame(game, {
+    mode: level,
+    side,
+    versusBot: true,
+    opening: current?.matches?.[0]?.name || "",
+    result:
+      !resigned && !game.isCheckmate()
+        ? "1/2-1/2"
+        : winColor === "w"
+          ? "1-0"
+          : "0-1",
+  });
   learnFinished(remember, game, side, startPly, current?.ply || 0);
 }
 function commit(move, animate = true) {
@@ -1328,3 +1353,12 @@ el("credits").onclick = async () => {
   if (window.gambitFiles) setTimeout(() => URL.revokeObjectURL(a.href), 2000);
 };
 learnFinished(remember);
+
+const reviewSaved = (text) =>
+  importGame(text, (board) => (book ? identify(board, book)?.ply || 0 : 0));
+setupFriends(reviewSaved);
+setupKingdom((challenge) => {
+  setup();
+  el("options").elements.level.value = challenge;
+  updateOptions();
+}, reviewSaved);

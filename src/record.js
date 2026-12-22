@@ -40,3 +40,49 @@ export function createPlayer(name) {
   switchPlayer(state.players.length - 1);
   return true;
 }
+export const scope = (key) => (state.active ? key + "-" + state.active : key);
+export function archiveGame(
+  game,
+  { mode, side, result, opening = "", versusBot = false },
+) {
+  const p = player();
+  const outcome =
+    result === "1/2-1/2"
+      ? "Draw"
+      : (side === "w") === (result === "1-0")
+        ? "Win"
+        : "Loss";
+  const name = p.name.replace(/[^a-zA-Z0-9 ._-]/g, "").trim() || "Player";
+  game.setHeader("Result", result);
+  game.setHeader(
+    "White",
+    side === "w" ? name : versusBot ? "Jonathan" : "Guest",
+  );
+  game.setHeader(
+    "Black",
+    side === "b" ? name : versusBot ? "Jonathan" : "Guest",
+  );
+  game.setHeader("Event", "Gambit " + mode);
+  const item = {
+    pgn: game.pgn(),
+    mode,
+    result,
+    side,
+    outcome,
+    opening,
+    time: Date.now(),
+    plies: game.history().length,
+    versusBot,
+  };
+  p.archive.unshift(item);
+  p.archive.length = Math.min(100, p.archive.length);
+  if (versusBot) {
+    p.played++;
+    if (outcome === "Win") {
+      p.wins++;
+      if (["gentle", "classic", "deep"][p.stage || 0] === mode)
+        p.stage = (p.stage || 0) + 1;
+    }
+  }
+  persist();
+}

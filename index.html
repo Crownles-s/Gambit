@@ -51,8 +51,18 @@
         <button class="cta" id="play">
           <i data-lucide="play"></i><span>Begin the duel</span>
         </button>
-        <button id="importGame" data-open="importer">Analyze a game</button>
-        <div class="courtLinks"><button id="openAcademy">Academy</button></div>
+        <div class="courtLinks">
+          <button
+            id="importGame"
+            data-open="importer"
+            aria-label="Analyze a game"
+          >
+            Analyze
+          </button>
+          <button id="openAcademy">Academy</button>
+          <button id="openKingdom">Kingdom</button>
+          <button id="openFriends">Friends</button>
+        </div>
         <button id="lastDuel" hidden>Review last duel</button>
       </div>
     </main>
@@ -304,6 +314,110 @@
         </button>
       </form>
     </dialog>
+    <dialog id="kingdom" class="miniDialog">
+      <button class="close" aria-label="Close"><i data-lucide="x"></i></button>
+      <small class="eyebrow">The Kingdom</small>
+      <h2 id="rankName"></h2>
+      <div class="profileLine">
+        <select aria-label="Player" id="profileList"></select>
+        <form id="newProfile">
+          <input
+            maxlength="24"
+            required
+            placeholder="New player"
+            id="profileName"
+            aria-label="New player name"
+          /><button>Add</button>
+        </form>
+      </div>
+      <div id="profileNote" role="status"></div>
+      <progress id="rankMeter" aria-label="Rank progress"></progress>
+      <small id="rankNext"></small>
+      <div class="forgeStats">
+        <span>Duels<b id="courtPlayed"></b></span
+        ><span>Wins<b id="courtWins"></b></span
+        ><span>Puzzles solved<b id="courtSolved"></b></span>
+      </div>
+      <section>
+        <h3>The Observatory</h3>
+        <div id="recent"></div>
+      </section>
+      <section>
+        <h3>The Gauntlet</h3>
+        <p>Defeat Jonathan on Gentle, Classic and Deep in order.</p>
+        <div class="tools">
+          <button id="challenge"></button
+          ><button id="trainPuzzle">Practice puzzles</button>
+        </div>
+      </section>
+      <section>
+        <h3>The Armoury</h3>
+        <div id="palette"></div>
+      </section>
+      <section>
+        <h3>The Archives</h3>
+        <input
+          id="archiveSearch"
+          type="search"
+          placeholder="Search by opening, moves or result"
+          aria-label="Search archives"
+        />
+        <div id="archiveList"></div>
+      </section>
+    </dialog>
+    <dialog class="miniDialog" id="friends">
+      <button class="close" aria-label="Close"><i data-lucide="x"></i></button>
+      <small class="eyebrow">The Great Hall</small>
+      <h2>Play a friend</h2>
+      <div id="friendLobby">
+        <button class="cta" id="passPlay">Pass and play</button>
+        <p id="friendOffline" class="credit" hidden>
+          Online rooms are available with the repository’s Gambit server.
+        </p>
+        <section id="networkLobby">
+          <h3>Private table</h3>
+          <p>Host as White, or enter a room code to take Black.</p>
+          <div class="tools">
+            <button id="newRoom">Host a room</button
+            ><button id="joinPrevious" hidden>Rejoin</button>
+          </div>
+          <div class="tools">
+            <input
+              id="joinCode"
+              maxlength="12"
+              aria-label="Room code"
+              placeholder="Room code"
+            /><button id="joinRoom">Join</button>
+          </div>
+        </section>
+      </div>
+      <div id="friendTable" hidden>
+        <strong id="roomCode"></strong>
+        <div
+          class="miniBoard"
+          id="friendBoard"
+          role="group"
+          aria-label="Multiplayer board"
+        ></div>
+        <div id="friendMoves"></div>
+        <div class="tools">
+          <button id="friendFlip">Flip</button
+          ><label
+            >Promote<select id="friendPromotion">
+              <option value="q">Queen</option>
+              <option value="n">Knight</option>
+              <option value="r">Rook</option>
+              <option value="b">Bishop</option>
+            </select></label
+          ><button id="friendResign">Resign</button>
+        </div>
+        <div class="tools">
+          <button id="friendReview">Review game</button
+          ><button id="friendLeave">Leave table</button>
+        </div>
+      </div>
+      <p id="friendNote" role="status"></p>
+    </dialog>
     <dialog id="academy" class="miniDialog">
       <button class="close" aria-label="Close"><i data-lucide="x"></i></button>
       <small class="eyebrow">The Academy</small>
@@ -486,6 +600,9 @@
     <dialog id="guide">
       <button class="close" aria-label="Close"><i data-lucide="x"></i></button>
       <h2>Rules of the Realm</h2>
+      <p>Visit the Kingdom to switch players, unlock boards or review an archived game. Friends opens a shared board. Use the Gambit server for private online rooms.</p>
+      <p>The Academy keeps puzzles from your reviews. Retry a move to play it again. The golden arrow shows the next engine reply when available.</p>
+      <p>Choose Train, then Database to enter the Forge. Pick a teacher and a PGN archive. After pausing, select the same files to resume. Export your trained model before changing browsers.</p>
       <p>
         White makes the first move. Tap or click a piece, then a marked square.
         You can also drag a piece or navigate with the arrow keys and press
@@ -516,6 +633,7 @@
     <dialog id="about">
       <button class="close" aria-label="Close"><i data-lucide="x"></i></button>
       <h2>Knight of the Board</h2>
+      <small class="eyebrow">Gambit · 2.0</small>
       <p class="credit">
         After each duel, Stockfish reviews Jonathan’s mistakes on this device.
         Keep this tab open to finish. Pending games resume on your next visit

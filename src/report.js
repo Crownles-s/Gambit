@@ -1,6 +1,6 @@
 import { lesson, phases } from "./coach.js";
 import { arrow } from "./boardKit.js";
-import { player } from "./record.js";
+import { player, scope } from "./record.js";
 import { practice, rememberPuzzle } from "./academy.js";
 import { crest } from "./heraldry.js";
 import { Chess } from "chess.js";
@@ -33,12 +33,12 @@ let current,
 const cache = new Map();
 function persist(queue) {
   try {
-    localStorage.setItem("vg-pending-reviews", JSON.stringify(queue));
+    localStorage.setItem(scope("vg-pending-reviews"), JSON.stringify(queue));
   } catch {}
 }
 let queue = [];
 try {
-  queue = JSON.parse(localStorage.getItem("vg-pending-reviews")) || [];
+  queue = JSON.parse(localStorage.getItem(scope("vg-pending-reviews"))) || [];
   if (!Array.isArray(queue)) queue = [];
 } catch {}
 function jobFor(game, start, side, book, deep = false, imported = false) {

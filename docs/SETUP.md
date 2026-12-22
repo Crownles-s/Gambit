@@ -57,13 +57,27 @@ Open **Train → Database**. Select any number of PGN files or PGN text files, i
 
 ### Analyze another game
 
-From the home screen select **Analyze a game**. Paste one PGN, choose a PGN or text file, or type a move list such as `1. f3 e5 2. g4 Qh4#`. Use standard chess notation and one main line of up to 600 half-moves. Imported games remain separate from the current duel and Jonathan’s lessons. Custom starting positions use the PGN SetUp and FEN headers.
+From the home screen select **Analyze**. Paste one PGN, choose a PGN or text file, or type a move list such as `1. f3 e5 2. g4 Qh4#`. Use standard chess notation and one main line of up to 600 half-moves. Imported games remain separate from the current duel and Jonathan’s lessons. Custom starting positions use the PGN SetUp and FEN headers.
 
 ### Automatic lessons
 
 After checkmate, resignation or a draw, Gambit queues the finished duel. The result dialog shows progress. Reviewing a completed game continues if you close the report. You can play another game while it runs. Interrupted jobs restart on the next visit to the same browser origin if storage is available. If local storage is blocked, leave the tab open. Use **Train → Clear learned moves** to remove corrections and cancel pending learning. Use **Back up** before moving the HTML file or changing browsers.
 
 The review displays a rough Elo comparison separately for each side after eight non-forced decisions outside the recognized opening. An early mate may end the game before either player has a range. See [how the estimates work](MODEL.md#analysis-and-elo-comparisons) for limits.
+
+### Private rooms
+
+The Node service runs one in-memory room list. Build the app with `npm run build`, then run `npm start`. The default address is `127.0.0.1:4173`. For two computers on a trusted home network, run this in PowerShell on the host after building.
+
+```powershell
+$env:HOST = "0.0.0.0"
+$env:PORT = "4173"
+npm start
+```
+
+For macOS or Linux use `HOST=0.0.0.0 PORT=4173 npm start`. Both players should browse to the same host address, for example `http://192.168.1.20:4173/` if that is the host computer’s LAN address. Choose **Friends**, share the host’s room code privately and have the second player join. To test on one computer use two browser profiles. Only the first guest can take Black. Closing the Friends dialog pauses polling. Reopen it to catch up. After a reload, use **Rejoin** in the same tab.
+
+For remote play, use one persistent Node process with HTTPS at the hosting service or reverse proxy. Route both the web app and `/api/room` to that process. Configure the host binding and port for your provider. Run only the built app for hosted games. Rooms are intended for private games with friends. There is no account service or abuse protection for a public lobby. Moves go to the host for legal validation. The room store is limited to 256 tables. Rooms expire two hours after the last move or join, or when the process stops. Finished games are archived locally for clients that receive the result. A static host has no room server.
 
 ## 3. Verify and build
 
@@ -77,15 +91,17 @@ The production site is in `dist/`. Serve that directory over HTTP. To make a dou
 
 For games against a simple capture-first opponent and a small puzzle check, run `npm run benchmark`. It creates a dated run under `runs/` with PGN and a JSON report. To specify an unused folder and difficulty, use `npm run benchmark -- runs/my-match classic`. A star result means the game reached the move cap.
 
-For an optional browser test after `npm run portable`, install Playwright in a Python environment. The last command assumes a preview server running on port 4173 in a second terminal.
+For an optional browser test after `npm run portable`, install Playwright in a Python environment. The last two commands assume `npm start` running on port 4173 in a second terminal.
 
 ```sh
 python -m pip install playwright
 python -m playwright install chromium
 python tools/check_browser.py
+python tools/check_teacher.py
 python tools/check_database.py
 python tools/check_forge.py
-python tools/check_browser.py http://localhost:4173/
+python tools/check_browser.py http://127.0.0.1:4173/
+python tools/check_kingdom.py
 ```
 
 ## 4. Upload the one repository
