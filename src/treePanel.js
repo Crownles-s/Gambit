@@ -1,16 +1,17 @@
+import distilled from "../models/mcts-v3.4.json";
 import trained from "./treeWeights.json";
 import baseline from "../models/mcts-v3.0.json";
-import results from "../docs/residual/results.json";
+import results from "../docs/distill/results.json";
 import residual from "../models/mcts-v3.2.json";
 import TreeWorker from "./treeWorker.js?worker&inline";
 import { validNet } from "./tree.js";
 const el = (id) => document.getElementById(id);
 export function treePanel(storage) {
-  const models = { trained, baseline, residual };
+  const models = { trained, baseline, residual, distilled };
   const saved = storage.read("tree");
   if (validNet(saved)) models.local = saved;
   const selected = storage.read("tree-choice");
-  const defaultName = results.change.promoted ? "residual" : "trained";
+  const defaultName = results.change.promoted ? "distilled" : "trained";
   const picker = el("treeChoice"),
     run = el("treeTrain"),
     note = el("treeNote");
@@ -23,7 +24,7 @@ export function treePanel(storage) {
   const current = () => models[picker.value];
   const delta = results.change.elo;
   el("treeResult").textContent =
-    "3.1 → 3.2 · 500 games each across five Stockfish settings · " +
+    "3.1 → 3.4 · 500 games each across five Stockfish settings (final trial) · " +
     results.before.points +
     " → " +
     results.challenger.points +
@@ -33,7 +34,7 @@ export function treePanel(storage) {
     " estimated Elo. Paired 95% interval " +
     results.change.interval.map((v) => Math.round(v)).join(" to ") +
     ". Default · " +
-    (results.change.promoted ? "3.2" : "3.1") +
+    (results.change.promoted ? "3.4" : "3.1") +
     ".";
   function stop(msg = "") {
     job?.terminate();
@@ -43,6 +44,9 @@ export function treePanel(storage) {
     run.textContent = "Train one game";
     const model = current();
     note.textContent =
+      (model.distilled
+        ? "1M opening games · 40k teacher positions (4k validation) · "
+        : "") +
       (model.ratedGames
         ? model.ratedGames.toLocaleString("en-US") + " rated games · "
         : "") +

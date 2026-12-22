@@ -2,9 +2,19 @@
 
 ## Current release
 
-Gambit 3.2.0 ships the v1.5 spatial policy in `models/jonathan.pt` and its browser export in `public/policy.bin`. The network scores legal moves. Your choice of [play mode](#during-play) determines how search, local lessons and engine advice affect the final move. The notebook trains a separate teaching model.
+Gambit 3.4.0 ships the v1.5 spatial policy in `models/jonathan.pt` and its browser export in `public/policy.bin`. The network scores legal moves. Your choice of [play mode](#during-play) determines how search, local lessons and engine advice affect the final move. The notebook trains a separate teaching model.
 
 In the [32 paired games](duel-15.pgn), v1.5 recorded 13 wins, 11 losses and eight draws against v1.4. This small sample does not establish an Elo gain. See the [player’s guide](PLAY.md), [training setup](SETUP.md#9-automatic-neural-training) and [sources](CREDITS.md).
+
+### Search and distillation in 3.3–3.4
+
+The student combines the 3.1 checkpoint with a [spatial policy and value network](../models/spatial34.json) and [opening preferences](../models/openings34.json). [Read the experiment report](distill/README.md) or [repeat the training](SETUP.md#13-reproduce-34-on-your-own-computer).
+
+The per-search transposition table caches up to 2,048 nonterminal expansions. Draw checks precede lookups. Edges retain independent visit counts. During duels one to three workers search with slightly different root priors and combine move rankings. The time limit depends on remaining time, increment, legal move count, check and game phase. A clock is a soft deadline. Worker startup and a final simulation can add latency.
+
+The 3.4 student searches captures, promotions and check evasions to three plies with a 36-node budget per quiescence call. It adjusts the first reply value and checks forcing candidates again before choosing a move. Interactive self-play adjusts the small MCTS network. The convolutional network stays frozen until you run the offline trainer.
+
+The new bishop table canonicalizes the strong king by reflecting ranks and files. It handles two bishops on opposite square colors belonging to the same player against a bare king. A capture leaves a draw. Its longest forced mate takes 38 plies.
 
 The [3.2 candidate](../models/mcts-v3.2.json) adds three residual layers, each 16 units wide. Each adds half its tanh output to the previous activation. PyTorch fits all layers. Local self-play updates only the two output heads on this model. See the [training and promotion report](residual/README.md) and [rerun instructions](SETUP.md#12-repeat-the-32-experiment).
 

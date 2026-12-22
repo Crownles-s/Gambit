@@ -1,3 +1,4 @@
+import examples from "../docs/distill/tactics.json" with { type: "json" };
 import { Chess } from "chess.js";
 import { player, persist } from "./record.js";
 import { miniBoard, arrow } from "./boardKit.js";
@@ -49,6 +50,44 @@ export function drills() {
     note = el("drillFeedback"),
     root = el("repBoard");
   let board, item, line, index, clean, selected, last, finished;
+  let puzzles,
+    number = 0;
+  function puzzle() {
+    puzzles ??= examples.filter((r) =>
+      new Chess(r.fen).move(r.move).san.endsWith("#"),
+    );
+    const example = puzzles[number % puzzles.length];
+    board = new Chess(example.fen);
+    item = { mate: true, side: board.turn() };
+    line = [{ lan: example.move }];
+    index = 0;
+    last = selected = null;
+    finished = false;
+    clean = true;
+    el("repTitle").textContent =
+      "Mate in one · " +
+      ((number % puzzles.length) + 1) +
+      " / " +
+      puzzles.length;
+    el("tbTools").hidden = true;
+    el("mateNext").hidden = false;
+    el("repHint").disabled = false;
+    el("repHint").textContent = "Show move";
+    note.textContent =
+      (item.side === "w" ? "White" : "Black") + " to move · Find checkmate";
+    draw();
+  }
+  el("mateOpen").onclick = () => {
+    puzzle();
+    dialog.showModal();
+  };
+  el("mateNext").onclick = () => {
+    number++;
+    puzzle();
+  };
+  dialog.addEventListener("close", () => {
+    el("mateNext").hidden = true;
+  });
   function draw() {
     miniBoard(
       root,
@@ -158,6 +197,21 @@ export function drills() {
       draw();
       return;
     }
+    if (item?.mate) {
+      const m = moves.find((m) => m.san.endsWith("#"));
+      if (!m) {
+        clean = false;
+        note.textContent = "The king can escape. Try again.";
+        draw();
+        return;
+      }
+      last = board.move(m);
+      finished = true;
+      el("repHint").disabled = true;
+      note.textContent = (clean ? "Solved · " : "Checkmate · ") + last.san;
+      draw();
+      return;
+    }
     if (item) {
       const m = moves.find((m) => m.lan === line[index].lan);
       if (!m) {
@@ -222,15 +276,16 @@ export function drills() {
       showEnd();
     } catch {
       note.textContent =
-        "Use a legal three-piece FEN with two kings and a pawn, rook or queen, without castling rights.";
+        "Use two kings with a pawn, rook, queen or opposite-square bishop pair. Remove castling rights.";
     }
   }
   el("tbLoad").onclick = () => load(el("tbFen").value);
   el("tbQueen").onclick = () => load("7k/8/4K3/8/1Q6/8/8/8 w - - 0 1");
+  el("tbPair").onclick = () => load("k7/8/4K3/8/2BB4/8/8/8 w - - 0 1");
   el("tbPawn").onclick = () => load("4k3/8/4K3/4P3/8/8/8/8 w - - 0 1");
   el("tbRook").onclick = () => load("7k/8/4K3/8/1R6/8/8/8 w - - 0 1");
   el("tbOpen").onclick = () => {
-    el("repTitle").textContent = "The final three";
+    el("repTitle").textContent = "The endgame study";
     el("repHint").textContent = "Play best move";
     el("tbTools").hidden = false;
     el("tbQueen").click();

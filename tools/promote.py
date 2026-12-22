@@ -32,7 +32,7 @@ def compare(a, b):
     )
 
 
-def report(root, out):
+def report(root, out, distilled=False):
     out.mkdir(parents=True, exist_ok=True)
     fixtures = json.loads(Path("docs/mcts/fixtures.json").read_text(encoding="utf8"))
     stats = {}
@@ -62,16 +62,25 @@ def report(root, out):
         )
         (out / (stage + ".pgn")).write_text("\n".join(pgns), encoding="utf8")
     stats["change"] = compare(*matrices)
-    counts = Counter()
-    plies = 0
-    for i in range(8):
-        with (root / f"trace-{i}.jsonl").open() as f:
-            for line in f:
-                game = json.loads(line)
-                counts[game["outcome"]] += 1
-                plies += len(game["moves"])
-    assert sum(counts.values()) == 10000
-    stats["selfplay"] = dict(games=10000, plies=plies, outcomes=counts)
+    if distilled:
+        model = json.loads((root / "candidate.json").read_text())
+        for name in ["spatial34", "openings34"]:
+            assert (
+                sha256(Path("models", name + ".json").read_bytes()).hexdigest()
+                == model[name]
+            )
+        stats["fit"] = json.loads((root / "fit.json").read_text())["selected"]
+    else:
+        counts = Counter()
+        plies = 0
+        for i in range(8):
+            with (root / f"trace-{i}.jsonl").open() as f:
+                for line in f:
+                    game = json.loads(line)
+                    counts[game["outcome"]] += 1
+                    plies += len(game["moves"])
+        assert sum(counts.values()) == 10000
+        stats["selfplay"] = dict(games=10000, plies=plies, outcomes=counts)
     name = "candidate" if stats["change"]["promoted"] else "supervised"
     (out / "champion.json").write_bytes((root / (name + ".json")).read_bytes())
     text = json.dumps(stats, indent=2)
@@ -82,4 +91,4 @@ def report(root, out):
 if __name__ == "__main__":
     if not __debug__:
         raise RuntimeError("Run without -O to enable replay checks")
-    report(*map(Path, sys.argv[1:]))
+    report(*map(Path, sys.argv[1:3]), distilled="--distilled" in sys.argv)

@@ -1,3 +1,4 @@
+import { tacticalVotes, spatial, guide, quiet, gain } from "./distilled.js";
 // Shared board trunk, scalar value head and position-dependent move weights.
 // All features and rewards are relative to the player about to move.
 const H = 16,
@@ -131,6 +132,8 @@ export function treeSearch(
   board,
   net,
   {
+    neural,
+    branch = 0,
     simulations = 100,
     ms = Infinity,
     policy,
@@ -141,11 +144,22 @@ export function treeSearch(
 ) {
   const root = { n: 0, sum: 0 },
     end = performance.now() + ms;
+  const table = new Map();
+  let hits = 0,
+    predictions = 0;
   function visit(node, depth) {
     node.n++;
     if (board.isCheckmate()) return -1;
     if (board.isDraw()) return 0;
     if (!node.children) {
+      const key = board.hash();
+      const entry = table.get(key);
+      if (entry) {
+        hits++;
+        node.children = entry.edges.map((e) => ({ ...e, n: 0, sum: 0 }));
+        node.mate = node.children.find((c) => c.move.san.endsWith("#"));
+        return entry.value;
+      }
       const moves = board.moves({ verbose: true }),
         input = sample(board, moves);
       const out = forward(net, input);
@@ -158,9 +172,27 @@ export function treeSearch(
             if (i >= 0) out.logits[i] += Math.min(3, Math.log1p(r.n) * 1.5);
           }
       }
+      const pred =
+        net.distilled && (!depth || (depth === 1 && predictions < 5))
+          ? (predictions++, !depth && neural ? neural : spatial(board))
+          : null;
+      const bonus = pred && !depth ? guide(board, moves, pred) : null;
       const probs = softmax(
-        out.logits.map((v, i) => (base ? v * 0.45 + base[i] * 0.85 : v)),
+        out.logits.map(
+          (v, i) =>
+            (base ? v * 0.45 + base[i] * 0.85 : v) +
+            (bonus?.[i] || 0) +
+            (!depth && branch ? 0.14 * Math.sin((i + 1) * branch * 9) : 0),
+        ),
       );
+      if (net.distilled && depth === 1) {
+        const reply = quiet(board);
+        node.swing = gain(node.move) - reply;
+        out.value =
+          0.45 * out.value +
+          0.25 * (pred?.value ?? out.value) +
+          0.3 * Math.tanh((input.x[13] * 10 + reply) / 3);
+      }
       if (!depth) root.input = input;
       node.children = moves.map((move, i) => ({
         move,
@@ -172,7 +204,10 @@ export function treeSearch(
             : probs[i],
       }));
       node.mate = node.children.find((c) => c.move.san.endsWith("#"));
-      return node.mate ? 1 : out.value;
+      const value = node.mate ? 1 : out.value;
+      if (depth >= 2 && table.size < 2048)
+        table.set(key, { edges: node.children.map((c) => ({ ...c })), value });
+      return value;
     }
     const u = 1.55 * Math.sqrt(node.n);
     const score = (c) => (c.n ? c.sum / c.n : 0) + (u * c.prior) / (1 + c.n);
@@ -186,6 +221,8 @@ export function treeSearch(
     } finally {
       board.undo();
     }
+    if (net.distilled && !depth && next.swing < -0.5 && v < 1)
+      v = Math.max(-1, v - 0.24 * Math.min(4, -next.swing));
     next.sum += v;
     return v;
   }
@@ -194,7 +231,10 @@ export function treeSearch(
   for (let i = 0; i < simulations && (!i || performance.now() < end); i++)
     visit(root, 0);
   const edges = root.children;
-  const best = edges.reduce((a, b) => (a.n >= b.n ? a : b));
+  const weights =
+    net.safety && !explore ? tacticalVotes(board, edges, end) : null;
+  const votes = weights ?? edges.map((e) => e.n);
+  const best = edges[votes.indexOf(Math.max(...votes))];
   const target = edges.map((c) => c.n / (root.n - 1));
   let draw = rng();
   const played = explore
@@ -203,6 +243,9 @@ export function treeSearch(
   return {
     move: played.move.lan,
     visits: root.n - 1,
+    hits,
+    ranking: weights ? edges.map((c, i) => [c.move.lan, votes[i]]) : undefined,
+    counts: edges.map((c) => [c.move.lan, c.n]),
     example: { ...root.input, target },
   };
 }

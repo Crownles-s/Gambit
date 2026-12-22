@@ -1,3 +1,4 @@
+import { budget as searchBudget, combine } from "./parallel.js";
 import { player } from "./record.js";
 import { vault } from "./vault.js";
 import { drills, repertoireButton, count } from "./drills.js";
@@ -230,6 +231,7 @@ let selected = null,
   failed = false,
   offline = false,
   pending = false;
+let helpers = [];
 let worker, engine, review, counselor;
 const displayed = () => review || game;
 let budget = [0, 1000, 3000, 10000, 30000, 60000].includes(
@@ -740,6 +742,8 @@ function cancelBot() {
   request++;
   pending = false;
   failed = false;
+  for (const h of helpers) h.terminate();
+  helpers = [];
   worker?.terminate();
   worker = null;
   engine?.close();
@@ -887,7 +891,33 @@ async function respond() {
       console.error(event.message);
       fail();
     };
-    worker.onmessage = async ({ data }) => {
+    const available = clock ? remaining(clock, game.turn(), game.turn()) : null;
+    const limit = searchBudget(
+      available,
+      clock?.inc || 0,
+      game.moves().length,
+      game.inCheck(),
+      history().length,
+    );
+    const threads =
+      level === "tree" && limit > 350
+        ? Math.min(
+            3,
+            Math.max(1, Math.floor((navigator.hardwareConcurrency || 2) / 2)),
+          )
+        : 1;
+    const results = [];
+    let doneSearch = false,
+      timer;
+    const finishSearch = () => {
+      if (doneSearch || id !== request || !results.length) return;
+      doneSearch = true;
+      clearTimeout(timer);
+      for (const h of helpers) h.terminate();
+      helpers = [];
+      receive({ data: combine(results) });
+    };
+    const receive = async ({ data }) => {
       if (data.id !== id || request !== id) return;
       if (data.error || !data.move) {
         console.error(data.error);
@@ -895,7 +925,13 @@ async function respond() {
         return;
       }
       if (level === "tree")
-        engineNote = "MCTS · " + data.visits + " simulations";
+        engineNote =
+          "MCTS · " +
+          data.visits +
+          " simulations · " +
+          (data.workers || 1) +
+          " threads" +
+          (data.gpu ? " · WebGPU" : "");
       if (level === "classic" || level === "adaptive") {
         try {
           if (!engine) {
@@ -936,10 +972,15 @@ async function respond() {
           offline = data.offline;
           commit(data.move);
         },
-        Math.max(0, 550 - (performance.now() - start)),
+        Math.max(
+          0,
+          Math.min(550, (available ?? 10000) * 0.08) -
+            (performance.now() - start),
+        ),
       );
     };
-    worker.postMessage({
+    const payload = {
+      budget: limit,
       id,
       level,
       moves: history(),
@@ -952,7 +993,37 @@ async function respond() {
       profile: database.forWorker(worker),
       examples: lessons.list().slice(-96),
       url: asset("./policy.bin"),
-    });
+    };
+    const collect = ({ data }) => {
+      if (id !== request || data.id !== id || doneSearch) return;
+      if (data.error || !data.counts) {
+        if (!results.length) receive({ data });
+        else finishSearch();
+        return;
+      }
+      results.push(data);
+      if (results.length >= threads) finishSearch();
+      else timer ??= setTimeout(finishSearch, 120);
+    };
+    worker.onmessage = threads > 1 ? collect : receive;
+    worker.postMessage(payload);
+    for (let i = 1; i < threads; i++) {
+      try {
+        const h = new EngineWorker();
+        helpers.push(h);
+        h.onmessage = (e) => {
+          if (e.data.counts) collect(e);
+        };
+        h.onerror = () => {};
+        h.postMessage({
+          ...payload,
+          branch: i,
+          profile: database.forWorker(h),
+        });
+      } catch {
+        break;
+      }
+    }
   } catch {
     fail();
   }

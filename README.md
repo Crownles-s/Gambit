@@ -1,4 +1,4 @@
-# Gambit 3.2.0
+# Gambit 3.4.0
 
 Play Jonathan, review a game or watch him train against Stockfish. Gambit runs chess calculations on your device. The optional Node server connects friends in private rooms.
 
@@ -24,13 +24,13 @@ Open the **Local** URL printed in the terminal. Keep that terminal open. Press *
 
 Already have a copy? [Back up your progress before updating](docs/SETUP.md#upgrade-an-existing-installation).
 
-## MCTS in 3.2
+## Jonathan 3.4
 
-Jonathan 3.1 scored **139.5/500** and the 3.2 residual model scored **148.5/500** against five Stockfish 19 Lite settings. The estimated change was **+15.25 Elo** with a paired 95% interval of **-23.99 to +53.05**. The default MCTS network is **3.1**.
+Jonathan’s 3.1 baseline scored **157.5/500**. The 3.4 student scored **175.5/500**. The estimated difference was **+28.18 Elo** with a paired 95% interval from **-12.78 to +68.51**. The default MCTS checkpoint is **3.1**.
 
-The new model adds 250,000 rated games, 10,000 self-play games and three residual layers. Choose **Train → Neural self-play → Active network** to compare the bundled models or resume local training.
+Choose **Train → Neural self-play → Active network → 3.4 · Stockfish student**, then **Begin the duel → MCTS**. The new model learns openings from one million games and tactics from Stockfish. Try **Openings → Mate in one** for 22 of the teacher’s positions, or **Endgames → Bishops** to practice the two-bishop finish.
 
-[Results and all 1,000 games](docs/residual/README.md) · [Repeat the experiment](docs/SETUP.md#12-repeat-the-32-experiment) · [Previous benchmark](docs/mcts/README.md)
+[Match results and all 1,500 games](docs/distill/README.md) · [Retrain from bundled samples](docs/SETUP.md#13-reproduce-34-on-your-own-computer) · [Previous benchmark](docs/residual/README.md)
 
 ## Features from 3.0
 

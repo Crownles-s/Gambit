@@ -78,7 +78,9 @@ export function validate(data) {
   for (const [k, v] of Object.entries(data.local)) {
     check(allowed(k));
     if (k === "vg-tree-choice")
-      check(["local", "residual", "trained", "baseline"].includes(v));
+      check(
+        ["local", "distilled", "residual", "trained", "baseline"].includes(v),
+      );
     if (k === "vg-tree") check(validNet(v));
     if (k.startsWith("vg-game")) {
       check(

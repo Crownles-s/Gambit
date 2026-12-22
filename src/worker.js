@@ -1,3 +1,4 @@
+import { gpuRoot } from "./gpu34.js";
 import { treeSearch } from "./tree.js";
 import { adapt } from "./stylePlay.js";
 import { Chess } from "chess.js";
@@ -39,16 +40,28 @@ self.onmessage = async ({ data }) => {
       (level !== "gentle" || data.corrected) &&
       legal.find((m) => m.lan === data.preferred);
     if (data.net) {
+      const neural =
+        data.net.distilled && !data.branch && data.budget > 300
+          ? await gpuRoot(game)
+          : undefined;
       const result = treeSearch(game, data.net, {
         policy: level === "adaptive" ? adapt(policy, data.style) : policy,
         style: data.style,
+        neural,
+        branch: data.branch,
         simulations: level === "adaptive" ? 100 : 220,
-        ms: level === "adaptive" ? 800 : 1600,
+        ms:
+          level === "adaptive"
+            ? Math.min(800, data.budget ?? 800)
+            : (data.budget ?? 1600),
       });
       self.postMessage({
         id,
         move: result.move,
         visits: result.visits,
+        counts: result.counts,
+        ranking: result.ranking,
+        gpu: !!neural,
         offline: !policy,
       });
       return;

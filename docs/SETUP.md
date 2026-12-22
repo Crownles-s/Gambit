@@ -1,4 +1,4 @@
-# Set up Gambit 3.2.0
+# Set up Gambit 3.4.0
 
 [Player’s guide](PLAY.md) · [Build and verify](#3-verify-and-build) · [Multiplayer](#private-rooms) · [GitHub](#4-upload-the-one-repository) · [Python](#6-optional-python-and-notebook-setup) · [Troubleshooting](#troubleshooting)
 
@@ -372,6 +372,48 @@ bash tools/experiment32.sh runs/repeat32 data
 The trainer tries CUDA, Apple MPS and CPU in order. For NVIDIA use a CUDA-enabled PyTorch installation matching your driver. To force a device, prefix the final command with `GAMBIT_DEVICE=cuda` or `GAMBIT_DEVICE=cpu`. An unavailable forced accelerator will fail at the fitting stage. Only the tensor fit runs on an accelerator. You can run `python tools/residualFit.py runs/repeat32` on a Mac with the same prepared feature files. Use the release's [selection manifest](residual/selection.json) with the original archive filenames above. The selector reads just the required prefixes and verifies the digest of the ordered sample.
 
 Run in a new directory each time. The script first benchmarks 3.1, plays eight training branches, fits the residual model, reruns the match, then independently replays both PGNs. Expect different results from limited-strength Stockfish and different hardware. The output in `runs/repeat32/report` contains both PGNs, `results.json` and the automatically selected `champion.json`. The candidate is retained separately as `runs/repeat32/candidate.json`. To package a new experiment in a separate checkout, copy that candidate to `models/mcts-v3.2.json` and the matching report files to `docs/residual/`, update the published measurements, then run `npm test` and `npm run portable`. Existing browser preferences take precedence over a changed default.
+
+## 13. Reproduce 3.4 on your own computer
+
+The [training bundle](distill/samples.zst) contains all 40,000 Stockfish labels, the frequency counts for one million opening examples and the compiled opening preferences. No archive download or Stockfish installation is needed for the bundled run. Use Python 3.12 and the environment from section 6. Run commands from the folder with `package.json`. Use a fresh output name each time.
+
+### Train only
+
+On Windows in PowerShell, after section 6, run
+
+```powershell
+.\.venv\Scripts\python.exe tools/v34/samples.py restore runs/my34
+.\.venv\Scripts\python.exe tools/v34/distill.py runs/my34
+Get-Content runs/my34/fit.json
+```
+
+On Linux, macOS or Ubuntu under WSL, run
+
+```bash
+source .venv/bin/activate
+python tools/v34/samples.py restore runs/my34
+python tools/v34/distill.py runs/my34
+cat runs/my34/fit.json
+```
+
+The trainer tries CUDA, MPS and CPU in that order. Set `$env:GAMBIT_DEVICE="cpu"` in PowerShell or `export GAMBIT_DEVICE=cpu` in Bash to force CPU. Set it to `cuda` only with a compatible GPU and PyTorch installation. The trainer compares two learning rates over six epochs each. It writes `spatial.json`, `fit.json`, a numerical parity sample and tactical examples in the run folder. These commands leave the app unchanged.
+
+### Train and benchmark
+
+Use Linux or Ubuntu under WSL with Node 24, GNU coreutils, Bash, 12 GB RAM and 3 GB free storage for the bundled run. Use the Linux filesystem and create a Linux Python environment inside it. Keep the terminal open while up to ten match workers and ten Stockfish processes run.
+
+```bash
+source .venv/bin/activate
+npm ci
+bash tools/v34/experiment.sh runs/match34 data --bundled
+cat runs/match34/report/results.json
+```
+
+The script copies the app and tools into `runs/match34/work`, runs the original champion for 500 games, fits the student, then runs 500 games with tactical reranking. Inspect `report/before.pgn`, `report/challenger.pgn` and `report/champion.json`. The champion descriptor refers to files in `work/models`. Keep these together. The release includes the first student trial as well. To reproduce that variant in a separate checkout, set `model["safety"]` to `False` in `tools/v34/export.py` before running the script with a new directory.
+
+To regenerate the data too, download the eight January–August 2015 archives from section 12 as `data/01.zst` through `data/08.zst`. Reserve at least 12 GB of free space. Run `bash tools/v34/experiment.sh runs/fromPGN data`. Selection checks the ordered game identifiers and the separate teacher corpus digest. The bundled Stockfish 19 Lite engine labels up to 1,536 nodes per position. Limited-strength match play and accelerator math can vary between runs.
+
+To regenerate the offline two-bishop table with a C++17 compiler named `g++`, run `python tools/v34/bishops.py`, then rebuild with `npm run portable`. Normal play needs no compiler.
 
 ## Troubleshooting
 
