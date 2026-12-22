@@ -2,9 +2,11 @@
 
 ## Current release
 
-Gambit 3.1.0 ships the v1.5 spatial policy in `models/jonathan.pt` and its browser export in `public/policy.bin`. The network scores legal moves. Your choice of [play mode](#during-play) determines how search, local lessons and engine advice affect the final move. The notebook trains a separate teaching model.
+Gambit 3.2.0 ships the v1.5 spatial policy in `models/jonathan.pt` and its browser export in `public/policy.bin`. The network scores legal moves. Your choice of [play mode](#during-play) determines how search, local lessons and engine advice affect the final move. The notebook trains a separate teaching model.
 
 In the [32 paired games](duel-15.pgn), v1.5 recorded 13 wins, 11 losses and eight draws against v1.4. This small sample does not establish an Elo gain. See the [player’s guide](PLAY.md), [training setup](SETUP.md#9-automatic-neural-training) and [sources](CREDITS.md).
+
+The [3.2 candidate](../models/mcts-v3.2.json) adds three residual layers, each 16 units wide. Each adds half its tanh output to the previous activation. PyTorch fits all layers. Local self-play updates only the two output heads on this model. See the [training and promotion report](residual/README.md) and [rerun instructions](SETUP.md#12-repeat-the-32-experiment).
 
 The [3.1 network](../src/treeWeights.json) continues the [3.0 network](../models/mcts-v3.0.json) with 30,000 rated games and 1,024 additional self-play games. [Match results and limits](mcts/README.md) · [Full reproduction instructions](SETUP.md#11-repeat-the-31-training-and-matches). The spatial model and Stockfish workers are unchanged.
 
@@ -26,7 +28,7 @@ For `n` completed pairs and mean score `p`, the fixed-sample 95% Hoeffding bound
 
 ## Offline endgames
 
-The [retrograde generator](../tools/endings.cpp) enumerates positions with two kings and one rook or queen, without castling rights. Mate seeds the table. The winning side minimizes distance and the defender maximizes it or escapes to a draw. The [probe](../src/endings.js) accounts for the half-move clock and immediate threefold repetition. Hints and Classic, Adaptive, Deep and MCTS duels use the table when available. Gentle and Elo preserve their chosen difficulty. Unsupported endings use normal search.
+The [retrograde generator](../tools/endings.cpp) enumerates positions with two kings and a pawn, rook or queen, without castling rights. Mate seeds the slider tables. The pawn table works back from winning queen or rook promotions. It measures plies to the next winning pawn push, which resets the halfmove clock. Black pawns use the reflected position. The winning side minimizes distance and the defender maximizes it or escapes to a draw. The [probe](../src/endings.js) accounts for the half-move clock and immediate threefold repetition. Hints and Classic, Adaptive, Deep and MCTS duels use the table when available. Gentle and Elo preserve their chosen difficulty. Unsupported endings use normal search.
 
 ## Version 1.5
 

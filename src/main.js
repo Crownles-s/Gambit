@@ -760,7 +760,11 @@ async function respond() {
   const exact = level !== "elo" && level !== "gentle" && endingMove(game);
   if (exact) {
     engineNote =
-      "Tablebase · " + (exact.winner ? exact.plies + " plies to mate" : "draw");
+      "Tablebase · " +
+      (exact.winner
+        ? exact.plies +
+          (exact.pawn ? " plies to pawn advance" : " plies to mate")
+        : "draw");
     setTimeout(() => {
       if (id === request) {
         pending = false;
@@ -1437,7 +1441,11 @@ el("hint").onclick = async () => {
     showLine(
       exact.move,
       [exact.san],
-      "Tablebase · " + (exact.winner ? exact.plies + " plies to mate" : "draw"),
+      "Tablebase · " +
+        (exact.winner
+          ? exact.plies +
+            (exact.pawn ? " plies to pawn advance" : " plies to mate")
+          : "draw"),
     );
     return;
   }

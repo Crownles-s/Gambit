@@ -6,9 +6,9 @@ For a first game choose White and Gentle. For an immediate check of game review,
 
 ## Choosing Jonathan’s MCTS model
 
-Open **Train → Neural self-play → Active network**. Select **3.1 · Expanded training** for the new weights or **3.0 · Original** for the baseline. Choose **My local training** to resume a saved browser model. Switching networks preserves local training. Close the dialog and choose **Begin the duel → MCTS** or select MCTS in the Arena. Adaptive also uses this network.
+Open **Train → Neural self-play → Active network**. Select **3.2 · Residual network** for the latest training, **3.1 · Expanded training** for the previous model or **3.0 · Original** for the baseline. Choose **My local training** to resume a saved browser model. Switching networks preserves local training. Close the dialog and choose **Begin the duel → MCTS** or select MCTS in the Arena. Adaptive also uses this network.
 
-An existing local model stays available after updating. If you start a training game from a bundled network with local training already present, confirm replacement only if you want the next completed game to take its place. Use **Kingdom → The vault** first to keep a copy. The comparison shown under Train comes from the [release matches](mcts/README.md) and stays fixed while you play.
+An existing local model stays available after updating. If you start a training game from a bundled network with local training already present, confirm replacement only if you want the next completed game to take its place. Use **Kingdom → The vault** first to keep a copy. The comparison shown under Train comes from the [release matches](residual/README.md) and stays fixed while you play.
 
 ## New in 3.0
 
@@ -26,7 +26,7 @@ Choose **Begin the duel → Chess clock**. The first number is minutes per side 
 1. Open **Openings**, choose **Practice as** White or Black and select **+ Save line** beside a variation. Pick a line that includes a move for your color.
 2. Open **Repertoire → Practice next due line**. Play your moves on the board. The other side replies automatically. You can also select any saved line for an extra review.
 3. Correct unaided reviews schedule the next attempt in 1, 3, 7, 14, 30 then 60 days. A different legal move or **Show move** resets the interval to ten minutes when you finish the line. Repeating a clean line early preserves its due date.
-4. Open **Openings → Endgames** for the queen or rook example. Alternatively paste a legal six-field FEN such as `7k/8/4K3/8/1R6/8/8/8 w - - 0 1` and choose **Load FEN**. Play either color or press **Play best move** repeatedly. One ply is one side’s move.
+4. Open **Openings → Endgames** for the pawn, queen or rook example. For pawn endings the counter measures plies to the next winning pawn move. After promotion it counts down to mate. Alternatively paste a legal six-field FEN such as `7k/8/4K3/8/1R6/8/8/8 w - - 0 1` and choose **Load FEN**. Play either color or press **Play best move** repeatedly. One ply is one side’s move.
 
 ### Measure Jonathan
 

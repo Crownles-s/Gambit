@@ -28,6 +28,15 @@ export function validNet(n) {
     Array.isArray(n.trunk) &&
     n.trunk.length === H &&
     n.trunk.every((a) => row(a, F)) &&
+    (n.blocks === undefined ||
+      (Array.isArray(n.blocks) &&
+        n.blocks.length === 3 &&
+        n.blocks.every(
+          (block) =>
+            Array.isArray(block) &&
+            block.length === H &&
+            block.every((r) => row(r, H)),
+        ))) &&
     row(n.value, H + 1) &&
     Array.isArray(n.policy) &&
     n.policy.length === M &&
@@ -73,7 +82,10 @@ export function sample(board, moves) {
   return { x, features };
 }
 function forward(net, { x, features }) {
-  const hidden = [1, ...net.trunk.map((row) => Math.tanh(dot(row, x)))];
+  let h = net.trunk.map((row) => Math.tanh(dot(row, x)));
+  for (const block of net.blocks ?? [])
+    h = block.map((row, i) => h[i] + 0.5 * Math.tanh(dot(row, h)));
+  const hidden = [1, ...h];
   const weights = net.policy.map((row) => dot(row, hidden));
   return {
     hidden,
@@ -109,6 +121,8 @@ export function update(net, example, rate = 0.015) {
     true,
   );
   net.policy.forEach((row, i) => apply(row, grad[i], hidden, true));
+  // Online tuning of residual models updates only the two heads.
+  if (net.blocks) return;
   net.trunk.forEach((row, i) =>
     apply(row, back[i + 1] * (1 - hidden[i + 1] ** 2), example.x, false),
   );

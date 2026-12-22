@@ -113,3 +113,28 @@ test("Paired Elo uses a fixed native opponent and reports open bounds", () => {
   assert.equal(estimate([1, 1], 1900).high, null);
   assert.throws(() => estimate([2], 1500));
 });
+test("Pawn table handles promotion, color, opposition and the halfmove limit", () => {
+  for (const [fen, color] of [
+    ["4k3/8/4K3/4P3/8/8/8/8 w - - 0 1", "w"],
+    ["8/8/8/8/4p3/4k3/8/4K3 b - - 0 1", "b"],
+  ]) {
+    const b = new Chess(fen);
+    assert.equal(probe(b).winner, color);
+    assert.equal(endingMove(b, false), null);
+    for (let i = 0; i < 70 && !b.isGameOver(); i++) {
+      const move = endingMove(b);
+      assert.equal(move.winner, color);
+      b.move(move.move);
+    }
+    assert.ok(b.isCheckmate());
+  }
+  assert.equal(probe(new Chess("k7/P7/1K6/8/8/8/8/8 w - - 0 1")).winner, null);
+  assert.equal(
+    endingMove(new Chess("7k/1P6/1K6/8/8/8/8/8 w - - 99 1")).plies,
+    1,
+  );
+  assert.equal(
+    probe(new Chess("4k3/8/4K3/4P3/8/8/8/8 w - - 99 1")).winner,
+    null,
+  );
+});

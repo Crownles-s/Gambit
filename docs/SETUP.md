@@ -1,4 +1,4 @@
-# Set up Gambit 3.1.0
+# Set up Gambit 3.2.0
 
 [Player’s guide](PLAY.md) · [Build and verify](#3-verify-and-build) · [Multiplayer](#private-rooms) · [GitHub](#4-upload-the-one-repository) · [Python](#6-optional-python-and-notebook-setup) · [Troubleshooting](#troubleshooting)
 
@@ -351,6 +351,27 @@ python tools/treeExperiment.py data/2013-01.zst runs/experiment --workers 4
 The runner uses up to eight parallel jobs. Choose `--workers 1` for lower CPU use. It plays the baseline, prepares the samples, fits the two heads, runs eight self-play branches, averages their parameters, plays the second match, validates the networks and replays all PGNs. The fixed search budget makes the matches CPU intensive. Stockfish’s limited-strength choices can vary across runs.
 
 Compare `runs/experiment/report/results.json`, `before.pgn` and `after.pgn` in that report folder with the [bundled comparison](mcts/README.md). `runs/experiment/after.json` contains your new candidate. The script leaves the deployed models untouched.
+
+## 12. Repeat the 3.2 experiment
+
+Use Linux or Ubuntu in WSL, with Node 24, Bash, Python 3.12, the environment from section 6 and at least 12 GB of free space. The run starts up to ten matches and ten Stockfish workers at once. Use a machine with 12 GB or more RAM. Run from the repository root in a fresh terminal. Skip the archive downloads you already have.
+
+```bash
+source .venv/bin/activate
+npm ci
+mkdir -p data
+base=https://database.lichess.org/standard/lichess_db_standard_rated
+curl -fL --retry 3 "${base}_2013-01.pgn.zst" -o data/2013-01.zst
+for month in {01..08}; do
+  curl -fL --retry 3 "${base}_2015-${month}.pgn.zst" -o "data/$month.zst" || break
+done
+python -c "import torch; print(torch.__version__, torch.cuda.is_available(), torch.backends.mps.is_available())"
+bash tools/experiment32.sh runs/repeat32 data
+```
+
+The trainer tries CUDA, Apple MPS and CPU in order. For NVIDIA use a CUDA-enabled PyTorch installation matching your driver. To force a device, prefix the final command with `GAMBIT_DEVICE=cuda` or `GAMBIT_DEVICE=cpu`. An unavailable forced accelerator will fail at the fitting stage. Only the tensor fit runs on an accelerator. You can run `python tools/residualFit.py runs/repeat32` on a Mac with the same prepared feature files. Use the release's [selection manifest](residual/selection.json) with the original archive filenames above. The selector reads just the required prefixes and verifies the digest of the ordered sample.
+
+Run in a new directory each time. The script first benchmarks 3.1, plays eight training branches, fits the residual model, reruns the match, then independently replays both PGNs. Expect different results from limited-strength Stockfish and different hardware. The output in `runs/repeat32/report` contains both PGNs, `results.json` and the automatically selected `champion.json`. The candidate is retained separately as `runs/repeat32/candidate.json`. To package a new experiment in a separate checkout, copy that candidate to `models/mcts-v3.2.json` and the matching report files to `docs/residual/`, update the published measurements, then run `npm test` and `npm run portable`. Existing browser preferences take precedence over a changed default.
 
 ## Troubleshooting
 

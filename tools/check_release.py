@@ -21,6 +21,9 @@ def check(page, url, extended):
     click("#studyDone")
     click("#deck .close")
     click("#tbOpen")
+    click("#tbPawn")
+    assert "pawn move" in page.inner_text("#drillFeedback")
+    click("#repHint")
     click("#tbRook")
     for _ in range(34):
         if page.is_disabled("#repHint"):
@@ -61,13 +64,16 @@ def check(page, url, extended):
     click("#treePanel summary")
     page.select_option("#treeChoice", "baseline")
     assert "24 self-play" in page.inner_text("#treeNote")
+    page.select_option("#treeChoice", "residual")
+    assert "280,000 rated games" in page.inner_text("#treeNote")
     page.select_option("#treeChoice", "trained")
     assert "30,000 rated games" in page.inner_text("#treeNote")
+    page.select_option("#treeChoice", "residual")
     click("#treeTrain")
     page.wait_for_function("document.querySelector('#treeNote').textContent.includes('Playing')")
     if extended:
         page.wait_for_function("localStorage['vg-tree']!==undefined", timeout=110000)
-        assert page.evaluate("JSON.parse(localStorage['vg-tree']).games===1049")
+        assert page.evaluate("JSON.parse(localStorage['vg-tree']).games===11049")
     else:
         click("#treeTrain")
     click("#training .close")

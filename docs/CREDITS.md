@@ -11,6 +11,8 @@ Gambit is an independent chess project. Each license below applies to its named 
 
 ## Openings and training games
 
+- [Lichess open database](https://database.lichess.org/) and its players contributed the January through August 2015 rated game records (CC0). Gambit 3.2 used 250,000 games for training and 10,000 for validation. January 2013 games supplied opening prefixes for the additional self-play. The [selection order](residual/selection.json) and [method](residual/README.md) accompany the weights. The pawn table was generated locally with Gambit’s retrograde solver.
+
 - The [Lichess chess-openings contributors](https://github.com/lichess-org/chess-openings) provide all 3,865 named lines in the bundled snapshot under [CC0](../public/OPENINGS-LICENSE.txt). To refresh, download the five root TSV files into one folder. With python-chess installed, run `python tools/openings.py path/to/folder` from the repository root. Check the counts and terminal positions before releasing.
 - The [Lichess standard rated database](https://database.lichess.org/) provides game records under [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/). January–February and April–June 2013 supplied 21,639 training games across two runs. March and July supplied held-out samples. [First manifest](lichess-manifest.json) · [Second manifest](lichess-15.json)
 - The historical checkpoint used the first 400 accepted games from the [Alexander Alekhine collection maintained by usefulmove/chessdb](https://github.com/usefulmove/chessdb/blob/6254aa4763f72da19b2e22c145498dfd30fc64ef/AlexanderAlekhine.pgn). Stockfish 19 Lite generated [self-play records](selfplay.jsonl). See [Jonathan’s model history](MODEL.md) for the split, methods and evaluation limits.

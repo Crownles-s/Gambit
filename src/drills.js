@@ -170,7 +170,15 @@ export function drills() {
       index++;
       advance();
     } else {
-      last = board.move(moves[0]);
+      const piece =
+        moves.length > 1
+          ? prompt("Promote to q, r, b or n", "q")?.toLowerCase()
+          : null;
+      last = board.move(
+        moves.find((m) => m.promotion === piece) ??
+          moves.find((m) => m.promotion === "q") ??
+          moves[0],
+      );
       showEnd();
     }
   }
@@ -184,7 +192,7 @@ export function drills() {
         " to move · " +
         (r.winner
           ? (r.winner === "w" ? "White" : "Black") +
-            " mates in " +
+            (r.pawn ? " wins · next pawn move in " : " mates in ") +
             r.plies +
             " plies"
           : "Draw with best play")
@@ -214,11 +222,12 @@ export function drills() {
       showEnd();
     } catch {
       note.textContent =
-        "Use a legal three-piece FEN with two kings and a rook or queen, without castling rights.";
+        "Use a legal three-piece FEN with two kings and a pawn, rook or queen, without castling rights.";
     }
   }
   el("tbLoad").onclick = () => load(el("tbFen").value);
   el("tbQueen").onclick = () => load("7k/8/4K3/8/1Q6/8/8/8 w - - 0 1");
+  el("tbPawn").onclick = () => load("4k3/8/4K3/4P3/8/8/8/8 w - - 0 1");
   el("tbRook").onclick = () => load("7k/8/4K3/8/1R6/8/8/8 w - - 0 1");
   el("tbOpen").onclick = () => {
     el("repTitle").textContent = "The final three";

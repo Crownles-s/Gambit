@@ -1,4 +1,4 @@
-# Gambit 3.1.0
+# Gambit 3.2.0
 
 Play Jonathan, review a game or watch him train against Stockfish. Gambit runs chess calculations on your device. The optional Node server connects friends in private rooms.
 
@@ -24,17 +24,19 @@ Open the **Local** URL printed in the terminal. Keep that terminal open. Press *
 
 Already have a copy? [Back up your progress before updating](docs/SETUP.md#upgrade-an-existing-installation).
 
-## MCTS in 3.1
+## MCTS in 3.2
 
-Jonathan’s experimental network trained on 30,000 rated Lichess games and 1,024 additional self-play games. Against the 1320 Stockfish preset the score went from 40.5/100 to 65.5/100. The estimated change was +178.2 Elo with a 95% paired interval of +91.5 to +271.1. The paired interval excludes zero for this match setup. Test on fresh opponents and openings before generalizing.
+Jonathan 3.1 scored **139.5/500** and the 3.2 residual model scored **148.5/500** against five Stockfish 19 Lite settings. The estimated change was **+15.25 Elo** with a paired 95% interval of **-23.99 to +53.05**. The default MCTS network is **3.1**.
 
-Use **Train → Neural self-play → Active network** to switch between 3.0, 3.1 and your local training. [Match records, results and method](docs/mcts/README.md) · [Repeat the experiment](docs/SETUP.md#11-repeat-the-31-training-and-matches)
+The new model adds 250,000 rated games, 10,000 self-play games and three residual layers. Choose **Train → Neural self-play → Active network** to compare the bundled models or resume local training.
+
+[Results and all 1,000 games](docs/residual/README.md) · [Repeat the experiment](docs/SETUP.md#12-repeat-the-32-experiment) · [Previous benchmark](docs/mcts/README.md)
 
 ## Features from 3.0
 
 - **Kingdom → The vault** backs up every local player and both shared models in one file.
 - **Begin the duel** adds timed games, Adaptive play and experimental Monte Carlo tree search (MCTS).
-- **Openings** includes spaced practice and offline rook and queen endings.
+- **Openings** includes spaced practice and offline pawn, rook and queen endings.
 - **Arena → Series → Benchmark** estimates playing strength against a fixed Stockfish level with a 95% interval.
 - **Train → Neural self-play** trains the experimental model through self-play updates. Measure results before assuming a strength gain.
 

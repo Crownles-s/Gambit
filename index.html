@@ -279,6 +279,7 @@
         <div class="bookActions">
           <button class="ink" id="tbQueen">Queen</button
           ><button class="ink" id="tbRook">Rook</button
+          ><button class="ink" id="tbPawn">Pawn</button
           ><input aria-label="Endgame FEN" id="tbFen" /><button
             class="ink"
             id="tbLoad"
@@ -636,6 +637,7 @@
         <label
           >Active network
           <select id="treeChoice">
+            <option value="residual">3.2 · Residual network</option>
             <option value="trained">3.1 · Expanded training</option>
             <option value="baseline">3.0 · Original</option>
             <option value="local">My local training</option>
@@ -816,7 +818,7 @@
       </p>
       <p>
         <strong>Openings → Repertoire</strong> schedules saved variations for
-        review. Choose Endgames for the three-piece rook and queen tables.
+        review. Choose Endgames for the three-piece pawn, rook and queen tables.
       </p>
       <p>
         <strong>Adaptive</strong> learns how you play.
@@ -879,14 +881,14 @@
     <dialog id="about">
       <button class="close" aria-label="Close"><i data-lucide="x"></i></button>
       <h2>Knight of the Board</h2>
-      <small class="eyebrow">Gambit · 3.1.0</small>
+      <small class="eyebrow">Gambit · 3.2.0</small>
       <p>
         Jonathan’s spatial policy learned from historical games, engine
         self-play and 21,639
         <a target="_blank" rel="noopener" href="https://database.lichess.org/"
           >Lichess rated games</a
         >
-        (CC0). The 3.1 MCTS network trained on 30,000 rated games and 1,024
+        (CC0). The 3.2 MCTS network added 250,000 rated games and 10,000
         additional self-play games. After a duel, keep the tab open while
         Stockfish checks his moves and saves corrections on your device.
       </p>

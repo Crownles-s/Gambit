@@ -9,7 +9,7 @@ export function probe(board) {
   if (fields[2] !== "-" || fields[0].replace(/[^a-z]/gi, "").length !== 3)
     return null;
   const pieces = board.board().flat().filter(Boolean),
-    slider = pieces.find((p) => "rq".includes(p.type));
+    slider = pieces.find((p) => "rqp".includes(p.type));
   if (!slider) return null;
   const a = pieces.find((p) => p.type === "k" && p.color === slider.color);
   const b = pieces.find((p) => p.type === "k" && p.color !== slider.color);
@@ -17,9 +17,11 @@ export function probe(board) {
   bytes ??= decompress(
     Uint8Array.from(atob(data.data), (c) => c.charCodeAt(0)),
   );
+  const pawn = slider.type === "p";
+  const square = (p) => index(p) ^ (pawn && slider.color === "b" ? 56 : 0);
   const offset =
-    ((((slider.type === "q" ? 64 : 0) + index(a)) * 64 + index(b)) * 64 +
-      index(slider)) *
+    ((("rqp".indexOf(slider.type) * 64 + square(a)) * 64 + square(b)) * 64 +
+      square(slider)) *
       2 +
     Number(board.turn() !== slider.color);
   const code = bytes[offset];
@@ -28,29 +30,36 @@ export function probe(board) {
     !code ||
     code - 1 + Number(fields[4]) > 100 ||
     board.isThreefoldRepetition();
-  return { winner: draw ? null : slider.color, plies: draw ? null : code - 1 };
+  return {
+    pawn,
+    winner: draw ? null : slider.color,
+    plies: draw ? null : code - 1,
+  };
 }
-export function endingMove(board) {
+export function endingMove(board, allowPawn = true) {
   const current = probe(board);
-  if (!current || board.isGameOver()) return null;
+  if (!current || (current.pawn && !allowPawn) || board.isGameOver())
+    return null;
   const us = board.turn();
   let best;
   for (const m of board.moves({ verbose: true })) {
     board.move(m);
     const child = probe(board);
     board.undo();
+    const distance = current.pawn && m.piece === "p" ? 0 : child?.plies;
     const score = !child?.winner
       ? 0
       : child.winner === us
-        ? 100 - child.plies
-        : child.plies - 100;
+        ? 100 - distance
+        : distance - 100;
     if (!best || score > best.score)
       best = {
         move: m.lan,
         san: m.san,
         score,
         winner: child?.winner || null,
-        plies: score ? child.plies + 1 : null,
+        pawn: current.pawn,
+        plies: score ? distance + 1 : null,
       };
   }
   return best;

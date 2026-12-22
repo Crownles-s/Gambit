@@ -1,0 +1,49 @@
+{
+  "before": {
+    "sha256": "1c6665847059ada36b3c7a7681108fafcb455e0d74b0b2216dead73de6064b74",
+    "points": 139.5,
+    "levels": {
+      "1320": 60.5,
+      "1400": 58.0,
+      "1600": 12.5,
+      "1800": 6.5,
+      "2000": 2.0
+    },
+    "wins": 123,
+    "draws": 33,
+    "losses": 344
+  },
+  "challenger": {
+    "sha256": "cedfaba6fd0509cca4b48f474c6d05bf511bd24c49a7dec753a9ac956d953fdd",
+    "points": 148.5,
+    "levels": {
+      "1320": 62.0,
+      "1400": 54.0,
+      "1600": 22.0,
+      "1800": 5.5,
+      "2000": 5.0
+    },
+    "wins": 132,
+    "draws": 33,
+    "losses": 335
+  },
+  "change": {
+    "elo": 15.25,
+    "interval": [
+      -23.99,
+      53.05
+    ],
+    "improved": 3,
+    "promoted": false
+  },
+  "selfplay": {
+    "games": 10000,
+    "plies": 703330,
+    "outcomes": {
+      "b": 1755,
+      "w": 1211,
+      "draw": 6988,
+      "capped": 46
+    }
+  }
+}
