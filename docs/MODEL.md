@@ -1,6 +1,36 @@
 # Jonathan
 
-Jonathan ranks moves with a PyTorch convolutional policy trained on historical chess games. The browser implements the forward pass using typed arrays. It evaluates only legal rows in the final linear layer. The 20,480 labels use a fixed source, destination and promotion mapping. Each board has 18 feature planes for pieces, side to move, castling rights and the en passant target.
+## Shipped model in v1.4.0
+
+Gentle and Classic use a PyTorch convolutional network trained on [Lichess rated games](https://database.lichess.org/). The browser runs the same weights locally. Deep uses its own Stockfish neural evaluation and search.
+
+The new model inherited two convolutional layers from the earlier historical and self-play model. Training updated both of them together with a third convolution and a shared scoring network. Black positions are reflected vertically and colors exchanged so both sides use the same point of view. The model looks at the source and destination squares, threats, defense, pawn attacks, promotion and move geometry. It produces a score for each legal move. This lets the same weights handle moves on different squares. It also brings the web weights down from 2,854,276 to 39,752 bytes. The browser still fits bounded local adjustments from saved engine lessons.
+
+### Training records
+
+| Split | Source | Games | Distinct positions |
+|---|---|---:|---:|
+| Training | January and February 2013 | 6,856 | 209,226 |
+| Validation | First part of March sample | 866 | 26,059 |
+| Test | Second part of March sample | 867 | 26,164 |
+
+Both players had a recorded rating of at least 1,800. Games required normal termination and 30 to 400 half-moves. The loader accepts rated classical, rapid and blitz, drops duplicate move sequences and samples up to 36 decisions per game. Positions with a single legal move or over 96 candidates are skipped. Board keys deduplicate transpositions after orienting the board, including across the three splits. The March archive was capped at the first 1,800 games matching the header filters. Neither user names nor individual Lichess games are bundled.
+
+Training ran for six epochs using AdamW, an initial learning rate of 0.003, cosine decay to 0.0004, batches of 512 and seed 42. Epoch six had the lowest validation loss. We evaluated that checkpoint on the test split after selection.
+
+| March test metric | Previous | New |
+|---|---:|---:|
+| Recorded move ranked first | 11.19% | 37.23% |
+| Recorded move in first five | 35.71% | 74.44% |
+| Legal-move cross-entropy | 3.509 | 2.127 |
+
+These measures compare predictions with human choices among legal moves. The old model’s metrics average both color orientations of each position. The new model gives equivalent scores under that reflection. The historical table below used a different metric over all score slots. Neither metric implies a particular Elo. The archive is from one era of online chess and the same players can appear in multiple splits. The earlier training sources can contain familiar lines.
+
+### Head-to-head check
+
+The new policy scored 30 wins, two draws and zero losses in 32 games. Each of 16 fixed opening lines was played twice, switching colors. The two models chose their highest-ranked legal move with an identical immediate mate check. Neither side used Stockfish, local memory or additional search. Games were capped at 160 further half-moves. None reached the cap. This small deterministic comparison tests the policies only. It cannot measure the strength of Deep or establish a rating.
+
+[Game records](policy-duel.pgn) · [Comparison script](../tools/compare.py) · [Data manifest](lichess-manifest.json) · [Epoch and test metrics](spatial-metrics.json) · [Reproduction guide](SETUP.md#8-train-on-lichess-games)
 
 ## Historical starting checkpoint
 
@@ -30,7 +60,7 @@ Stockfish 19 Lite played both colors from 48 seeded opening lines, using 1,500 s
 
 The first 36 games provided 3,379 unique positions. Six validation games supplied 497 positions and the final six test games supplied 476. Duplicate positions across those splits were removed, including transpositions. The historical corpus may contain overlapping openings.
 
-Each update used 64 self-play examples or the remainder of an epoch, plus the same number of randomly sampled historical training positions at half weight. Adam used a learning rate of 0.0006. The second of six epochs had the lowest validation loss among candidates passing both accuracy checks. The original checkpoint remains in Git at tag `v1.0.1`. The release uses the candidate for the PyTorch model and browser weights.
+Each update used 64 self-play examples or the remainder of an epoch, plus the same number of randomly sampled historical training positions at half weight. Adam used a learning rate of 0.0006. The second of six epochs had the lowest validation loss among candidates passing both accuracy checks. The original checkpoint remains in Git at tag `v1.0.1`. That candidate is retained as `models/historical.pt` for transfer learning and comparison.
 
 | Measure | Historical model | Refined model |
 |---|---:|---:|
@@ -52,7 +82,7 @@ python -m chess_ml_baseline.refine --checkpoint runs/base.pt --games docs/selfpl
 ## During play
 
 - **Deep** runs Stockfish 19 with its own pretrained neural evaluation, maximum skill and strength limiting off. It receives the game history and searches all legal moves. A remembered move is submitted first when available. Search always makes the final decision. A device with cross-origin isolation can use up to ten threads, leaving one logical CPU free on multi-core devices. The full build uses a search hash of up to 256 MB. Lite uses one thread and 16 MB of hash. The engine and browser need additional memory.
-- **Gentle** uses the refined policy. **Classic** uses a legal exact-position memory hit when available, otherwise a two-ply alpha-beta search with a bounded policy preference. Both check for immediate mate first. Classic now runs an 18,000-node Stockfish Lite search. If the engine prefers a different move, it runs a 12,000-node search restricted to the proposed move. It switches when the alternative gains at least 65 centipawns or improves a mating outcome. The local policy remains playable if that check fails. If full Stockfish fails to load the site tries Lite, then a three-ply local fallback.
+- **Gentle** uses the spatial policy with exact corrections when available. **Classic** uses a legal exact-position memory hit when available, otherwise a two-ply alpha-beta search with a bounded policy preference. Both check for immediate mate first. Classic now runs an 18,000-node Stockfish Lite search. If the engine prefers a different move, it runs a 12,000-node search restricted to the proposed move. It switches when the alternative gains at least 65 centipawns or improves a mating outcome. The local policy remains playable if that check fails. If full Stockfish fails to load the site tries Lite, then a three-ply local fallback.
 - **Train** runs one game with Stockfish Lite playing both sides, up to 100 half-moves at 8,000 nodes each. It uses a separate board. Deep and Train record legal moves matching a reported principal variation at depth four or more. Memory keys include piece locations, turn, castling, en passant and the half-move clock. They omit earlier repetition history, so Classic can repeat a line. Deep considers the actual move history.
 - At the same key a deeper search wins. Ties favor the full engine, then more nodes. Depth is a heuristic for quality. The 2,048-position store removes older shallow searches first. Only engine choices are learned. A move someone plays against Jonathan never automatically becomes the target.
 - For Gentle and Classic, a worker reconstructs a small adjustment to the final neural layer from the latest 96 saved positions whenever they change. One online gradient step per example uses the legal-move softmax and normalized 32-dimensional features. Each adjustment is limited to ±0.75 logit. The saved examples persist locally and clearing them restores the shipped network on the next move. This never rewrites Stockfish weights or the repository checkpoint.

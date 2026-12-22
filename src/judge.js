@@ -1,17 +1,17 @@
 import { Chess } from "chess.js";
 import { evaluatePosition, grade, variation, quality } from "./analysis.js";
 export const marks = {
-  Brilliant: ["!!", "#189b99"],
-  Great: ["!", "#4188cf"],
-  Best: ["★", "#48804c"],
-  Excellent: ["◆", "#668845"],
-  Good: ["✓", "#637c64"],
-  Book: ["▤", "#91613d"],
-  Forced: ["→", "#6b668b"],
-  Inaccuracy: ["?!", "#a56b18"],
-  Mistake: ["?", "#c15b23"],
-  Miss: ["×", "#ab4267"],
-  Blunder: ["??", "#bd3438"],
+  Brilliant: ["!!", "#256561"],
+  Great: ["!", "#425078"],
+  Best: ["★", "#75601c"],
+  Excellent: ["◆", "#436044"],
+  Good: ["✓", "#566948"],
+  Book: ["▤", "#65412b"],
+  Forced: ["→", "#5b4965"],
+  Inaccuracy: ["?!", "#935a1d"],
+  Mistake: ["?", "#9f4222"],
+  Miss: ["×", "#88384b"],
+  Blunder: ["??", "#8c2930"],
 };
 export function parseGame(text) {
   if (

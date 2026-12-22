@@ -1,0 +1,319 @@
+[Event "Gambit policy comparison"]
+[Site "?"]
+[Date "????.??.??"]
+[Round "?"]
+[White "Spatial"]
+[Black "Historical"]
+[Result "1-0"]
+
+1. e4 e5 2. Nc3 Nc6 3. Nf3 Nf6 4. Bb5 d6 5. O-O Be7 6. d3 O-O 7. Bxc6 bxc6 8. Bg5 h6 9. Bh4 Re8 10. Bxf6 Bxf6 11. Qd2 Be6 12. Rae1 Qe7 13. h3 Rad8 14. a3 Bf5 15. exf5 Kh8 16. Ne4 c5 17. Nxf6 Qxf6 18. Qa5 c6 19. Qxa7 e4 20. dxe4 g5 21. fxg6 Qe5 22. Nxe5 f6 23. Qh7# 1-0
+
+[Event "Gambit policy comparison"]
+[Site "?"]
+[Date "????.??.??"]
+[Round "?"]
+[White "Historical"]
+[Black "Spatial"]
+[Result "0-1"]
+
+1. e4 e5 2. Nf3 Nf6 3. Nc3 d6 4. Bc4 Be7 5. d3 O-O 6. O-O c6 7. Bg5 h6 8. Re1 hxg5 9. Nxe5 dxe5 10. Nd5 cxd5 11. exd5 Nxd5 12. Bb3 Nc6 13. f4 gxf4 14. g3 fxg3 15. d4 gxh2+ 16. Kh1 exd4 17. c3 dxc3 18. Rxe7 Ncxe7 19. Qe2 cxb2 20. Qe4 bxa1=Q+ 21. Bd1 Qxd1+ 22. Kxh2 Be6 23. Qxd5 Nxd5 24. Kg2 Rc8 25. Kg3 Qg5+ 26. Kf2 Rc2# 0-1
+
+[Event "Gambit policy comparison"]
+[Site "?"]
+[Date "????.??.??"]
+[Round "?"]
+[White "Spatial"]
+[Black "Historical"]
+[Result "1-0"]
+
+1. d4 d5 2. Nf3 e6 3. e3 Nc6 4. Bb5 Nf6 5. O-O Be7 6. c4 O-O 7. Nc3 a6 8. Bxc6 bxc6 9. Ne5 Bb7 10. f4 Ne4 11. Nxe4 c5 12. Nc3 f5 13. cxd5 Re8 14. dxe6 c6 15. dxc5 Rc8 16. Qxd8 Bf6 17. Qxe8+ Rxe8 18. Nd7 Re7 19. Nxf6+ gxf6 20. Bd2 Bc8 21. Rad1 Kg7 22. e4 h6 23. exf5 Kf8 24. g4 Ke8 25. g5 hxg5 26. fxg5 fxg5 27. Bxg5 Bb7 28. Bxe7 Kxe7 29. Rd7+ Kf6 30. Rxb7 Kg5 31. e7 Kh4 32. e8=Q Kh3 33. Qh5# 1-0
+
+[Event "Gambit policy comparison"]
+[Site "?"]
+[Date "????.??.??"]
+[Round "?"]
+[White "Historical"]
+[Black "Spatial"]
+[Result "0-1"]
+
+1. d4 d5 2. Nf3 Nf6 3. c4 c6 4. Nc3 e6 5. e3 Bd6 6. Bd3 O-O 7. O-O Nbd7 8. Qc2 e5 9. dxe5 Nxe5 10. Nxd5 cxd5 11. Be4 dxe4 12. Nxe5 Bxe5 13. Re1 Bg4 14. h3 Bh5 15. f3 exf3 16. Kh1 fxg2+ 17. Kxg2 Rc8 18. Qd3 Qxd3 19. Bd2 Qxd2+ 20. Re2 Qxe2+ 21. Kg1 Rxc4 22. Re1 Qxe1+ 23. Kg2 Rc2# 0-1
+
+[Event "Gambit policy comparison"]
+[Site "?"]
+[Date "????.??.??"]
+[Round "?"]
+[White "Spatial"]
+[Black "Historical"]
+[Result "1-0"]
+
+1. c4 e5 2. Nc3 Nf6 3. Nf3 Nc6 4. e4 d6 5. d3 Be7 6. Be2 O-O 7. O-O Bd7 8. Be3 a6 9. h3 Nd4 10. Nxd4 exd4 11. Bxd4 Bc6 12. f4 Nd5 13. cxd5 Re8 14. dxc6 bxc6 15. Rc1 Bf6 16. Bxf6 Qxf6 17. Bg4 Rad8 18. Qf3 Kh8 19. f5 h6 20. d4 Kh7 21. e5 Re7 22. exf6 gxf6 23. Qxc6 Kg7 24. Nd5 Kf8 25. Nxe7 Kxe7 26. Qxc7+ Rd7 27. Qc6 Kd8 28. Qxa6 h5 29. Bxh5 Ke8 30. Rc8+ Ke7 31. Qe2# 1-0
+
+[Event "Gambit policy comparison"]
+[Site "?"]
+[Date "????.??.??"]
+[Round "?"]
+[White "Historical"]
+[Black "Spatial"]
+[Result "0-1"]
+
+1. c4 e5 2. Nf3 e4 3. d4 exf3 4. Nc3 fxg2 5. e4 gxh1=Q 6. Bg5 Qxg5 7. Nd5 Qxh2 8. Bd3 c6 9. f4 cxd5 10. exd5 Qgxf4 11. Qe2+ Qxe2+ 12. Bxe2 Qxd4 13. a4 Qxb2 14. a5 Qxa1+ 15. Bd1 Qxa5+ 16. Ke2 Nf6 17. Ke3 Bc5+ 18. Kf4 O-O 19. Ke5 d6+ 20. Kf4 Nbd7 21. Kf5 Qd2 22. Bf3 Nb8# 0-1
+
+[Event "Gambit policy comparison"]
+[Site "?"]
+[Date "????.??.??"]
+[Round "?"]
+[White "Spatial"]
+[Black "Historical"]
+[Result "1-0"]
+
+1. Nf3 d5 2. d4 e6 3. e3 Nc6 4. Bb5 Nf6 5. O-O Be7 6. c4 O-O 7. Nc3 a6 8. Bxc6 bxc6 9. Ne5 Bb7 10. f4 Ne4 11. Nxe4 c5 12. Nc3 f5 13. cxd5 Re8 14. dxe6 c6 15. dxc5 Rc8 16. Qxd8 Bf6 17. Qxe8+ Rxe8 18. Nd7 Re7 19. Nxf6+ gxf6 20. Bd2 Bc8 21. Rad1 Kg7 22. e4 h6 23. exf5 Kf8 24. g4 Ke8 25. g5 hxg5 26. fxg5 fxg5 27. Bxg5 Bb7 28. Bxe7 Kxe7 29. Rd7+ Kf6 30. Rxb7 Kg5 31. e7 Kh4 32. e8=Q Kh3 33. Qh5# 1-0
+
+[Event "Gambit policy comparison"]
+[Site "?"]
+[Date "????.??.??"]
+[Round "?"]
+[White "Historical"]
+[Black "Spatial"]
+[Result "0-1"]
+
+1. Nf3 d5 2. c4 c6 3. e3 Nf6 4. Nc3 e6 5. Bd3 Bd6 6. O-O O-O 7. Qe2 Nbd7 8. Nd4 Ne5 9. cxd5 exd5 10. Nxd5 Nxd5 11. Be4 f5 12. Bxd5+ cxd5 13. Re1 Qg5 14. f3 f4 15. Qd3 Nxd3 16. Nc6 bxc6 17. h3 Nxe1 18. d3 Qxg2# 0-1
+
+[Event "Gambit policy comparison"]
+[Site "?"]
+[Date "????.??.??"]
+[Round "?"]
+[White "Spatial"]
+[Black "Historical"]
+[Result "1-0"]
+
+1. e4 c5 2. Nf3 d6 3. d4 cxd4 4. Nxd4 Nf6 5. Nc3 Nc6 6. Nxc6 bxc6 7. Bg5 h6 8. Bh4 Bb7 9. Bxf6 e6 10. Bxd8 c5 11. Bc7 Be7 12. Bc4 Bf6 13. Qxd6 e5 14. Qxc5 a6 15. O-O-O Rg8 16. Nd5 Rc8 17. Nxf6+ gxf6 18. Bd6 Rb8 19. Bxb8 Rg7 20. Rd6 Rg6 21. Rxf6 Rg5 22. Rxh6 f6 23. Rxf6 Bc8 24. Qxc8+ Ke7 25. Rf7# 1-0
+
+[Event "Gambit policy comparison"]
+[Site "?"]
+[Date "????.??.??"]
+[Round "?"]
+[White "Historical"]
+[Black "Spatial"]
+[Result "0-1"]
+
+1. e4 c5 2. Nf3 d6 3. d4 cxd4 4. Nc3 dxc3 5. Ne5 dxe5 6. Bc4 Qxd1+ 7. Kxd1 cxb2 8. Bb3 bxa1=Q 9. f4 exf4 10. c4 Nc6 11. c5 Qc3 12. Be3 Bg4# 0-1
+
+[Event "Gambit policy comparison"]
+[Site "?"]
+[Date "????.??.??"]
+[Round "?"]
+[White "Spatial"]
+[Black "Historical"]
+[Result "1-0"]
+
+1. e4 c6 2. d4 d5 3. e5 e6 4. Nf3 Nd7 5. Bd3 Qc7 6. O-O Bd6 7. exd6 c5 8. dxc7 cxd4 9. Nxd4 e5 10. Nf5 Ngf6 11. Nd6+ Ke7 12. Nxc8+ Ke6 13. Nc3 Ne4 14. Nxe4 b6 15. Ng3 f5 16. f4 exf4 17. Bxf4 Nf6 18. Qf3 Ne4 19. Nxe4 d4 20. Ng5+ Kd7 21. Qxa8 h6 22. Bb5# 1-0
+
+[Event "Gambit policy comparison"]
+[Site "?"]
+[Date "????.??.??"]
+[Round "?"]
+[White "Historical"]
+[Black "Spatial"]
+[Result "0-1"]
+
+1. e4 c6 2. d4 d5 3. exd5 cxd5 4. Nc3 Nc6 5. Nf3 Nf6 6. Bd3 e6 7. O-O Bd6 8. Be3 O-O 9. Ne5 Nxe5 10. Na4 Nxd3 11. Qe2 Nb4 12. Rfe1 Nxc2 13. b4 Nxa1 14. Nb6 Qxb6 15. f3 Qxb4 16. h3 Nc2 17. Bh6 Nxe1 18. Qe3 gxh6 19. Qxh6 Qxd4+ 20. Kf1 Nd3 21. g3 Qf2# 0-1
+
+[Event "Gambit policy comparison"]
+[Site "?"]
+[Date "????.??.??"]
+[Round "?"]
+[White "Spatial"]
+[Black "Historical"]
+[Result "1-0"]
+
+1. e4 e6 2. d4 d5 3. e5 Nf6 4. exf6 c5 5. fxg7 Nc6 6. gxh8=Q cxd4 7. Qxh7 Bb4+ 8. c3 f5 9. cxb4 Qe7 10. Qxe7+ Nxe7 11. Qxd4 b6 12. Nc3 Bb7 13. Bg5 f4 14. Qxf4 a6 15. Nf3 Bc6 16. Bd3 O-O-O 17. Bxe7 b5 18. Bxd8 Bb7 19. Qc7# 1-0
+
+[Event "Gambit policy comparison"]
+[Site "?"]
+[Date "????.??.??"]
+[Round "?"]
+[White "Historical"]
+[Black "Spatial"]
+[Result "0-1"]
+
+1. e4 e6 2. d4 d5 3. exd5 exd5 4. Nf3 Nf6 5. Nc3 Bd6 6. Bd3 O-O 7. O-O c6 8. Bg5 h6 9. Re1 hxg5 10. Ne5 Bxe5 11. Na4 Bxd4 12. a3 Re8 13. Re5 Rxe5 14. Qe2 Rxe2 15. Rd1 Re8 16. g4 Bxg4 17. h3 Bxd1 18. Kh1 Bxf2 19. b3 Nbd7 20. b4 Ne5 21. b5 Nxd3 22. Nb6 Bxb6 23. bxc6 bxc6 24. c3 Ne4 25. c4 dxc4 26. Kh2 c3 27. Kh1 c2 28. Kh2 c1=Q 29. Kh1 Qxa3 30. Kh2 Ndf2 31. h4 Qg3# 0-1
+
+[Event "Gambit policy comparison"]
+[Site "?"]
+[Date "????.??.??"]
+[Round "?"]
+[White "Spatial"]
+[Black "Historical"]
+[Result "1-0"]
+
+1. e4 d5 2. exd5 e5 3. dxe6 Nc6 4. exf7+ Ke7 5. fxg8=Q Qd5 6. Qxd5 Ne5 7. Qxe5+ Be6 8. Qxc7+ Kf6 9. Qxb7 g6 10. Qxa8 Kg7 11. Qxa7+ Bf7 12. d4 h5 13. Nf3 h4 14. Bg5 Be7 15. Bxe7 Bc4 16. Bxc4 Rh7 17. O-O Rh5 18. Nc3 Rh6 19. Re1 h3 20. g3 Rh7 21. Ng5 Kh6 22. Nxh7 Kxh7 23. Qg4 Kg7 24. Qxh3 g5 25. Bxg5+ Kf8 26. Qf7# 1-0
+
+[Event "Gambit policy comparison"]
+[Site "?"]
+[Date "????.??.??"]
+[Round "?"]
+[White "Historical"]
+[Black "Spatial"]
+[Result "0-1"]
+
+1. e4 d5 2. exd5 Qxd5 3. d4 Nc6 4. Nf3 Bg4 5. Nc3 Qf5 6. Bb5 Nf6 7. O-O O-O-O 8. Ne5 Bxd1 9. Re1 Bxc2 10. Bg5 Qxg5 11. Rad1 Bxd1 12. f4 Qxf4 13. Ng6 hxg6 14. d5 Nd4 15. h3 Nxb5 16. Ne4 Nxe4 17. Rxe4 Qxe4 18. Kh2 Rxd5 19. g3 Bf3 20. b4 Qxb4 21. a4 Nd4 22. a5 Rxa5 23. Kg1 Rxh3 24. Kf1 Rxg3 25. Kf2 Rg2+ 26. Ke3 Qd2# 0-1
+
+[Event "Gambit policy comparison"]
+[Site "?"]
+[Date "????.??.??"]
+[Round "?"]
+[White "Spatial"]
+[Black "Historical"]
+[Result "1-0"]
+
+1. d4 Nf6 2. c4 g6 3. Nc3 d5 4. cxd5 e6 5. dxe6 Be7 6. Nf3 O-O 7. exf7+ Kg7 8. Bg5 Nc6 9. e3 Bd7 10. Be2 a6 11. O-O Bf5 12. Rc1 Nxd4 13. exd4 h6 14. Bh4 b5 15. Ne5 Re8 16. fxe8=Q Ng8 17. Qxd8 Be4 18. Nxe4 Bd6 19. Qxa8 Ne7 20. Qxa6 Bxe5 21. dxe5 c6 22. Bxe7 h5 23. Rxc6 Kh6 24. Bxb5 h4 25. Bxh4 Kh7 26. Ng5+ Kh6 27. Rxg6# 1-0
+
+[Event "Gambit policy comparison"]
+[Site "?"]
+[Date "????.??.??"]
+[Round "?"]
+[White "Historical"]
+[Black "Spatial"]
+[Result "0-1"]
+
+1. d4 Nf6 2. c4 g6 3. Nc3 Bg7 4. e3 O-O 5. Bd3 d6 6. Nge2 c6 7. O-O Nbd7 8. e4 e5 9. dxe5 Nxe5 10. Nd5 cxd5 11. Bg5 dxe4 12. Re1 Nxd3 13. Bxf6 Qxf6 14. f3 exf3 15. Nc3 Nxe1 16. Nd5 Qxb2 17. Nf6+ Bxf6 18. c5 Qxg2# 0-1
+
+[Event "Gambit policy comparison"]
+[Site "?"]
+[Date "????.??.??"]
+[Round "?"]
+[White "Spatial"]
+[Black "Historical"]
+[Result "1-0"]
+
+1. d4 Nf6 2. c4 e6 3. Nc3 d5 4. cxd5 exd5 5. Nf3 Nc6 6. e3 Be7 7. Bb5 O-O 8. O-O Nxd4 9. Nxd4 c6 10. Be2 Qc7 11. Bd2 Re8 12. Rc1 h6 13. f4 Ne4 14. Nxe4 Be6 15. Ng3 Rac8 16. Nxe6 Bf6 17. Nxc7 Kh8 18. Nxe8 d4 19. Nxf6 gxf6 20. exd4 Re8 21. Bd3 Re5 22. dxe5 fxe5 23. fxe5 f5 24. Nxf5 Kh7 25. Qh5 Kg8 26. Nxh6+ Kh8 27. e6 a5 28. Qe5# 1-0
+
+[Event "Gambit policy comparison"]
+[Site "?"]
+[Date "????.??.??"]
+[Round "?"]
+[White "Historical"]
+[Black "Spatial"]
+[Result "0-1"]
+
+1. d4 Nf6 2. c4 e6 3. Nc3 Bb4 4. e3 Bxc3+ 5. bxc3 O-O 6. Bd3 d5 7. cxd5 Nxd5 8. Bc4 Nxc3 9. Ne2 Nxd1 10. O-O Nc6 11. Bb3 Nxe3 12. f3 Nxf1 13. Bd2 Nxd2 14. Bc2 Nxd4 15. Nxd4 Qxd4+ 16. Kh1 Qxa1+ 17. Bb1 Qxb1# 0-1
+
+[Event "Gambit policy comparison"]
+[Site "?"]
+[Date "????.??.??"]
+[Round "?"]
+[White "Spatial"]
+[Black "Historical"]
+[Result "1-0"]
+
+1. d4 d5 2. c4 e6 3. Nc3 Nf6 4. Nf3 Be7 5. e3 Nbd7 6. Bd3 O-O 7. O-O c5 8. cxd5 Qc7 9. dxe6 Nb6 10. exf7+ Kxf7 11. dxc5 Re8 12. cxb6 Qc6 13. bxa7 Qd5 14. Nxd5 Bf5 15. Bxf5 Bc5 16. Nxf6 Bb6 17. Nxe8 Rd8 18. Qb3+ Rd5 19. Qxd5+ Ke7 20. Nxg7 h5 21. a8=Q Kf6 22. Qf8# 1-0
+
+[Event "Gambit policy comparison"]
+[Site "?"]
+[Date "????.??.??"]
+[Round "?"]
+[White "Historical"]
+[Black "Spatial"]
+[Result "0-1"]
+
+1. d4 d5 2. c4 e6 3. Nc3 Nf6 4. e3 c6 5. cxd5 exd5 6. Bd3 Bd6 7. Nge2 O-O 8. O-O Re8 9. Be4 Nxe4 10. Nxe4 Rxe4 11. Re1 Qf6 12. Qc2 Bg4 13. h3 Bxe2 14. Qc4 Bxc4 15. Bd2 Nd7 16. Rad1 Rae8 17. f4 Bxa2 18. Kh1 Bb3 19. g4 Bxd1 20. g5 Qg6 21. b3 Bxb3 22. Rc1 Bc4 23. f5 Qxg5 24. Rd1 Qxf5 25. Rf1 Qxf1# 0-1
+
+[Event "Gambit policy comparison"]
+[Site "?"]
+[Date "????.??.??"]
+[Round "?"]
+[White "Spatial"]
+[Black "Historical"]
+[Result "1-0"]
+
+1. d4 d5 2. c4 c6 3. Nc3 Nf6 4. Nf3 Nbd7 5. cxd5 e6 6. dxe6 Nd5 7. exd7+ Bxd7 8. e4 Nxc3 9. bxc3 Be7 10. Bd3 O-O 11. O-O Bf6 12. e5 Re8 13. exf6 Qc7 14. fxg7 f5 15. Bh6 Re7 16. Ne5 Be8 17. Bxf5 c5 18. Qg4 b5 19. dxc5 Qxc5 20. Nd3 Rc8 21. Nxc5 Re6 22. Nxe6 Rc6 23. Bxh7+ Kf7 24. g8=Q+ Kf6 25. Q8g7# 1-0
+
+[Event "Gambit policy comparison"]
+[Site "?"]
+[Date "????.??.??"]
+[Round "?"]
+[White "Historical"]
+[Black "Spatial"]
+[Result "0-1"]
+
+1. d4 d5 2. c4 c6 3. Nc3 Nf6 4. e3 e6 5. cxd5 exd5 6. Bd3 Bd6 7. Nge2 O-O 8. O-O Re8 9. Be4 Nxe4 10. Nxe4 Rxe4 11. Re1 Qf6 12. Qc2 Bg4 13. h3 Bxe2 14. Qc4 Bxc4 15. Bd2 Nd7 16. Rad1 Rae8 17. f4 Bxa2 18. Kh1 Bb3 19. g4 Bxd1 20. g5 Qg6 21. b3 Bxb3 22. Rc1 Bc4 23. f5 Qxg5 24. Rd1 Qxf5 25. Rf1 Qxf1# 0-1
+
+[Event "Gambit policy comparison"]
+[Site "?"]
+[Date "????.??.??"]
+[Round "?"]
+[White "Spatial"]
+[Black "Historical"]
+[Result "1-0"]
+
+1. e4 e5 2. Nf3 Nc6 3. Bb5 a6 4. Bc4 d6 5. O-O Nf6 6. d3 Be7 7. Nc3 O-O 8. Bg5 h6 9. Bh4 Bd7 10. h3 Nd4 11. Nxd4 Re8 12. Nf3 Bc6 13. Nd5 Rc8 14. Nxe7+ Qxe7 15. Bxf6 Qxf6 16. Bd5 Re7 17. Bxc6 b6 18. Qd2 a5 19. Rae1 Kh7 20. Bd5 c6 21. Bb3 d5 22. exd5 e4 23. dxe4 Qg5 24. Nxg5+ Kg8 25. Nf3 f5 26. exf5 cxd5 27. Rxe7 a4 28. Bxd5+ Kh7 29. Rfe1 Rc4 30. Bxc4 a3 31. b3 b5 32. Bxb5 Kg8 33. c4 Kf8 34. Qd8# 1-0
+
+[Event "Gambit policy comparison"]
+[Site "?"]
+[Date "????.??.??"]
+[Round "?"]
+[White "Historical"]
+[Black "Spatial"]
+[Result "0-1"]
+
+1. e4 e5 2. Nf3 Nc6 3. Bb5 Nf6 4. d3 Be7 5. O-O O-O 6. Nc3 d6 7. a4 a6 8. Nd4 Nxd4 9. Re1 axb5 10. Nd5 c6 11. Nxe7+ Qxe7 12. Bg5 h6 13. Bxf6 Qxf6 14. f4 Qxf4 15. Qe2 Nxe2+ 16. Rxe2 Bg4 17. h3 Bxe2 18. Kh1 bxa4 19. d4 Qxe4 20. c3 exd4 21. c4 Bxc4 22. Rd1 d3 23. b3 axb3 24. Rxd3 Bxd3 25. Kg1 b2 26. Kh2 b1=Q 27. g3 Ra2# 0-1
+
+[Event "Gambit policy comparison"]
+[Site "?"]
+[Date "????.??.??"]
+[Round "?"]
+[White "Spatial"]
+[Black "Historical"]
+[Result "1/2-1/2"]
+
+1. e4 e5 2. Nf3 Nc6 3. Bc4 Nf6 4. Nc3 d6 5. O-O Be7 6. d3 O-O 7. Bg5 h6 8. Bh4 Bd7 9. h3 Nd4 10. Nxd4 c6 11. Nf3 Re8 12. Bxf6 Bxf6 13. Bxf7+ Kh8 14. Bxe8 Qe7 15. Bxd7 Re8 16. Bxe8 b6 17. Bxc6 g5 18. Nd5 Bg7 19. Nxe7 g4 20. hxg4 d5 21. Nxd5 h5 22. gxh5 a6 23. Nxb6 a5 24. h6 Bxh6 25. Nxe5 Bg5 26. Qg4 Bh4 27. Qxh4+ Kg7 28. f4 Kf8 29. Qf6+ Kg8 30. Ng6 Kh7 31. f5 Kg8 32. Nh8 Kh7 33. Ng6 Kg8 34. Nh8 Kh7 1/2-1/2
+
+[Event "Gambit policy comparison"]
+[Site "?"]
+[Date "????.??.??"]
+[Round "?"]
+[White "Historical"]
+[Black "Spatial"]
+[Result "1/2-1/2"]
+
+1. e4 e5 2. Nf3 Nc6 3. Bc4 Nf6 4. d3 d5 5. exd5 Nxd5 6. O-O Be6 7. Nc3 Nxc3 8. Be3 Nxd1 9. Re1 Nxb2 10. Nd4 Nxd4 11. a3 Nxc4 12. g3 Nxe3 13. f4 exf4 14. c4 fxg3 15. c5 gxh2+ 16. Kxh2 Bxc5 17. Rxe3 O-O 18. Rae1 Qh4+ 19. Kg1 Rad8 20. Kf1 Qh1+ 21. Kf2 Qh2+ 22. Kf1 Qh1+ 23. Kf2 Qh2+ 24. Kf1 1/2-1/2
+
+[Event "Gambit policy comparison"]
+[Site "?"]
+[Date "????.??.??"]
+[Round "?"]
+[White "Spatial"]
+[Black "Historical"]
+[Result "1-0"]
+
+1. c4 c5 2. Nc3 Nf6 3. Nf3 Nc6 4. e3 d5 5. cxd5 e6 6. dxc6 bxc6 7. d4 cxd4 8. exd4 Bb7 9. Bd3 Qc7 10. O-O Bd6 11. Bg5 O-O 12. Ne4 Nd5 13. Nxd6 Nf6 14. Nxb7 Nd7 15. Nc5 Nxc5 16. dxc5 Rfe8 17. Rc1 Rad8 18. Bxd8 e5 19. Bxc7 f5 20. Bxf5 Kf7 21. Qd7+ Re7 22. Qxc6 h6 23. Nxe5+ Kg8 24. Ng6 Kf7 25. Nxe7 a5 26. Nd5 g6 27. Be4 g5 28. Qxh6 Ke8 29. Qxg5 Kf8 30. Bxa5 Ke8 31. Qe7# 1-0
+
+[Event "Gambit policy comparison"]
+[Site "?"]
+[Date "????.??.??"]
+[Round "?"]
+[White "Historical"]
+[Black "Spatial"]
+[Result "0-1"]
+
+1. c4 c5 2. Nf3 Nc6 3. e4 e6 4. Nc3 Nf6 5. Bd3 Be7 6. O-O O-O 7. Nd5 exd5 8. Ne5 Nxe5 9. Re1 Nxd3 10. e5 Nxe1 11. f4 Ne4 12. d3 d6 13. Be3 dxe5 14. Qe2 exf4 15. dxe4 fxe3 16. exd5 b6 17. Qxe3 Bb7 18. Rd1 Nc2 19. Qe4 Nd4 20. Qe5 Bf6 21. Qg3 Re8 22. h3 Re2 23. Kh2 Rxb2 24. Rxd4 Bxd4 25. Qf4 Rxa2 26. Qe5 Bxe5+ 27. Kg1 Bd4+ 28. Kf1 Qf6+ 29. Ke1 Rxg2 30. Kd1 Qf1# 0-1
+
+[Event "Gambit policy comparison"]
+[Site "?"]
+[Date "????.??.??"]
+[Round "?"]
+[White "Spatial"]
+[Black "Historical"]
+[Result "1-0"]
+
+1. e4 d6 2. d4 Nf6 3. Nf3 Nc6 4. Bd3 Nxe4 5. Bxe4 e6 6. O-O Be7 7. c3 O-O 8. Re1 f5 9. Bd3 Re8 10. Nbd2 Bd7 11. Nf1 Nxd4 12. Nxd4 Bf6 13. Qh5 e5 14. Nf3 c6 15. Bg5 h6 16. Bxf6 Re7 17. Bxe7 Qxe7 18. Qg6 Qf6 19. Qxf6 Re8 20. Qxd6 Re7 21. Qxe7 b6 22. Nxe5 b5 23. Nxd7 a5 24. Bxf5 g6 25. Bxg6 b4 26. Qf8# 1-0
+
+[Event "Gambit policy comparison"]
+[Site "?"]
+[Date "????.??.??"]
+[Round "?"]
+[White "Historical"]
+[Black "Spatial"]
+[Result "0-1"]
+
+1. e4 d6 2. d4 Nf6 3. Nf3 Nxe4 4. c4 e5 5. Nc3 Nxc3 6. Be2 Nxd1 7. O-O exd4 8. Bf4 Nxb2 9. Rfe1 d3 10. Nd4 dxe2 11. Nf5 Bxf5 12. Bh6 Nxc4 13. f4 gxh6 14. Rad1 Bg7 15. g3 O-O 16. Rd4 Bxd4+ 17. Kh1 Be4# 0-1

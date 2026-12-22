@@ -8,6 +8,7 @@ import chess
 import numpy as np
 import torch
 from torch import nn
+from .spatial import NAME as SPATIAL, SpatialNet
 
 from chess_position_inspector import (
     ENCODING_VERSION, MOVE_COUNT, TENSOR_CHANNELS, TENSOR_SHAPE,
@@ -51,18 +52,18 @@ def check_encoding(metadata: dict) -> None:
             raise ValueError(f"unsupported encoding metadata for {field}: expected {expected!r}")
 
 
-def load_policy(path: Path) -> PolicyNet:
+def load_policy(path: Path) -> PolicyNet | SpatialNet:
     checkpoint = torch.load(path, map_location="cpu", weights_only=True)
-    if not isinstance(checkpoint, dict) or checkpoint.get("model") != MODEL_NAME:
+    if not isinstance(checkpoint, dict) or checkpoint.get("model") not in (MODEL_NAME, SPATIAL):
         raise ValueError(f"checkpoint must contain a {MODEL_NAME} model")
     check_encoding(checkpoint)
-    model = PolicyNet()
+    model = SpatialNet() if checkpoint["model"] == SPATIAL else PolicyNet()
     model.load_state_dict(checkpoint["state_dict"])
     return model.eval()
 
 
 class ModelPlayer:
-    def __init__(self, policy: PolicyNet):
+    def __init__(self, policy: PolicyNet | SpatialNet):
         self.policy = policy.eval()
 
     @torch.inference_mode()
@@ -74,7 +75,16 @@ class ModelPlayer:
         ordered = sorted(candidates, key=move_to_index)
         indices = [move_to_index(move) for move in ordered]
         device = next(self.policy.parameters()).device
-        scores = self.policy(board_batch(board_to_tensor(board)[None], device))[0, indices]
+        if isinstance(self.policy, SpatialNet):
+            from .corpus import encode_choices, relative
+            b = relative(board)
+            choices = ordered if board.turn else [
+                chess.Move(m.from_square ^ 56, m.to_square ^ 56, m.promotion) for m in ordered]
+            ids = torch.tensor([encode_choices(b, choices)],device=device)
+            ids[:,:,0] += 1
+            scores = self.policy(board_batch(board_to_tensor(b)[None], device), ids)[0]
+        else:
+            scores = self.policy(board_batch(board_to_tensor(board)[None], device))[0, indices]
         if not bool(torch.isfinite(scores).all()):
             raise ValueError("model produced a non-finite move score")
         ranked = zip(ordered, scores.cpu().tolist())

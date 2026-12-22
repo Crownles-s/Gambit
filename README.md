@@ -23,7 +23,9 @@ Open the local URL printed by Vite. Choose **Begin the duel** for a fresh board 
 - Choose **Analyze** for both players’ moves, alternatives and a rough Elo range after eight out-of-book decisions per side. Select a move to study its position.
 - Revisit the **Chronicle**, seek counsel, save the PGN or back up learned positions from **Train**.
 
-The PyTorch checkpoint was trained on historical games and refined with engine self-play. See [training results](docs/MODEL.md) for the data split, accuracy and limitations.
+Jonathan’s neural policy learned from **209,226 positions across 6,856 rated Lichess games**. It builds on the earlier historical and self-play model. See [training results](docs/MODEL.md) for the data split, accuracy and limitations.
+
+Review moves carry [pixel-art shields](docs/move-shields.png). Open **Move symbols** in a report to see the legend.
 
 Run `npm test` for the catalogue and engine checks. Run `npm run portable` to make a self-contained HTML edition.
 

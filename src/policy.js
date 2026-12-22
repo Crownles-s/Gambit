@@ -1,5 +1,4 @@
-// The browser runs the same channel-first convolutions as PolicyNet. Only the
-// candidate rows of the large output matrix need a dot product at play time.
+// Both checkpoint formats use channel-first convolutions and score legal moves only.
 const names = "pnbrqk";
 function squareIndex(square) {
   return (Number(square[1]) - 1) * 8 + "abcdefgh".indexOf(square[0]);
@@ -39,6 +38,18 @@ export function encode(game) {
   return input;
 }
 
+function oriented(game, spatial) {
+  const raw = encode(game);
+  if (!spatial || game.turn() === "w") return raw;
+  const board = new Float32Array(raw.length);
+  const order = [6, 7, 8, 9, 10, 11, 0, 1, 2, 3, 4, 5, 12, 15, 16, 13, 14, 17];
+  order.forEach((src, c) => {
+    for (let i = 0; i < 64; i++)
+      board[c * 64 + i] = c === 12 ? 1 : raw[src * 64 + (i ^ 56)];
+  });
+  return board;
+}
+
 function convolution(input, layer) {
   const { weights, bias } = layer;
   const result = new Float32Array(16 * 64);
@@ -74,8 +85,9 @@ function dense(input, layer, row) {
 }
 
 export function loadPolicy(buffer) {
-  if (new TextDecoder().decode(new Uint8Array(buffer, 0, 4)) !== "VGP1")
-    throw Error("Unknown model version");
+  const format = new TextDecoder().decode(new Uint8Array(buffer, 0, 4));
+  const spatial = format === "GSP2";
+  if (!spatial && format !== "VGP1") throw Error("Unknown model version");
   let offset = 4;
   function read(count) {
     const data = new Float32Array(buffer, offset, count);
@@ -87,28 +99,67 @@ export function loadPolicy(buffer) {
   }
   const conv1 = layer(16, 18 * 9),
     conv2 = layer(16, 16 * 9);
-  const hidden = layer(32, 1024),
-    head = layer(20480, 32);
+  const conv3 = spatial ? layer(16, 16 * 9) : null;
+  const hidden = layer(32, spatial ? 82 : 1024),
+    head = layer(spatial ? 1 : 20480, 32);
   if (offset !== buffer.byteLength) throw Error("Invalid model size");
   // Fit a small, local residual on the frozen network's final features.
   // Only the rows of legal actions receive a softmax cross-entropy update.
   const residual = new Map();
   const policy = (game, moves, teacher) => {
-    const features = convolution(convolution(encode(game), conv1), conv2);
-    const embedding = Float32Array.from(hidden.bias, (_, i) => {
-      const value = dense(features, hidden, i);
-      return Math.max(value, 0.1 * value);
-    });
-    const norm = Math.max(1, Math.hypot(...embedding));
-    const features32 = embedding.map((x) => x / norm);
+    const input = oriented(game, spatial);
+    let features = convolution(convolution(input, conv1), conv2);
+    if (spatial) features = convolution(features, conv3);
+    const mirror = game.turn() === "b" ? 56 : 0;
+    const attacks = new Map();
+    function flags(square) {
+      if (!attacks.has(square)) {
+        const enemies = game.attackers(square, game.turn() === "w" ? "b" : "w");
+        attacks.set(square, [
+          +!!enemies.length,
+          +game.isAttacked(square, game.turn()),
+          +enemies.some((s) => game.get(s)?.type === "p"),
+        ]);
+      }
+      return attacks.get(square);
+    }
+    function candidate(move) {
+      const a = squareIndex(move.from) ^ mirror,
+        b = squareIndex(move.to) ^ mirror;
+      const v = new Float32Array(82);
+      let i = 0;
+      for (const sq of [a ^ 56, b ^ 56]) {
+        for (let j = 0; j < 18; j++) v[i++] = input[64 * j + sq];
+        for (let j = 0; j < 16; j++) v[i++] = features[64 * j + sq];
+      }
+      v.set(flags(move.from), 68);
+      v.set(flags(move.to), 71);
+      if (move.promotion) v[74 + "nbrq".indexOf(move.promotion)] = 1;
+      v[78] = Math.abs((a % 8) - (b % 8)) / 7;
+      v[79] = ((b >> 3) - (a >> 3)) / 7;
+      v[80] = (b >> 3) / 7;
+      v[81] = (7 - Math.abs((b % 8) - 3.5) - Math.abs((b >> 3) - 3.5)) / 7;
+      return v;
+    }
+    const embed = (x) =>
+      Float32Array.from(hidden.bias, (_, i) => {
+        const value = dense(x, hidden, i);
+        return Math.max(value, 0.1 * value);
+      });
+    const global = spatial ? null : embed(features);
+    const vectors = [];
     const ids = moves.map(moveIndex);
-    const logits = ids.map((id) => {
+    const logits = ids.map((id, i) => {
+      const h = global || embed(candidate(moves[i]));
+      const norm = Math.max(1, Math.hypot(...h));
+      const v = h.map((x) => x / norm);
+      vectors.push(v);
       const delta = residual.get(id);
       let adjustment = 0;
-      if (delta)
-        for (let j = 0; j < 32; j++) adjustment += delta[j] * features32[j];
+      if (delta) for (let j = 0; j < 32; j++) adjustment += delta[j] * v[j];
       return (
-        dense(embedding, head, id) + Math.max(-0.75, Math.min(0.75, adjustment))
+        dense(h, head, spatial ? 0 : id) +
+        Math.max(-0.75, Math.min(0.75, adjustment))
       );
     });
     if (teacher) {
@@ -120,7 +171,7 @@ export function loadPolicy(buffer) {
         ids.forEach((id, i) => {
           const row = residual.get(id) || new Float32Array(32);
           const step = 0.32 * (Number(i === target) - prob[i] / sum);
-          for (let j = 0; j < 32; j++) row[j] += step * features32[j];
+          for (let j = 0; j < 32; j++) row[j] += step * vectors[i][j];
           residual.set(id, row);
         });
       }

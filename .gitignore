@@ -20,3 +20,4 @@ build/
 !models/jonathan.pt
 public/stockfish/
 public/notices.txt
+!models/historical.pt

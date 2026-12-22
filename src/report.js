@@ -1,3 +1,4 @@
+import { crest } from "./heraldry.js";
 import { Chess } from "chess.js";
 import { LocalEngine } from "./stockfish.js";
 import { summarize, quality } from "./analysis.js";
@@ -192,13 +193,7 @@ export function forgetPending() {
   cache.clear();
 }
 function badge(verdict) {
-  const [mark, color] = marks[verdict],
-    icon = make("b", mark);
-  icon.className = "medal";
-  icon.title = verdict;
-  icon.style.background = color;
-  icon.setAttribute("aria-label", verdict);
-  return icon;
+  return crest(verdict, ...marks[verdict]);
 }
 function stats(id, name, side) {
   const { count, band, loss, errors, total } = summarize(current.rows, side);

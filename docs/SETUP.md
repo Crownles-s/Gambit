@@ -127,7 +127,7 @@ py -3.12 -m venv .venv
 
 On Linux or macOS, use `python3 -m venv .venv` and replace the Windows interpreter with `.venv/bin/python`. On macOS, install the notebook extra from the default package index, which also resolves PyTorch.
 
-In VS Code install the Python and Jupyter extensions. Open [Train.ipynb](../Train.ipynb), select the project virtual environment as kernel, and choose Run All. The notebook creates a small demonstration run from 20 illustrative opening lines. To train with a larger export, set `dataset_override` to a Path to the export folder. The website ships with the self-play refined model described in [MODEL.md](MODEL.md).
+In VS Code install the Python and Jupyter extensions. Open [Train.ipynb](../Train.ipynb), select the project virtual environment as kernel, and choose Run All. The notebook creates a small demonstration run from 20 illustrative opening lines. To train with a larger export, set `dataset_override` to a Path to the export folder. The website ships with the spatial model described in [MODEL.md](MODEL.md).
 
 The commands below use `python` for the project interpreter. In PowerShell, replace it with `.\.venv\Scripts\python.exe` if the environment is inactive.
 
@@ -142,7 +142,9 @@ Use a new output directory for each run. Both train and validation splits must c
 
 To replace the deployed model, copy the trained checkpoint to `models/jonathan.pt`, run `python -m chess_ml_baseline.export models/jonathan.pt`, then run `python tools/reference.py` to refresh the PyTorch parity fixtures. Test, rebuild, and commit the checkpoint, browser binary, updated fixtures and run metadata together.
 
-## 7. Train another checkpoint with self-play
+## 7. Train the historical model with self-play
+
+This optional workflow uses the older model in `models/historical.pt`. For the shipped spatial architecture use section 8. To transfer a newly refined historical checkpoint, pass it as `--base` in section 8.
 
 After npm and Python setup, run the following from the repository root. These commands create new data under `runs/`. They leave the installed weights untouched.
 
@@ -154,6 +156,25 @@ python -m chess_ml_baseline.refine --replay runs/dataset --output runs/candidate
 Use your own historical dataset from section 6 for replay. Omit `--replay runs/dataset` to train solely on self-play and skip the historical accuracy check. Pass `--engine "path/to/stockfish"` to the first command for a native UCI engine. Larger node budgets take longer. For another run choose a new JSONL file using `--output` on selfplay and `--games` on refine. Pick a fresh refinement directory too.
 
 Inspect `runs/candidate/metrics.json`. An eligible epoch must improve validation loss, maintain initial validation top-1 accuracy and allow at most a 0.2 percentage point drop on historical validation when available. If no epoch passes, the trainer selects epoch zero and writes no candidate. Compare the untouched test results and play test matches before promoting `runs/candidate/candidate.pt` via section 6. Use fresh openings for future evaluations. The included run and reproduction commands are in [MODEL.md](MODEL.md).
+
+## 8. Train on Lichess games
+
+Use the Python setup in section 6 and run commands from the repository root. The web app already ships with trained weights. Download only if you want to repeat training. Place these standard-rated CC0 exports under `data/` with the indicated names.
+
+- [2013-01.zst](https://database.lichess.org/standard/lichess_db_standard_rated_2013-01.pgn.zst)
+- [2013-02.zst](https://database.lichess.org/standard/lichess_db_standard_rated_2013-02.pgn.zst)
+- [2013-03.zst](https://database.lichess.org/standard/lichess_db_standard_rated_2013-03.pgn.zst)
+
+Keep the files compressed. Select an unused output directory for each stage.
+
+```sh
+python -m chess_ml_baseline.corpus --train data/2013-01.zst data/2013-02.zst --holdout data/2013-03.zst --workers 5 --output runs/corpus
+python -m chess_ml_baseline.spatial --dataset runs/corpus --base models/historical.pt --epochs 6 --threads 3 --output runs/spatial
+```
+
+Compare `runs/corpus/manifest.json` with the [release manifest](lichess-manifest.json). Check `runs/spatial/metrics.json` for validation and test scores. To promote a candidate, preserve the current checkpoint and follow section 6 with `runs/spatial/candidate.pt`. Run `python tools/compare.py` to compare the installed model against the older policy. It writes `runs/comparison.pgn`. The repository must be installed in editable mode for this command.
+
+For additional training, supply new months to `--train`, a separate later month to `--holdout` and `--base models/jonathan.pt` to continue from the deployed network. Use new evaluation games for each round. Limit a first trial with `--cap 500` per training month, lower `--workers` on smaller machines and keep the rating filter with `--rating 1800`. The parser streams compressed PGN but retains unique samples and keys in RAM. Divide very large months into bounded runs. The model accepts up to 96 candidate moves in this training pipeline. Browser and UCI inference score all legal moves.
 
 ## Troubleshooting
 

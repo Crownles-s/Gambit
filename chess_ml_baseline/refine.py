@@ -69,6 +69,8 @@ def train(checkpoint, games, output, replay, epochs, threads):
     valid, more = examples(rows[-2*n:-n], seen)
     test, _ = examples(rows[-n:], seen | more)
     model = load_policy(checkpoint)
+    if hasattr(model, "geometry"):
+        raise ValueError("For the spatial model use chess_ml_baseline.spatial. This trainer uses models/historical.pt.")
     opt = torch.optim.Adam(model.parameters(), lr=0.0006)
     old = history(replay, "train") if replay else None
     holdout = history(replay, "validation") if replay else None
@@ -102,7 +104,7 @@ def train(checkpoint, games, output, replay, epochs, threads):
 
 if __name__ == "__main__":
     p = argparse.ArgumentParser(description=__doc__)
-    p.add_argument("--checkpoint", type=Path, default=Path("models/jonathan.pt"))
+    p.add_argument("--checkpoint", type=Path, default=Path("models/historical.pt"))
     p.add_argument("--games", type=Path, default=Path("runs/selfplay.jsonl"))
     p.add_argument("--output", type=Path, default=Path("runs/refinement"))
     p.add_argument("--replay", type=Path, help="Dataset Builder folder of historical training and validation shards")

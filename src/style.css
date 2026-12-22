@@ -1278,28 +1278,35 @@ nav button:hover {
   transition: height 0.3s;
 }
 .medal {
-  font:
-    700 14px/1 Georgia,
-    serif;
-  display: inline-grid;
-  place-items: center;
+  display: inline-block;
   vertical-align: middle;
   width: 24px;
-  height: 24px;
-  border-radius: 50%;
-  color: white;
+  height: 26px;
   margin-right: 6px;
-  box-shadow:
-    inset 0 0 0 1px #ffffff4d,
-    0 2px 3px #10080940;
+  filter: drop-shadow(0 2px 0 #1f101966);
+}
+.medal svg {
+  display: block;
+  width: 100%;
+  height: 100%;
 }
 #reviewBoard .medal {
   position: absolute;
-  top: -7%;
-  right: -8%;
+  top: -6%;
+  right: -6%;
+  width: 47%;
+  height: auto;
+  aspect-ratio: 24/26;
   z-index: 2;
   margin: 0;
-  outline: 2px solid #f8e1b7;
+}
+#legend .medal,
+#verdict .medal {
+  width: 30px;
+  height: 32px;
+}
+#legend span {
+  color: var(--paper);
 }
 #scores .reportRow {
   grid-template-columns: 11% 17% 36% 19% 17%;
