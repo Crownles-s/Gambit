@@ -1,5 +1,7 @@
+import { showReport } from "./report.js";
+import { variation, shouldOverride } from "./analysis.js";
 import { LocalEngine } from "./stockfish.js";
-import { Lessons } from "./memory.js";
+import { Lessons, importLessons } from "./memory.js";
 import EngineWorker from "./worker.js?worker&inline";
 import { asset } from "./assets.js";
 import "./style.css";
@@ -20,6 +22,13 @@ import {
   Download,
   Flag,
   BookOpen,
+  ChevronLeft,
+  ChevronRight,
+  ChevronsLeft,
+  ChevronsRight,
+  ScrollText,
+  ChartNoAxesCombined,
+  Upload,
 } from "lucide";
 import { replay } from "./engine.js";
 import { identify, indexBook, openingGame } from "./openings.js";
@@ -38,6 +47,13 @@ const icons = {
   Download,
   Flag,
   BookOpen,
+  ChevronLeft,
+  ChevronRight,
+  ChevronsLeft,
+  ChevronsRight,
+  ScrollText,
+  ChartNoAxesCombined,
+  Upload,
 };
 createIcons({ icons });
 const el = (id) => document.getElementById(id);
@@ -54,7 +70,8 @@ const pieces = {
 const levels = {
   gentle:
     "Jonathan follows the neural network and takes any immediate checkmate.",
-  classic: "Jonathan checks your possible replies before moving.",
+  classic:
+    "Jonathan chooses a move with his network, then checks for tactical mistakes with Stockfish Lite.",
   deep: window.gambitFiles
     ? "Stockfish 19 Lite runs on your device. Longer searches usually find stronger moves."
     : "Full Stockfish 19 runs on your CPU. The first game loads about 95 MB.",
@@ -179,10 +196,13 @@ let selected = null,
   failed = false,
   offline = false,
   pending = false;
-let worker, engine;
-let budget = [1000, 3000, 10000, 30000].includes(storage.read("budget"))
+let worker, engine, review, counselor;
+const displayed = () => review || game;
+let budget = [0, 1000, 3000, 10000, 30000, 60000].includes(
+  storage.read("budget"),
+)
   ? storage.read("budget")
-  : 3000;
+  : 0;
 let engineNote = "";
 const lessons = new Lessons(storage.read("lessons-v1"));
 let saved = true;
@@ -209,7 +229,7 @@ if (window.gambitFiles)
 const history = () => game.history({ verbose: true }).map((m) => m.lan);
 const done = () => resigned || game.isGameOver();
 const playing = () => !el("match").hidden;
-const ourTurn = () => playing() && !done() && game.turn() === side;
+const ourTurn = () => !review && playing() && !done() && game.turn() === side;
 function save() {
   storage.write("game", {
     moves: history(),
@@ -240,10 +260,11 @@ if (
   }
 }
 function landingLabel() {
+  el("lastDuel").hidden = !(started && done() && game.history().length);
   el("play").querySelector("span").textContent =
-    started && !done() ? "Resume game" : "Play now";
+    started && !done() ? "Resume game" : "Begin the duel";
   el("navplay").textContent = playing()
-    ? "New game"
+    ? "New duel"
     : started && !done()
       ? "Resume"
       : "Play";
@@ -255,13 +276,15 @@ let book = null,
   current = null,
   bookError = false;
 function refreshOpening() {
-  current = book ? identify(game, book) : null;
+  current = book ? identify(displayed(), book) : null;
   const label = el("title"),
     subtitle = document.createElement("small");
   subtitle.textContent = current
     ? current.matches[0].eco +
       " · " +
-      (current.ply === game.history().length ? "Opening" : "Last opening")
+      (current.ply === displayed().history().length
+        ? "Opening"
+        : "Last opening")
     : "Opening";
   label.replaceChildren(
     subtitle,
@@ -384,7 +407,9 @@ function pieceBar(id, color, log) {
   );
 }
 function render(move) {
-  const log = game.history({ verbose: true }),
+  clearHint();
+  const position = displayed();
+  const log = position.history({ verbose: true }),
     last = log.at(-1);
   const focused = document.activeElement?.dataset.square;
   board.replaceChildren();
@@ -393,7 +418,7 @@ function render(move) {
       col = i % 8;
     const square =
       "abcdefgh"[flipped ? 7 - col : col] + (flipped ? 1 + row : 8 - row);
-    const piece = game.get(square);
+    const piece = position.get(square);
     const cell = document.createElement("button");
     cell.className = "cell";
     cell.dataset.square = square;
@@ -410,7 +435,11 @@ function render(move) {
     if (piece) {
       cell.dataset.own = String(side === piece.color);
       cell.append(sprite(piece));
-      if (piece.type === "k" && piece.color === game.turn() && game.inCheck())
+      if (
+        piece.type === "k" &&
+        piece.color === position.turn() &&
+        position.inCheck()
+      )
         cell.classList.add("check");
     }
     if (!col) cell.insertAdjacentHTML("beforeend", "<b>" + square[1] + "</b>");
@@ -456,23 +485,55 @@ function render(move) {
     };
     el("message").replaceChildren(retry);
   }
+  const full = review ? game.history({ verbose: true }) : log;
+  const locked = !done() && game.turn() !== side;
+  el("live").hidden = !review;
+  el("analyze").hidden = !!review;
+  el("analyze").disabled = locked || full.length <= startPly;
+  el("hint").disabled = locked || position.isGameOver() || (!review && done());
+  if (review) {
+    el("status").textContent = "In review";
+    el("message").textContent =
+      (last
+        ? "After " +
+          Math.ceil(log.length / 2) +
+          (last.color === "w" ? ". " : "… ") +
+          last.san
+        : "Starting position") +
+      " · " +
+      colorName(position.turn()) +
+      " to move";
+  }
+  for (const id of ["first", "prev"]) el(id).disabled = locked || !log.length;
+  for (const id of ["next", "latest"]) el(id).disabled = !review;
   const moves = el("moves");
   moves.replaceChildren();
-  for (let i = 0; i < log.length; i += 2) {
+  for (let i = 0; i < full.length; i += 2) {
     const line = document.createElement("div");
-    for (const s of [i / 2 + 1 + ".", log[i].san, log[i + 1]?.san || ""]) {
-      const span = document.createElement("span");
-      span.textContent = s;
-      line.append(span);
+    const num = document.createElement("span");
+    num.textContent = i / 2 + 1 + ".";
+    line.append(num);
+    for (let j = i; j < Math.min(full.length, i + 2); j++) {
+      const button = document.createElement("button");
+      button.textContent = full[j].san;
+      button.disabled = locked;
+      button.setAttribute("aria-current", String(j + 1 === log.length));
+      button.onclick = () => visit(j + 1);
+      line.append(button);
     }
     moves.append(line);
   }
-  if (!log.length) moves.textContent = "No moves yet";
-  moves.scrollTop = moves.scrollHeight;
+  if (!full.length) moves.textContent = "No moves yet";
+  const active = moves.querySelector('[aria-current="true"]');
+  moves.scrollTop = active
+    ? active.getBoundingClientRect().top -
+      moves.getBoundingClientRect().top -
+      moves.clientHeight / 2
+    : 0;
   el("undo").disabled =
-    resigned || log.length <= (startPly || (side === "w" ? 0 : 1));
-  el("export").disabled = !log.length && !resigned;
-  el("resign").disabled = Boolean(end);
+    !!review || resigned || full.length <= (startPly || (side === "w" ? 0 : 1));
+  el("export").disabled = !full.length && !resigned;
+  el("resign").disabled = !!review || Boolean(end);
   refreshOpening();
   save();
 }
@@ -514,6 +575,7 @@ function showEnd() {
   const dialog = el("over");
   dialog.querySelector("h2").textContent = result[0];
   dialog.querySelector("p").textContent = result[1];
+  el("endReview").hidden = game.history().length <= startPly;
   dialog.showModal();
 }
 function commit(move, animate = true) {
@@ -528,6 +590,8 @@ function commit(move, animate = true) {
   respond();
 }
 function cancelBot() {
+  review = null;
+  clearHint();
   request++;
   pending = false;
   failed = false;
@@ -568,8 +632,8 @@ async function respond() {
             engine.options.threads +
             " CPU thread" +
             (engine.options.threads > 1 ? "s" : "");
-        const result = await engine.search(game, {
-          ms: budget,
+        let result = await engine.search(game, {
+          ms: budget || 3000,
           preferred,
           progress(depth) {
             if (id === request)
@@ -577,6 +641,23 @@ async function respond() {
           },
         });
         if (id !== request) return;
+        if (
+          budget === 0 &&
+          result.changes >= 2 &&
+          result.score?.type !== "mate"
+        ) {
+          el("message").textContent = "Checking a close decision…";
+          const extra = await engine.search(game, {
+            ms: 7000,
+            preferred: result.move,
+            progress(depth) {
+              if (id === request)
+                el("message").textContent = name + " · deeper search " + depth;
+            },
+          });
+          if (id !== request) return;
+          result = extra;
+        }
         if (lessons.learn(game, result)) saveLessons();
         engineNote = name + (result.depth ? " · depth " + result.depth : "");
         pending = false;
@@ -599,12 +680,42 @@ async function respond() {
       console.error(event.message);
       fail();
     };
-    worker.onmessage = ({ data }) => {
+    worker.onmessage = async ({ data }) => {
       if (data.id !== id || request !== id) return;
       if (data.error || !data.move) {
         console.error(data.error);
         fail();
         return;
+      }
+      if (level === "classic") {
+        try {
+          if (!engine) {
+            engine = new LocalEngine(true);
+            await engine.init();
+          }
+          if (id !== request) return;
+          const best = await engine.search(game, {
+            nodes: 18000,
+            preferred: data.move,
+          });
+          if (id !== request) return;
+          remember(game, best);
+          if (best.move !== data.move) {
+            const candidate = await engine.search(game, {
+              nodes: 12000,
+              candidates: [data.move],
+            });
+            if (id !== request) return;
+            if (shouldOverride(best.score, candidate.score))
+              data.move = best.move;
+          }
+          engineNote = "Neural policy · tactics checked";
+        } catch {
+          if (id !== request) return;
+          engine?.close();
+          engine = null;
+          engineNote = "Tactical check unavailable · neural policy";
+        }
       }
       setTimeout(
         () => {
@@ -748,7 +859,7 @@ function setup(entry = null) {
     : "";
   el("options").querySelector(".cta").textContent = practice
     ? "Auto-play opening"
-    : "Start game";
+    : "Begin the duel";
   el("replace").hidden = !(started && !done() && game.history().length > 0);
 
   el("options").elements.level.value = level;
@@ -791,6 +902,7 @@ el("home").onclick = () => {
 };
 el("play").onclick = () => (started && !done() ? showBoard() : setup());
 el("navplay").onclick = () => (playing() ? setup() : el("play").click());
+el("lastDuel").onclick = () => showBoard();
 el("new").onclick = setup;
 el("again").onclick = () => {
   el("over").close();
@@ -834,9 +946,10 @@ el("export").onclick = () => {
   game.setHeader("Result", result);
   game.removeHeader("ECO");
   game.removeHeader("Opening");
-  if (current) {
-    game.setHeader("ECO", current.matches[0].eco);
-    game.setHeader("Opening", current.matches[0].name);
+  const match = book && identify(game, book);
+  if (match) {
+    game.setHeader("ECO", match.matches[0].eco);
+    game.setHeader("Opening", match.matches[0].name);
   }
   const url = URL.createObjectURL(
     new Blob([game.pgn()], { type: "application/x-chess-pgn" }),
@@ -854,7 +967,9 @@ function countLessons() {
     lessons.records.size +
     " / 2,048 positions · " +
     (saved ? "on this device" : "session only");
-  el("forget").disabled = !!trainer || !lessons.records.size;
+  el("forget").disabled = el("backup").disabled =
+    !!trainer || !lessons.records.size;
+  el("restore").disabled = !!trainer;
 }
 function stopTraining(message) {
   trainer?.close();
@@ -865,7 +980,11 @@ function stopTraining(message) {
   countLessons();
 }
 el("train").onclick = () => {
-  const active = started && !done();
+  clearHint();
+  const active = started && (!!review || !done());
+  el("origin").querySelector('[value="current"]').textContent = review
+    ? "Reviewed position"
+    : "Current game";
   el("origin").querySelector('[value="current"]').disabled = !active;
   el("origin").value = active ? "current" : rows.length ? "random" : "initial";
   el("trainingLine").textContent = "";
@@ -899,7 +1018,7 @@ el("startTrain").onclick = async () => {
   const sample = row
     ? openingGame(row.pgn).game
     : origin === "current"
-      ? replay(history())
+      ? replay(displayed().history())
       : new Chess();
   const session = (trainer = new LocalEngine(true));
   el("forget").textContent = "Clear learned moves";
@@ -907,7 +1026,12 @@ el("startTrain").onclick = async () => {
   el("origin").disabled = true;
   el("progress").value = 0;
   el("trainingLine").textContent =
-    row?.name || (origin === "current" ? "Current game" : "Starting position");
+    row?.name ||
+    (origin === "current"
+      ? review
+        ? "Reviewed position"
+        : "Current game"
+      : "Starting position");
   el("trainStatus").textContent = "Preparing Stockfish Lite…";
   countLessons();
   try {
@@ -951,5 +1075,164 @@ el("startTrain").onclick = async () => {
   } catch (error) {
     if (trainer === session)
       stopTraining("Training interrupted. " + error.message);
+  }
+};
+
+// Review uses a separate board, preserving the actual game and PGN.
+function visit(ply) {
+  if (pending) return;
+  const moves = history();
+  if (ply < 0 || ply > moves.length) return;
+  review = ply === moves.length ? null : replay(moves.slice(0, ply));
+  resetDrag();
+  selected = null;
+  render();
+}
+el("first").onclick = () => visit(0);
+el("prev").onclick = () => visit(displayed().history().length - 1);
+el("next").onclick = () => visit(displayed().history().length + 1);
+el("latest").onclick = el("live").onclick = () => visit(history().length);
+
+function clearHint() {
+  counselor?.close();
+  counselor = null;
+  board.querySelector(".route")?.remove();
+  el("advice").hidden = true;
+  el("hint").disabled =
+    pending || displayed().isGameOver() || (!review && done());
+}
+function drawRoute(move) {
+  const xy = (square) => {
+    const col = "abcdefgh".indexOf(square[0]),
+      row = 8 - Number(square[1]);
+    return [flipped ? 7 - col : col, flipped ? 7 - row : row].map(
+      (i) => 10 * i + 5,
+    );
+  };
+  const [x, y] = xy(move.slice(0, 2)),
+    [toX, toY] = xy(move.slice(2, 4));
+  const angle = (Math.atan2(toY - y, toX - x) * 180) / Math.PI;
+  const distance = Math.hypot(toX - x, toY - y);
+  const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+  svg.setAttribute("viewBox", "0 0 80 80");
+  svg.setAttribute("aria-hidden", "true");
+  svg.classList.add("route");
+  const path = document.createElementNS(svg.namespaceURI, "path");
+  path.setAttribute(
+    "transform",
+    "translate(" + x + " " + y + ") rotate(" + angle + ")",
+  );
+  path.setAttribute(
+    "d",
+    "M2 -0.84 H" +
+      (distance - 4) +
+      " V-2.7 L" +
+      distance +
+      " 0 l-4 2.7 V0.84 H2 Z",
+  );
+  path.setAttribute("fill", "#215850");
+  path.setAttribute("opacity", "0.9");
+  svg.append(path);
+  board.append(svg);
+}
+function showLine(move, line, prefix) {
+  const detail = el("advice");
+  const title = document.createElement("strong");
+  title.textContent = prefix + " ";
+  detail.replaceChildren(title, line.join("  "));
+  detail.hidden = false;
+  drawRoute(move);
+}
+function remember(board, result) {
+  if (lessons.learn(board, result)) saveLessons();
+}
+el("hint").onclick = async () => {
+  if (pending) return;
+  clearHint();
+  const pos = displayed();
+  const session = (counselor = new LocalEngine(true));
+  el("hint").disabled = true;
+  el("advice").hidden = false;
+  el("advice").textContent = "Considering the position…";
+  try {
+    await session.init();
+    if (counselor !== session) return;
+    const result = await session.search(pos, {
+      ms: 750,
+      preferred: lessons.lookup(pos),
+    });
+    if (counselor !== session) return;
+    remember(pos, result);
+    showLine(result.move, variation(pos, result.variation).slice(0, 4), "Try");
+  } catch {
+    if (counselor === session)
+      el("advice").textContent = "Could not load Stockfish Lite. Try again.";
+  } finally {
+    if (counselor === session) {
+      session.close();
+      counselor = null;
+      el("hint").disabled = false;
+    }
+  }
+};
+el("endReview").onclick = el("analyze").onclick = () => {
+  if (pending) return;
+  el("over").close();
+  clearHint();
+  el("hint").disabled = done();
+  showReport(
+    game,
+    side,
+    startPly,
+    (i, before, played, row) => {
+      visit(i);
+      showLine(
+        before.move,
+        before.line.slice(0, 4),
+        played.san + " · " + row.verdict + " · Best",
+      );
+    },
+    remember,
+    current?.ply || 0,
+  );
+};
+
+el("backup").onclick = () => {
+  const data = JSON.stringify({
+    format: "gambit-lessons-v1",
+    examples: lessons.list(),
+  });
+  const link = document.createElement("a");
+  link.href = URL.createObjectURL(
+    new Blob([data], { type: "application/json" }),
+  );
+  link.download = "Jonathan-lessons.json";
+  link.click();
+  setTimeout(() => URL.revokeObjectURL(link.href), 1500);
+};
+el("restore").onclick = () => el("lessonFile").click();
+el("lessonFile").onchange = async (event) => {
+  const file = event.target.files[0];
+  event.target.value = "";
+  if (!file || trainer) return;
+  el("restore").disabled =
+    el("startTrain").disabled =
+    el("forget").disabled =
+      true;
+  el("trainStatus").textContent = "Checking moves…";
+  try {
+    if (file.size > 1024 * 1024) throw Error("File too large");
+    const checked = await importLessons(JSON.parse(await file.text()), Chess);
+    if (!el("training").open || trainer) return;
+    let count = 0;
+    for (const entry of checked.list()) if (lessons.accept(entry)) count++;
+    saveLessons();
+    el("trainStatus").textContent = count + " new or improved moves restored.";
+  } catch {
+    el("trainStatus").textContent =
+      "Invalid backup. Your learned moves are unchanged.";
+  } finally {
+    countLessons();
+    el("startTrain").disabled = pending || !!trainer;
   }
 };

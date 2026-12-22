@@ -29,6 +29,34 @@ def check(page, url):
     assert page.evaluate('localStorage.getItem("vg-lessons-v1")') == "[]"
     page.click("#training .close")
 
+    # Use a game with at least eight out-of-book decisions on each side.
+    line = "e4 e5 Nf3 Nc6 a3 a6 h3 h6 Nc3 Nf6 Be2 Be7 d3 d6 O-O O-O b4 b5 Re1 Re8 Bf1 Bf8 Bb2 Bb7".split()
+    page.evaluate("""moves => localStorage.setItem("vg-game",
+       JSON.stringify({moves,side:"w",level:"classic"}))""", line)
+    page.reload()
+    page.click("#play")
+    page.click("#analyze")
+    page.wait_for_function('document.querySelector("#reviewStatus").textContent.includes("reviewed")')
+    assert page.locator("#scores button").count() == len(line)
+    assert page.inner_text("#report").count("Est. Elo") == 2
+    page.locator("#scores button").nth(4).click()
+    assert page.inner_text("#status") == "In review"
+    page.wait_for_selector("svg.route")
+    page.click("#prev")
+    page.click("#hint")
+    page.wait_for_selector("svg.route")
+    page.click("#live")
+    assert page.evaluate('JSON.parse(localStorage.getItem("vg-game")).moves.length') == len(line)
+    page.click("#train")
+    with page.expect_download() as dl:
+        page.click("#backup")
+    page.click("#forget")
+    page.click("#forget")
+    page.set_input_files("#lessonFile", dl.value.path())
+    page.wait_for_function('document.querySelector("#trainStatus").textContent.includes("restored")')
+    page.click("#training .close")
+    print("Verified analysis, Elo bands, replay, advice and lesson restore")
+
     def resume(line, budget=1000):
         page.evaluate("""([moves, budget]) => {
            localStorage.setItem("vg-game",JSON.stringify({moves,side:"w",level:"deep"}));
@@ -46,6 +74,14 @@ def check(page, url):
     page.wait_for_selector("#over[open]")
     assert page.evaluate('JSON.parse(localStorage.getItem("vg-game")).moves.at(-1)') == "d8h4"
     print("Mate found")
+    page.click("#endReview")
+    page.wait_for_function('document.querySelector("#reviewStatus").textContent.includes("reviewed")')
+    assert page.locator("#scores button").last.inner_text().endswith("Mate")
+    assert "Est. Elo" not in page.inner_text("#report")
+    page.click("#report .close")
+    page.reload()
+    page.click("#lastDuel")
+    assert "Jonathan wins" in page.inner_text("#status")
     resume("e4", 3000)
     page.wait_for_function('document.querySelector("#message").textContent.includes("depth")')
     page.click("#undo")

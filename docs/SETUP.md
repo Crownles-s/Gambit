@@ -28,7 +28,7 @@ Open the URL printed next to Local. Stop the server with Ctrl+C. If Windows bloc
 
 ### Give Jonathan more time
 
-**Deep** is the default for new players. Choose 3 seconds for a quick game or 30 seconds for the largest search budget. The first Deep move may take longer while the full engine loads. On slower or memory-limited devices use the included portable edition or switch to Classic. Stop an active search with Undo where available or return home.
+**Deep** is the default for new players. Adaptive spends three seconds and searches for seven more when the leading move changes at least twice from depth nine onward. Fixed budgets run from 1 to 60 seconds. The first Deep move may take longer while the full engine loads. On slower or memory-limited devices use the included portable edition or switch to Classic. Stop an active search with Undo where available or return home.
 
 The site downloads the selected engine from its own host. The engine works on your CPU. The local Vite server sets the isolation headers needed for multiple threads. Ordinary static hosting uses one thread unless the host supplies both `Cross-Origin-Opener-Policy: same-origin` and `Cross-Origin-Embedder-Policy: require-corp` in a secure context. Serve `.wasm` as `application/wasm`. The build stages the full threaded, full single-threaded and Lite engines from npm. Allow about 200 MB for the deployed files. Never commit `node_modules` or `public/stockfish`.
 
@@ -37,9 +37,20 @@ The site downloads the selected engine from its own host. The engine works on yo
 1. Play a line or start with **Openings**. Wait for Jonathan to finish moving.
 2. Choose **Train → Current game → Start self-play**. You can also pick a random opening or the starting position.
 3. Watch the saved position count and the latest move. Close or stop at any time. The original game stays intact. Deep also saves its own analyzed replies during normal play.
-4. Use **Classic** to recall an exact position, **Gentle** to try the adapted network or **Deep** for fresh analysis. To reset the local examples, choose **Train → Clear learned moves → Confirm clear**.
+4. Use **Classic** to check learned moves against tactical search, **Gentle** to try the adapted network or **Deep** for fresh analysis. To reset the local examples, choose **Train → Clear learned moves → Confirm clear**.
 
 The browser stores up to 2,048 examples for this site and browser profile. Clearing site data, changing ports or renaming a local HTML file may lose access. If storage is blocked, learning lasts for the session. Use one training tab at a time. Games and lessons are never sent to a training server.
+
+Choose **Train → Back up** to download `Jonathan-lessons.json`. On a new device or after upgrading the HTML file, use **Train → Restore**. The app validates the backup and merges it using the same depth rules as local training. A backup contains position records only. Export games separately with PGN.
+
+### Review a duel
+
+1. Select **Analyze** on your turn or **Analyze game** at the end. Stockfish Lite runs locally. Close the report to stop. Reopening it on the same board continues the analysis.
+2. Compare both players’ scores and scroll through the move table. The graph shows White’s advantage above the center and Black’s below. Select a row or a bar to see the position just before the move and an arrow for Stockfish’s recommendation.
+3. In the Chronicle, use the arrows to step through the game. **Seek counsel** gives a fresh suggestion. **Train → Reviewed position** practices from the displayed position. **Return to game** restores the current board. The original PGN stays intact.
+4. **Review last duel** reopens your last completed game after a reload, until you start a new one.
+
+The review displays a rough Elo comparison separately for each side after eight non-forced decisions outside the recognized opening. An early mate may end the game before either player has a range. See [how the estimates work](MODEL.md#analysis-and-elo-comparisons) for limits.
 
 ## 3. Verify and build
 

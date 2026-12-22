@@ -28,7 +28,9 @@ export class Lessons {
     const { move, depth, nodes, full } = result;
     if (depth < 4 || !game.moves({ verbose: true }).some((m) => m.lan === move))
       return false;
-    const fen = position(game);
+    return this.accept({ fen: position(game), move, depth, nodes, full });
+  }
+  accept({ fen, move, depth, nodes, full }) {
     const old = this.records.get(fen);
     if (
       old &&
@@ -52,4 +54,38 @@ export class Lessons {
   list() {
     return [...this.records.values()];
   }
+}
+
+// Verify a backup independently before merging any entries into local storage.
+export async function importLessons(doc, Chess) {
+  if (
+    doc?.format !== "gambit-lessons-v1" ||
+    !Array.isArray(doc.examples) ||
+    doc.examples.length > capacity
+  )
+    throw Error("Invalid backup");
+  const result = new Lessons([]);
+  for (const [i, entry] of doc.examples.entries()) {
+    const { fen, move, nodes, depth, full } = entry;
+    if (
+      typeof fen !== "string" ||
+      fen.length > 110 ||
+      !/^[a-h][1-8][a-h][1-8][nbrq]?$/.test(move) ||
+      typeof full !== "boolean" ||
+      !Number.isSafeInteger(nodes) ||
+      nodes < 1 ||
+      !Number.isInteger(depth) ||
+      depth < 4 ||
+      depth > 255
+    )
+      throw Error("Invalid lesson");
+    const pos = new Chess(fen + " 1");
+    if (
+      position(pos) !== fen ||
+      !result.learn(pos, { move, depth, nodes, full })
+    )
+      throw Error("Invalid position");
+    if (i % 32 === 31) await new Promise((resolve) => setTimeout(resolve, 0));
+  }
+  return result;
 }

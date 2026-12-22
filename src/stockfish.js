@@ -6,9 +6,9 @@ export function settings(lite) {
     !lite &&
     globalThis.crossOriginIsolated &&
     typeof SharedArrayBuffer !== "undefined"
-      ? Math.min(6, Math.max(1, cores - 1))
+      ? Math.min(10, Math.max(1, cores - 1))
       : 1;
-  const hash = lite ? 16 : Math.min(128, (navigator.deviceMemory || 4) * 16);
+  const hash = lite ? 16 : Math.min(256, (navigator.deviceMemory || 4) * 24);
   return { threads, hash, lite };
 }
 
@@ -88,23 +88,34 @@ export class LocalEngine {
     this.send("uci");
     await ready;
   }
-  async search(game, { ms, nodes, preferred, progress }) {
+  async search(game, { ms, nodes, preferred, progress, candidates, fresh }) {
     const legal = game.moves({ verbose: true }).map((m) => m.lan);
     const moves = game.history({ verbose: true }).map((m) => m.lan);
-    const order = legal.includes(preferred)
-      ? " searchmoves " +
-        [preferred, ...legal.filter((m) => m !== preferred)].join(" ")
-      : "";
+    if (fresh) this.send("ucinewgame");
+    const shortlist = candidates?.filter((m) => legal.includes(m));
+    const order = shortlist?.length
+      ? " searchmoves " + shortlist.join(" ")
+      : legal.includes(preferred)
+        ? " searchmoves " +
+          [preferred, ...legal.filter((m) => m !== preferred)].join(" ")
+        : "";
     let depth = 0,
       count = 0,
-      pv;
-    const result = this.wait((ms || 0) + 15000, (line, resolve) => {
+      pv,
+      score,
+      variation = [],
+      changes = 0;
+    const result = this.wait((ms || 0) + 20000, (line, resolve) => {
       if (line.startsWith("info depth ") && line.includes(" pv ")) {
         const d = Number(line.split(" ")[2]);
-        if (d > depth) {
+        const reading = line.match(/ score (cp|mate) (-?\d+) /);
+        if (reading && d >= depth && !line.includes("bound ")) {
           depth = d;
           count = Number(line.match(/ nodes (\d+)/)?.[1] || 0);
-          pv = line.split(" pv ")[1].split(" ")[0];
+          variation = line.split(" pv ")[1].trim().split(/\s+/).slice(0, 6);
+          if (pv && pv !== variation[0] && depth >= 9) changes++;
+          pv = variation[0];
+          score = { type: reading[1], value: Number(reading[2]) };
           progress?.(depth, count);
         }
       }
@@ -116,6 +127,9 @@ export class LocalEngine {
           move,
           depth: move === pv ? depth : 0,
           nodes: count,
+          score,
+          changes,
+          variation: move === pv ? variation : [move],
           full: !this.options.lite,
         });
       }

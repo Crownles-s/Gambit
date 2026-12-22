@@ -47,10 +47,11 @@
         <h1>Gambit</h1>
       </div>
       <div class="invitation">
-        <p>Play chess against <em>Jonathan</em></p>
+        <p>A duel of wits with <em>Jonathan</em></p>
         <button class="cta" id="play">
-          <i data-lucide="play"></i><span>Play now</span>
+          <i data-lucide="play"></i><span>Begin the duel</span>
         </button>
+        <button id="lastDuel" hidden>Review last duel</button>
       </div>
     </main>
     <main id="match" hidden>
@@ -65,8 +66,46 @@
         <button id="opening">
           <span id="title"></span><i data-lucide="book-open"></i>
         </button>
+        <div class="council">
+          <button id="hint" title="Ask Stockfish Lite for a hint">
+            <i data-lucide="scroll-text"></i>Seek counsel
+          </button>
+          <button id="analyze" title="Analyze both sides with Stockfish">
+            <i data-lucide="chart-no-axes-combined"></i>Analyze
+          </button>
+          <button id="live" hidden>Return to game</button>
+        </div>
+        <div id="advice" role="status" hidden></div>
         <div class="turns">
-          <h3>Move history</h3>
+          <div class="chronicle">
+            <h3>Chronicle</h3>
+            <div class="steps">
+              <button
+                id="first"
+                aria-label="Starting position"
+                title="Starting position"
+              >
+                <i data-lucide="chevrons-left"></i>
+              </button>
+              <button
+                id="prev"
+                aria-label="Previous move"
+                title="Previous move"
+              >
+                <i data-lucide="chevron-left"></i>
+              </button>
+              <button id="next" aria-label="Next move" title="Next move">
+                <i data-lucide="chevron-right"></i>
+              </button>
+              <button
+                id="latest"
+                aria-label="Latest position"
+                title="Latest position"
+              >
+                <i data-lucide="chevrons-right"></i>
+              </button>
+            </div>
+          </div>
           <div id="moves"></div>
         </div>
         <div class="actions">
@@ -75,12 +114,50 @@
           <button id="export"><i data-lucide="download"></i>PGN</button>
           <button id="resign"><i data-lucide="flag"></i>Resign</button>
         </div>
-        <button id="new" class="cta">New game</button>
+        <button id="new" class="cta">New duel</button>
       </aside>
     </main>
+    <dialog id="report" aria-labelledby="reportTitle">
+      <button class="close" aria-label="Close"><i data-lucide="x"></i></button>
+      <h2 id="reportTitle">The King’s Chronicle</h2>
+      <div class="summary">
+        <section id="youStats"></section>
+        <section id="botStats"></section>
+      </div>
+      <progress
+        id="reviewProgress"
+        value="0"
+        max="1"
+        aria-label="Positions analyzed"
+      ></progress>
+      <p id="reviewStatus" role="status"></p>
+      <div id="graph" aria-label="White’s advantage after each move"></div>
+      <p class="credit" id="key">
+        White above the line · Black below · Select a move to study it
+      </p>
+      <div class="reportRow columnNames">
+        <span>Move</span><span>Played</span><span>Verdict</span><span>Best</span
+        ><span>Eval</span>
+      </div>
+      <div id="scores"></div>
+      <details>
+        <summary>About the estimates</summary>
+        <p>
+          Stockfish 19 Lite evaluates each position on this device. Positive
+          scores favor White. Average loss measures the drop per decision on a
+          0–100 scale. Lower is better. Major errors lose at least eight points.
+        </p>
+        <p>
+          After eight decisions, the estimated Elo band compares average loss
+          with five Stockfish strength presets. The estimate excludes forced
+          moves and recognized opening lines. A single game is noisy. Use the
+          estimate for practice only.
+        </p>
+      </details>
+    </dialog>
     <dialog id="book">
       <button class="close" aria-label="Close"><i data-lucide="x"></i></button>
-      <h2>Opening library</h2>
+      <h2>Book of Openings</h2>
       <input
         id="search"
         type="search"
@@ -92,11 +169,11 @@
     </dialog>
     <dialog id="setup">
       <button class="close" aria-label="Close"><i data-lucide="x"></i></button>
-      <h2>New game</h2>
+      <h2>A new duel</h2>
       <form id="options">
         <p id="practiceName" hidden></p>
         <fieldset id="chooseSide">
-          <legend>Play as</legend>
+          <legend>Your army</legend>
           <div class="choices">
             <label
               ><input type="radio" name="side" value="w" checked /><img
@@ -141,15 +218,17 @@
         <label id="thinking"
           >Time per move
           <select id="budget" name="budget">
+            <option value="0">Adaptive · 3–10 s</option>
             <option value="1000">1 second</option>
             <option value="3000" selected>3 seconds</option>
             <option value="10000">10 seconds</option>
             <option value="30000">30 seconds</option>
+            <option value="60000">60 seconds</option>
           </select></label
         >
         <p id="replace" hidden>This will replace the current game.</p>
         <button class="cta" type="submit">
-          Start game <i data-lucide="arrow-right"></i>
+          Begin the duel <i data-lucide="arrow-right"></i>
         </button>
       </form>
     </dialog>
@@ -181,14 +260,25 @@
       </p>
       <button class="cta" id="startTrain">Start self-play</button>
       <p class="credit" id="memoryCount"></p>
+      <div class="backups">
+        <button id="backup"><i data-lucide="download"></i>Back up</button>
+        <button id="restore"><i data-lucide="upload"></i>Restore</button>
+      </div>
+      <input
+        type="file"
+        id="lessonFile"
+        accept=".json,application/json"
+        hidden
+      />
       <button class="link" id="forget">Clear learned moves</button>
     </dialog>
     <dialog id="guide">
       <button class="close" aria-label="Close"><i data-lucide="x"></i></button>
-      <h2>How to play</h2>
+      <h2>Rules of the Realm</h2>
       <p>
-        White moves first. Tap or click a piece, then a marked square. You can
-        also drag a piece or navigate with the arrow keys and press Enter.
+        White makes the first move. Tap or click a piece, then a marked square.
+        You can also drag a piece or navigate with the arrow keys and press
+        Enter.
       </p>
       <p>
         Trap the opposing king in check to win. A pawn reaching the last rank
@@ -201,14 +291,20 @@
         of the opening.
       </p>
       <p>
-        There’s no clock. Undo takes you back to your previous turn. The game
-        automatically ends in a draw at threefold repetition or the fifty-move
-        limit. Use PGN to save a game record.
+        Seek counsel for a hint. Choose Analyze to compare both players’ moves
+        with Stockfish and see estimated Elo ranges. In the Chronicle, choose a
+        move to revisit the board. Use Train to study that position or Return to
+        game to resume.
+      </p>
+      <p>
+        Your time is your own. Undo takes you back to your previous turn. The
+        game automatically ends in a draw at threefold repetition or the
+        fifty-move limit. Use PGN to save a game record.
       </p>
     </dialog>
     <dialog id="about">
       <button class="close" aria-label="Close"><i data-lucide="x"></i></button>
-      <h2>Meet Jonathan</h2>
+      <h2>Knight of the Board</h2>
       <p>
         Jonathan’s network learned from historical games and engine self-play.
         In Classic, it also checks replies. Deep uses Stockfish 19 with neural
@@ -253,11 +349,11 @@
     </dialog>
     <dialog id="promotion">
       <button class="close" aria-label="Cancel"><i data-lucide="x"></i></button>
-      <h2>Promote pawn</h2>
+      <h2>Crown your pawn</h2>
       <div id="promotions"></div>
     </dialog>
     <dialog id="confirm">
-      <h2>Resign game?</h2>
+      <h2>Yield the field?</h2>
       <p>Jonathan will win this game.</p>
       <div class="pair">
         <button class="close">Keep playing</button
@@ -269,8 +365,9 @@
       ><img src="./pieces/light-king.png" alt="" />
       <h2></h2>
       <p></p>
-      <button class="cta" id="again">Play again</button
-      ><button class="close link">View board</button>
+      <button class="cta" id="endReview">Analyze game</button>
+      <button id="again">Rematch</button
+      ><button class="close link">Review the game</button>
     </dialog>
     <script type="module" src="./src/main.js"></script>
   </body>

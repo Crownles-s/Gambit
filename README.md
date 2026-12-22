@@ -13,12 +13,13 @@ npm ci
 npm run dev
 ```
 
-Open the local URL printed by Vite. Choose **Play now** for a fresh board or **Openings → Play from here → Auto-play opening** for practice.
+Open the local URL printed by Vite. Choose **Begin the duel** for a fresh board or **Openings → Play from here → Auto-play opening** for practice.
 
 - Search 3,865 lines by name, ECO code or moves. The board recognizes transpositions and remembers the last match.
-- Choose **Deep** for Stockfish 19. Give it 1 to 30 seconds per move. The full engine loads on demand, about 95 MB. The portable HTML includes Stockfish Lite.
-- Choose **Train** for local self-play. Jonathan remembers up to 2,048 analyzed positions. Gentle and Classic adapt the neural policy from recent examples. Classic can also recall exact moves.
-- Drag pieces, tap squares, undo a turn, resume a game and export PGN.
+- Choose **Deep** for Stockfish 19. Use Adaptive or choose 1 to 60 seconds per move. The full engine loads on demand, about 95 MB. The portable HTML includes Stockfish Lite.
+- Choose **Train** for local self-play. Jonathan remembers up to 2,048 analyzed positions. Gentle and Classic adapt the neural policy from recent examples. Classic checks proposed moves with Stockfish Lite.
+- Choose **Analyze** for both players’ moves, alternatives and a rough Elo range after eight out-of-book decisions per side. Select a move to study its position.
+- Revisit the **Chronicle**, seek counsel, save the PGN or back up learned positions from **Train**.
 
 The PyTorch checkpoint was trained on historical games and refined with engine self-play. See [training results](docs/MODEL.md) for the data split, accuracy and limitations.
 
