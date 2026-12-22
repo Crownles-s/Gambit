@@ -109,9 +109,9 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--rounds", type=int, default=1)
     parser.add_argument("--workers", type=int, default=3)
-    parser.add_argument("--cap", type=int, default=6500)
+    parser.add_argument("--cap", type=int, default=6500, help="Eligible training games per month, 0 for all")
     parser.add_argument("--epochs", type=int, default=4)
     cfg = parser.parse_args()
-    if min(vars(cfg).values()) < 1 or Path.cwd() != ROOT:
-        parser.error("Use positive options and run from the project root")
+    if cfg.cap < 0 or min(cfg.rounds, cfg.epochs, cfg.workers) < 1 or Path.cwd() != ROOT:
+        parser.error("Use positive options (cap can be zero) and run from the project root")
     run(**vars(cfg))

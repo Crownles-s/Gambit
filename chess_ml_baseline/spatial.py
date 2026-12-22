@@ -54,6 +54,16 @@ def batches(dataset, shuffle=False, size=512):
         yield x[idx].float().contiguous(memory_format=torch.channels_last),m[idx],y[idx]
 
 
+def training_batches(folder):
+    index = folder / 'shards.txt'
+    if not index.exists():
+        yield from batches(data(folder / 'train.npz'), True)
+        return
+    count = int(index.read_text())
+    for i in torch.randperm(count).tolist():
+        yield from batches(data(folder / f'train-{i:06}.npz'), True)
+
+
 @torch.no_grad()
 def evaluate(model, dataset, legacy=False):
     model.eval()
@@ -93,7 +103,6 @@ def train(dataset,base,output,epochs,threads):
         model.load_state_dict(teacher.state_dict())
     else:
         model.features[:4].load_state_dict(teacher.features[:4].state_dict())
-    train_data=data(dataset/'train.npz')
     validation=data(dataset/'validation.npz')
     opt=torch.optim.AdamW(model.parameters(),lr=.003)
     schedule=torch.optim.lr_scheduler.CosineAnnealingLR(opt,epochs,eta_min=.0004)
@@ -102,7 +111,7 @@ def train(dataset,base,output,epochs,threads):
     for epoch in range(1,epochs+1):
         start=time.monotonic()
         model.train()
-        for i,(x,m,y) in enumerate(batches(train_data,True)):
+        for i,(x,m,y) in enumerate(training_batches(dataset)):
             loss=F.cross_entropy(model(x,m),y)
             opt.zero_grad(set_to_none=True)
             loss.backward()

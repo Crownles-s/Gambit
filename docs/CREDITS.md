@@ -6,6 +6,7 @@
 - Original pixel-art shield designs and heraldic emblems are defined in [heraldry.js](../src/heraldry.js). The licensed chess pieces and scenery are credited above.
 - [Historical game source and training details](MODEL.md). The production model includes weights learned from move sequences.
 - [chess.js](https://github.com/jhlywa/chess.js) handles browser rules and PGN. [License](../public/licenses/chess-js.txt)
+- [fzstd](https://github.com/101arrowz/fzstd) by Arjun Barrett decodes Zstandard archives in the browser. [MIT license](../public/licenses/fzstd.txt).
 - [Lucide](https://github.com/lucide-icons/lucide) supplies interface icons. [License](../public/licenses/lucide.txt)
 - Fonts distributed through [Fontsource](https://github.com/fontsource/fontsource) include [Pirata One](../public/licenses/pirata-one.txt), [Almendra](../public/licenses/almendra.txt), [DM Sans](../public/licenses/dm-sans.txt) and [Pixelify Sans](../public/licenses/pixelify-sans.txt).
 - The optional Python tools use [python-chess](https://github.com/niklasf/python-chess), NumPy, Zstandard and PyTorch. Dependencies install from their own distributions.

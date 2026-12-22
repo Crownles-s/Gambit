@@ -1405,3 +1405,138 @@ nav button:hover {
   display: block;
   margin-top: 12px;
 }
+
+/* Stable board controls regardless of SAN, move number and evaluation text. */
+#report {
+  height: min(96svh, 940px);
+  scrollbar-gutter: stable both-edges;
+  overflow-anchor: none;
+}
+.reviewLeft .tools {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 42px 9ch 42px minmax(0, 1fr);
+  margin-inline: auto;
+  max-width: 64vh;
+  align-items: center;
+}
+#rvIndex {
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+#rvNext,
+#rvPrev {
+  height: 40px;
+  transform: none;
+}
+#rvFlip {
+  justify-self: start;
+}
+#compare {
+  font-size: 16px;
+  line-height: 1.1;
+  height: 44px;
+  padding: 3px;
+  overflow-wrap: anywhere;
+}
+#verdict {
+  min-height: 32px;
+}
+#line {
+  min-height: 3.2em;
+}
+#scores {
+  height: 30vh;
+}
+@media (max-width: 900px) {
+  #report {
+    scrollbar-gutter: stable;
+  }
+  .reviewLeft .tools {
+    max-width: min(44vh, 90vw);
+    grid-template-columns: minmax(0, 1fr) 40px 8ch 40px minmax(0, 1fr);
+  }
+}
+@media (max-width: 900px), (max-height: 740px) {
+  .reviewLeft .tools {
+    grid-template-columns: 1fr 8ch 1fr;
+    max-width: 320px;
+  }
+  #rvPrev {
+    grid-column: 1;
+    grid-row: 1;
+  }
+  #rvIndex {
+    grid-column: 2;
+    grid-row: 1;
+  }
+  #rvNext {
+    grid-column: 3;
+    grid-row: 1;
+  }
+  #rvFlip {
+    grid-column: 1;
+    grid-row: 2;
+    justify-self: stretch;
+  }
+  #compare {
+    grid-column: 2/4;
+    grid-row: 2;
+    height: 34px;
+  }
+}
+.trainingModes {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  background: #20151a;
+  border: 1px solid #75533d;
+  padding: 4px;
+  border-radius: 9px;
+  margin: 16px 0;
+}
+.trainingModes button {
+  padding: 8px;
+  font: 20px var(--serif);
+  color: var(--muted);
+  border-radius: 6px;
+}
+.trainingModes [aria-pressed="true"] {
+  background: #603e32;
+  color: #ffe1a4;
+  box-shadow: inset 0 0 0 1px #95674a;
+}
+#databasePanel .archivePicker {
+  display: block;
+  position: relative;
+  border: 1px dashed #ae8157;
+  border-radius: 8px;
+  padding: 18px;
+  color: var(--gold);
+  background: #29191b;
+  font: 22px var(--serif);
+}
+.archivePicker input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  cursor: pointer;
+}
+.archivePicker:focus-within {
+  outline: 2px solid var(--gold);
+}
+#databasePanel {
+  overflow-wrap: anywhere;
+}
+#databasePanel .credit {
+  margin: 12px 0;
+}
+#databaseStatus {
+  font-size: 14px;
+  min-height: 42px;
+  font-variant-numeric: tabular-nums;
+}
+#resetDatabase {
+  font-size: 14px;
+  text-decoration: underline;
+}

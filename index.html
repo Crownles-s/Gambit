@@ -292,50 +292,98 @@
       <button class="close" aria-label="Close"><i data-lucide="x"></i></button>
       <img width="64" alt="" src="./pieces/light-knight.png" />
       <h2>Train Jonathan</h2>
-      <p>
-        Jonathan plays both sides using Stockfish Lite on this device. Gentle
-        and Classic learn from recent moves. Deep checks every position afresh.
-      </p>
-      <label
-        >Start from
-        <select id="origin">
-          <option value="random">Random opening</option>
-          <option value="initial">Starting position</option>
-          <option value="current">Current game</option>
-        </select></label
-      >
-      <label class="repeat"
-        >Auto-train
-        <select id="rounds">
-          <option value="1">One game</option>
-          <option value="5">5 games</option>
-          <option value="20">20 games</option>
-          <option value="0">Until stopped</option>
-        </select>
-      </label>
-      <p id="trainingLine"></p>
-      <progress
-        id="progress"
-        max="100"
-        value="0"
-        aria-label="Self-play moves"
-      ></progress>
-      <p id="trainStatus" role="status">
-        One session plays up to 100 half-moves. Close to stop.
-      </p>
-      <button class="cta" id="startTrain">Start self-play</button>
-      <p class="credit" id="memoryCount"></p>
-      <div class="backups">
-        <button id="backup"><i data-lucide="download"></i>Back up</button>
-        <button id="restore"><i data-lucide="upload"></i>Restore</button>
+      <div class="trainingModes" role="group" aria-label="Training mode">
+        <button id="selfTab" aria-pressed="true" aria-controls="selfPanel">
+          Self-play
+        </button>
+        <button
+          id="databaseTab"
+          aria-pressed="false"
+          aria-controls="databasePanel"
+        >
+          Database
+        </button>
       </div>
-      <input
-        type="file"
-        id="lessonFile"
-        accept=".json,application/json"
-        hidden
-      />
-      <button class="link" id="forget">Clear learned moves</button>
+      <section id="databasePanel" hidden>
+        <p>
+          Choose one game or an entire archive. Jonathan reads the games in
+          small chunks on this device.
+        </p>
+        <label class="archivePicker"
+          >Choose databases
+          <input
+            type="file"
+            id="archives"
+            multiple
+            accept=".pgn,.txt,.gz,.zst"
+          />
+        </label>
+        <p class="credit" id="fileInfo">PGN · TXT · PGN.GZ · PGN.ZST</p>
+        <progress
+          id="databaseProgress"
+          max="1"
+          value="0"
+          aria-label="Database bytes read"
+        ></progress>
+        <p id="databaseStatus" role="status">Select files to begin.</p>
+        <button id="runDatabase" class="cta" disabled>Train from games</button>
+        <p id="databaseCount" class="credit"></p>
+        <button class="link" id="resetDatabase" disabled>
+          Reset database training
+        </button>
+        <p class="credit">
+          Gentle and Classic learn one move per valid game. Keep this window
+          open. Stopping keeps the latest checkpoint. Lesson backups are
+          separate.
+        </p>
+      </section>
+      <section id="selfPanel">
+        <p>
+          Jonathan plays both sides using Stockfish Lite on this device. Gentle
+          and Classic learn from recent moves. Deep checks every position
+          afresh.
+        </p>
+        <label
+          >Start from
+          <select id="origin">
+            <option value="random">Random opening</option>
+            <option value="initial">Starting position</option>
+            <option value="current">Current game</option>
+          </select></label
+        >
+        <label class="repeat"
+          >Auto-train
+          <select id="rounds">
+            <option value="1">One game</option>
+            <option value="5">5 games</option>
+            <option value="20">20 games</option>
+            <option value="0">Until stopped</option>
+          </select>
+        </label>
+        <p id="trainingLine"></p>
+        <progress
+          id="progress"
+          max="100"
+          value="0"
+          aria-label="Self-play moves"
+        ></progress>
+        <p id="trainStatus" role="status">
+          One session plays up to 100 half-moves. Close to stop.
+        </p>
+        <button class="cta" id="startTrain">Start self-play</button>
+        <p class="credit" id="memoryCount"></p>
+        <div class="backups">
+          <button id="backup"><i data-lucide="download"></i>Back up</button>
+          <button id="restore"><i data-lucide="upload"></i>Restore</button>
+        </div>
+        <input
+          type="file"
+          id="lessonFile"
+          accept=".json,application/json"
+          hidden
+        />
+        <button class="link" id="forget">Clear learned moves</button>
+      </section>
     </dialog>
     <dialog id="guide">
       <button class="close" aria-label="Close"><i data-lucide="x"></i></button>
@@ -387,9 +435,10 @@
         <a href="https://github.com/usefulmove/chessdb"
           >Alekhine game collection</a
         >
-        · <a href="https://lucide.dev">Lucide</a> icons · Fonts via Fontsource
-        (Pirata One, Almendra, DM Sans, Pixelify Sans). The review layout draws
-        inspiration from Chess.com. Gambit uses independent move
+        · <a href="https://github.com/101arrowz/fzstd">fzstd</a> by Arjun
+        Barrett · <a href="https://lucide.dev">Lucide</a> icons · Fonts via
+        Fontsource (Pirata One, Almendra, DM Sans, Pixelify Sans). The review
+        layout draws inspiration from Chess.com. Gambit uses independent move
         classifications.
       </p>
       <button id="credits">Download license notices</button>

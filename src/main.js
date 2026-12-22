@@ -7,6 +7,7 @@ import {
 import { variation, shouldOverride } from "./analysis.js";
 import { LocalEngine } from "./stockfish.js";
 import { Lessons, importLessons } from "./memory.js";
+import { databasePanel } from "./databasePanel.js";
 import EngineWorker from "./worker.js?worker&inline";
 import { asset } from "./assets.js";
 import "./style.css";
@@ -209,6 +210,7 @@ let budget = [0, 1000, 3000, 10000, 30000, 60000].includes(
   ? storage.read("budget")
   : 0;
 let engineNote = "";
+const database = databasePanel();
 const lessons = new Lessons(storage.read("lessons-v1"));
 let saved = true;
 function saveLessons() {
@@ -745,6 +747,7 @@ async function respond() {
       corrected: lessons.records.get(
         game.fen().split(" ").slice(0, 5).join(" "),
       )?.correction,
+      profile: database.forWorker(worker),
       examples: lessons.list().slice(-96),
       url: asset("./policy.bin"),
     });
@@ -983,6 +986,7 @@ function countLessons() {
   el("forget").disabled = el("backup").disabled =
     !!trainer || !lessons.records.size;
   el("restore").disabled = !!trainer;
+  el("databaseTab").disabled = !!trainer;
 }
 function stopTraining(message) {
   trainer?.close();
@@ -1018,7 +1022,10 @@ el("train").onclick = () => {
   el("rounds").onchange();
   el("training").showModal();
 };
-el("training").onclose = () => stopTraining("Stopped");
+el("training").onclose = () => {
+  database.stop();
+  stopTraining("Stopped");
+};
 el("forget").onclick = () => {
   if (el("forget").textContent !== "Confirm clear") {
     el("forget").textContent = "Confirm clear";

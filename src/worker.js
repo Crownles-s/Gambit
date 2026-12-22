@@ -2,7 +2,7 @@ import { Chess } from "chess.js";
 import { loadPolicy } from "./policy.js";
 import { choose, replay } from "./engine.js";
 
-let weights, trained;
+let weights, trained, profile;
 self.onmessage = async ({ data }) => {
   const { moves, level, url, id } = data;
   try {
@@ -14,10 +14,14 @@ self.onmessage = async ({ data }) => {
       .then(loadPolicy)
       .catch(() => null);
     const policy = await weights;
+    if (data.profile !== undefined) {
+      profile = data.profile;
+      trained = null;
+    }
     const game = replay(moves);
     const signature = JSON.stringify(data.examples);
     if (policy && trained !== signature) {
-      policy.reset();
+      policy.reset(profile?.rows);
       for (const lesson of data.examples) {
         try {
           const example = new Chess(lesson.fen + " 1");

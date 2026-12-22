@@ -171,13 +171,19 @@ export function loadPolicy(buffer) {
         ids.forEach((id, i) => {
           const row = residual.get(id) || new Float32Array(32);
           const step = 0.32 * (Number(i === target) - prob[i] / sum);
-          for (let j = 0; j < 32; j++) row[j] += step * vectors[i][j];
+          for (let j = 0; j < 32; j++)
+            row[j] = Math.max(-2, Math.min(2, row[j] + step * vectors[i][j]));
           residual.set(id, row);
         });
       }
     }
     return logits;
   };
-  policy.reset = () => residual.clear();
+  policy.snapshot = () =>
+    Array.from(residual, ([id, row]) => [id, row.slice()]);
+  policy.reset = (rows = []) => {
+    residual.clear();
+    for (const [id, row] of rows) residual.set(id, row.slice());
+  };
   return policy;
 }

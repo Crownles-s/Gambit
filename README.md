@@ -1,34 +1,56 @@
 # Gambit
 
-Play Jonathan, a chess bot that calculates on your device. Take White or Black, or jump straight to the end of a named opening and make the next move.
+Play Jonathan, study openings and review your games with Stockfish. All chess calculations and training run on your device.
 
 ![Gambit with two pixel knights at dusk](docs/landing.jpg)
 
-## Run locally
+## Start playing
 
-Use Node.js 24 from the repository root.
+**With the standalone download** open `Gambit.html` in a modern desktop browser. It includes Stockfish Lite and works offline. Keep the file in one location so your browser can find your saved lessons.
+
+**From the repository** extract the ZIP, open a terminal in the folder containing `package.json` and install Node.js 24. Run these commands once you have an internet connection.
 
 ```sh
 npm ci
 npm run dev
 ```
 
-Open the local URL printed by Vite. Choose **Begin the duel** for a fresh board or **Openings → Play from here → Auto-play opening** for practice.
+Open the local URL Vite prints. Keep the terminal open while playing. On later visits run just `npm run dev`. Python is optional.
 
-- Search 3,865 lines by name, ECO code or moves. The board recognizes transpositions and remembers the last match.
-- Choose **Deep** for Stockfish 19. Use Adaptive or choose 1 to 60 seconds per move. The full engine loads on demand, about 95 MB. The portable HTML includes Stockfish Lite.
-- Choose **Train → Auto-train** for one, five or twenty games, or let self-play run until stopped. Jonathan remembers up to 2,048 analyzed positions. Gentle and Classic adapt the neural policy from recent examples. Classic checks proposed moves with Stockfish Lite.
-- Paste a PGN, load a file or enter moves with **Analyze a game**. Use the chart and arrow keys to compare played moves with Stockfish’s suggestions.
-- After each duel, Jonathan reviews his moves locally and remembers corrections. Keep the tab open to finish. Interrupted reviews restart on your next visit if local storage is available.
-- Choose **Analyze** for both players’ moves, alternatives and a rough Elo range after eight out-of-book decisions per side. Select a move to study its position.
-- Revisit the **Chronicle**, seek counsel, save the PGN or back up learned positions from **Train**.
+## Play and review
 
-Jonathan’s neural policy learned from **21,639 rated Lichess training games** across two runs. It builds on the earlier historical and self-play model. See [training results](docs/MODEL.md) for the data split, accuracy and limitations.
+1. Select **Begin the duel**, pick a color and choose **Gentle** for neural play, **Classic** for engine checks or **Deep** for Stockfish 19. Click a piece and its destination, or drag it.
+2. To practice a line, choose **Openings**, search by name, moves or ECO code and select **Play from here → Auto-play opening**. You take the next turn.
+3. Select **Analyze** during your turn or **Analyze game** after the duel. To review a different game, use **Analyze a game** on the home screen and paste or load one PGN.
+4. Select a move in the table or graph. Step with the arrows under the board or the left and right keys. **Show best** compares the engine line. **Deeper review** gives Stockfish more time. Elo ranges are estimates.
+5. Use **PGN** to save your game. Leave the tab open after a duel while Jonathan reviews mistakes and saves corrections.
 
-Review moves carry [pixel-art shields](docs/move-shields.png). Open **Move symbols** in a report to see the legend.
+## Train from your own database
 
-Run `python -m chess_ml_baseline.auto` to fetch fresh monthly games, train and promote a passing candidate. Windows users can launch `Train-Jonathan.cmd` after [setup](docs/SETUP.md#9-automatic-neural-training).
+1. Open **Train → Database → Choose databases**. Select one or more standard chess files in PGN, TXT with PGN moves, PGN.GZ or PGN.ZST format. Compressed files can stay compressed.
+2. Select **Train from games**. Check the learned and skipped counts. Keep the dialog open. You can keep playing after you finish or stop training.
+3. Wait for **Complete** and **on this device**. Try **Gentle** to see the updated move preferences. **Classic** can override them after an engine check. **Deep** remains independent.
 
-Run `npm test` for the catalogue and engine checks. Run `npm run portable` to make a self-contained HTML edition.
+There is no preset database byte or game limit. The browser reads chunks and checks each main line for legal moves. It samples one move from the winning side, or either side for draws and unfinished games. It skips invalid games and unsupported variants. Very large archives can take hours. Available memory, decompression requirements, time and browser storage still matter.
 
-[Setup, training and GitHub Pages](docs/SETUP.md) · [Model and test results](docs/MODEL.md) · [Art and data credits](docs/CREDITS.md)
+The browser saves learned adjustments in IndexedDB about every five seconds and on completion. **Stop training** or closing the dialog keeps the last checkpoint. Reopening the same archive starts another pass from the beginning. **Session only** means the changes disappear on reload. **Reset database training** clears just these adjustments.
+
+## Other ways to train
+
+- **Self-play** under **Train** uses Stockfish Lite. Pick a starting position and one, five or twenty games, or **Until stopped**. **Back up** and **Restore** cover up to 2,048 position lessons from self-play and game reviews. Database adjustments are stored separately.
+- **Full neural training** updates the underlying model. Follow the [Python setup](docs/SETUP.md#6-optional-python-and-notebook-setup) and [automatic training guide](docs/SETUP.md#9-automatic-neural-training). Run `Train-Jonathan.cmd` on Windows or `python -m chess_ml_baseline.auto` from the project environment. Add `--cap 0` for every eligible training game in the month. Reserve disk space for archives, the temporary index and training batches.
+
+A passing candidate rebuilds `dist/Gambit.html`. The bundled model learned from 21,639 rated Lichess games across two runs alongside earlier historical training and self-play. [Results and limitations](docs/MODEL.md)
+
+## Test and ship
+
+| Command | What it does |
+| --- | --- |
+| `npm test` | Check game logic, database parsing, neural updates and review tools |
+| `npm run portable` | Build a single offline file at `dist/Gambit.html` |
+| `npm run build` | Create the hosted version in `dist/` |
+| `npm run preview` | Serve the latest web build locally |
+
+Copy the standalone HTML somewhere safe before rebuilding. Each Vite build replaces `dist/`.
+
+[Setup and GitHub Pages](docs/SETUP.md) · [Review symbols](docs/move-shields.png) · [Credits and licenses](docs/CREDITS.md)
