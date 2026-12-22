@@ -7,6 +7,14 @@ import {
 import { variation, shouldOverride } from "./analysis.js";
 import { LocalEngine } from "./stockfish.js";
 import { setupKingdom } from "./kingdom.js";
+import { setupArena } from "./arena.js";
+import {
+  options as strengthOptions,
+  model as strengthModel,
+  jonathanMove,
+  ratingLabel,
+  ratings,
+} from "./strength.js";
 import { setupFriends } from "./friends.js";
 import { scope, archiveGame } from "./record.js";
 import { Lessons, importLessons } from "./memory.js";
@@ -77,6 +85,7 @@ const pieces = {
   b: "bishop",
 };
 const levels = {
+  elo: "Estimated strength. Lower levels use the learned policy. Higher levels add Stockfish assistance. Max removes the strength limit.",
   gentle:
     "Jonathan follows the neural network and takes any immediate checkmate.",
   classic:
@@ -212,7 +221,8 @@ let budget = [0, 1000, 3000, 10000, 30000, 60000].includes(
 )
   ? storage.read("budget")
   : 0;
-let engineNote = "";
+let engineNote = "",
+  rating = "1200";
 const database = databasePanel();
 const lessons = new Lessons(storage.read(scope("lessons-v1")));
 let saved = true;
@@ -248,6 +258,7 @@ function save() {
     moves: history(),
     side,
     level,
+    rating,
     flipped,
     resigned,
     startPly,
@@ -265,6 +276,7 @@ if (
     startPly = previous.startPly || 0;
     side = previous.side;
     level = previous.level;
+    if (ratings.map(String).includes(previous.rating)) rating = previous.rating;
     flipped = Boolean(previous.flipped);
     resigned = Boolean(previous.resigned);
     started = true;
@@ -404,7 +416,9 @@ function pieceBar(id, color, log) {
   const label = document.createElement("small");
   label.textContent = you
     ? colorName(color)
-    : level[0].toUpperCase() + level.slice(1);
+    : level === "elo"
+      ? ratingLabel(rating)
+      : level[0].toUpperCase() + level.slice(1);
   const taken = document.createElement("div");
   taken.className = "taken";
   for (const m of log)
@@ -602,7 +616,7 @@ function showEnd() {
       ? "b"
       : "w";
   archiveGame(game, {
-    mode: level,
+    mode: level === "elo" ? "Jonathan " + ratingLabel(rating) : level,
     side,
     versusBot: true,
     opening: current?.matches?.[0]?.name || "",
@@ -650,6 +664,40 @@ async function respond() {
     render();
   }
   const preferred = lessons.lookup(game);
+  if (level === "elo") {
+    try {
+      el("message").textContent = "Jonathan · " + ratingLabel(rating);
+      const policy = await strengthModel(database.rows());
+      if (id !== request) return;
+      if (!engine && !(Number(rating) < 1320)) {
+        engine = new LocalEngine(rating !== "max" || !!window.gambitFiles);
+        try {
+          await engine.init();
+        } catch (e) {
+          if (id !== request) return;
+          if (engine.options.lite) throw e;
+          engine.close();
+          engine = new LocalEngine(true);
+          await engine.init();
+        }
+      }
+      if (id !== request) return;
+      const move = await jonathanMove(game, policy, preferred, rating, engine);
+      if (id !== request) return;
+      setTimeout(
+        () => {
+          if (id !== request) return;
+          pending = false;
+          engineNote = "Jonathan · " + ratingLabel(rating);
+          commit(move);
+        },
+        Math.max(0, 550 - (performance.now() - start)),
+      );
+    } catch (e) {
+      if (id === request) fail();
+    }
+    return;
+  }
   if (level === "deep") {
     for (const lite of window.gambitFiles || engine?.options.lite
       ? [true]
@@ -905,13 +953,16 @@ function setup(entry = null) {
 
   el("options").elements.level.value = level;
   el("budget").value = String(budget);
+  el("duelRating").value = rating;
   updateOptions();
   el("setup").showModal();
 }
+strengthOptions(el("duelRating"), rating);
 function updateOptions() {
   const selectedLevel = el("options").elements.level.value;
   el("levelinfo").textContent = levels[selectedLevel];
   el("thinking").hidden = selectedLevel !== "deep";
+  el("ratingField").hidden = selectedLevel !== "elo";
 }
 el("options").onchange = updateOptions;
 el("options").onsubmit = (e) => {
@@ -924,6 +975,7 @@ el("options").onsubmit = (e) => {
   side = practice?.side ?? data.get("side");
   if (side === "random") side = Math.random() < 0.5 ? "w" : "b";
   level = data.get("level");
+  rating = el("duelRating").value;
   budget = Number(data.get("budget"));
   storage.write("budget", budget);
   flipped = side === "b";
@@ -1012,6 +1064,7 @@ function countLessons() {
     !!trainer || !lessons.records.size;
   el("restore").disabled = !!trainer;
   el("databaseTab").disabled = !!trainer;
+  el("trainArena").disabled = !!trainer || pending;
 }
 function stopTraining(message) {
   trainer?.close();
@@ -1357,6 +1410,14 @@ learnFinished(remember);
 const reviewSaved = (text) =>
   importGame(text, (board) => (book ? identify(board, book)?.ply || 0 : 0));
 setupFriends(reviewSaved);
+setupArena({
+  database,
+  lessons,
+  remember,
+  reviewSaved,
+  available: () => !pending && !trainer && !database.active(),
+  saved: () => saved,
+});
 setupKingdom((challenge) => {
   setup();
   el("options").elements.level.value = challenge;

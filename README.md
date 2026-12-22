@@ -1,4 +1,4 @@
-# Gambit 2.0
+# Gambit 2.1
 
 Play Jonathan, study openings and review your games with Stockfish. All chess calculations and training run on your device.
 
@@ -16,6 +16,16 @@ npm run dev
 ```
 
 Open the local URL Vite prints. Keep the terminal open while playing. On later visits run just `npm run dev`. Python is optional.
+
+## Watch Jonathan against Stockfish
+
+1. Open **Arena** from the home screen or **Train → Watch Jonathan vs Stockfish**. Set the two strengths independently. Try **Neural only** against Stockfish 800 to see the learned policy without engine assistance.
+2. Choose one game, five, ten, **Until stopped** or **Climb to Max**. The climb starts at the selected Stockfish level and plays one game per remaining level. Jonathan alternates colors. **Varied lines** repeats each opening with reversed colors.
+3. Leave learning checked to train during play. A separate Stockfish Lite search with the strength limit disabled supplies targets for Jonathan’s turns. Replay speed changes the wait between moves. Use **Training speed** to remove that wait.
+4. **Pause** freezes the board after any pending calculation. **Stop** or closing the Arena ends the session. Position lessons save during play. Each game that reaches a result or the 200 half-move limit also updates the local Forge weights. If a database import is paused, only position lessons are saved to protect the checkpoint.
+5. Review the last game or open **Strength & training → Save series PGN** before starting a new session. Check **Train → Database → Training history** to see how closely Jonathan’s predictions matched the teacher. **Export model** and **Back up** save neural adjustments and position lessons separately.
+
+**Play against Jonathan at a target strength** through **Begin the duel → Elo**. His targets are approximate. Stockfish exposes 1320–3190 in this build. Lower Stockfish presets simulate more errors. Max disables the Elo limit within a fixed search budget. Results depend on the model, search settings and device.
 
 ## Play and review
 

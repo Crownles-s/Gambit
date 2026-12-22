@@ -59,6 +59,7 @@
           >
             Analyze
           </button>
+          <button id="openArena">Arena</button>
           <button id="openAcademy">Academy</button>
           <button id="openKingdom">Kingdom</button>
           <button id="openFriends">Friends</button>
@@ -249,6 +250,99 @@
       <p id="count" role="status"></p>
       <div id="results"></div>
     </dialog>
+    <dialog id="arena" aria-labelledby="arenaTitle">
+      <button class="close" aria-label="Close"><i data-lucide="x"></i></button>
+      <div class="arenaStage">
+        <section class="arenaTable">
+          <div id="arenaNorth" class="arenaSeat"></div>
+          <div
+            class="miniBoard"
+            id="arenaBoard"
+            aria-label="Live spectator board"
+          ></div>
+          <div id="arenaSouth" class="arenaSeat"></div>
+          <div class="arenaRail">
+            <button id="arenaFlip">Flip</button
+            ><strong id="arenaLast">Starting position</strong
+            ><button id="arenaReview" disabled>Review</button>
+          </div>
+        </section>
+        <section class="arenaPanel">
+          <small class="eyebrow">Watch &amp; train</small>
+          <h2 id="arenaTitle">The Arena</h2>
+          <div class="arenaScores">
+            <span>Jonathan<b id="arenaWins">0</b></span
+            ><span>Draws<b id="arenaDraws">0</b></span
+            ><span>Stockfish<b id="arenaLosses">0</b></span>
+          </div>
+          <div class="arenaFields">
+            <label>Jonathan’s Elo<select id="arenaJ"></select></label>
+            <label>Stockfish Elo<select id="arenaSF"></select></label>
+            <label
+              >Series<select id="arenaGames">
+                <option value="1">One game</option>
+                <option value="5">5 games</option>
+                <option value="10">10 games</option>
+                <option value="ladder">Climb to Max</option>
+                <option value="0">Until stopped</option>
+              </select></label
+            >
+            <label
+              >Playback<select id="arenaSpeed">
+                <option value="1000">Slow</option>
+                <option value="450" selected>Normal</option>
+                <option value="90">Fast</option>
+                <option value="0">Training speed</option>
+              </select></label
+            >
+            <label
+              >Jonathan starts<select id="arenaSide">
+                <option value="w">White</option>
+                <option value="b">Black</option>
+              </select></label
+            >
+            <label
+              >Opening<select id="arenaStart">
+                <option value="standard">Initial board</option>
+                <option value="varied">Varied lines</option>
+              </select></label
+            >
+          </div>
+          <label class="arenaTeach"
+            ><input id="arenaLearn" type="checkbox" checked /> Learn from
+            unrestricted Stockfish</label
+          >
+          <div id="arenaStatus" role="status">
+            Set the two strengths and start a match.
+          </div>
+          <div class="arenaButtons">
+            <button id="arenaRun" class="cta">Start match</button
+            ><button id="arenaStop" disabled>Stop</button>
+          </div>
+          <div id="arenaStats">0 moves studied · 0 corrections</div>
+          <div id="arenaAdvice">Jonathan switches colors after each game.</div>
+          <div id="arenaMoves" aria-label="Game moves"></div>
+          <details>
+            <summary>Strength &amp; training</summary>
+            <p>
+              Jonathan’s Elo levels are estimates. Neural only uses his trained
+              network. Higher targets add engine assistance. Stockfish uses its
+              native range from 1320 to 3190. Lower targets simulate mistakes.
+              Max removes the strength limit within a fixed search budget. Climb
+              to Max plays one game at each level from your chosen Stockfish
+              level upward.
+            </p>
+            <p>
+              A separate unrestricted search teaches Jonathan on his turns.
+              Lessons are saved as play proceeds. His Forge weights update after
+              each game. Closing stops the series. Games still in play at 200
+              half-moves are marked unfinished.
+            </p>
+            <button id="arenaDownload" disabled>Save series PGN</button>
+          </details>
+        </section>
+      </div>
+    </dialog>
     <dialog id="setup">
       <button class="close" aria-label="Close"><i data-lucide="x"></i></button>
       <h2>A new duel</h2>
@@ -293,9 +387,13 @@
                 value="deep"
                 checked
               />Deep</label
-            >
+            ><label><input type="radio" name="level" value="elo" />Elo</label>
           </div>
         </fieldset>
+        <label id="ratingField" hidden
+          >Jonathan’s Elo
+          <select id="duelRating"></select
+        ></label>
         <p id="levelinfo"></p>
         <label id="thinking"
           >Time per move
@@ -439,6 +537,9 @@
       <button class="close" aria-label="Close"><i data-lucide="x"></i></button>
       <img width="64" alt="" src="./pieces/light-knight.png" />
       <h2>Train Jonathan</h2>
+      <button id="trainArena">
+        Watch Jonathan vs Stockfish <span aria-hidden="true">❯</span>
+      </button>
       <div class="trainingModes" role="group" aria-label="Training mode">
         <button id="selfTab" aria-pressed="true" aria-controls="selfPanel">
           Self-play
@@ -457,10 +558,12 @@
           <small id="forgeState">Ready</small>
         </div>
         <div class="forgeStats">
-          <span>Games<b id="forgeGames">0</b></span>
+          <span><span id="forgeUnit">Games</span><b id="forgeGames">0</b></span>
           <span>Accuracy<b id="forgeHits">—</b></span>
           <span>Loss<b id="forgeLoss">—</b></span>
-          <span>Games/s<b id="forgeSpeed">—</b></span>
+          <span
+            ><span id="forgeRate">Games/s</span><b id="forgeSpeed">—</b></span
+          >
         </div>
         <div id="forgePlot" hidden>
           <svg
@@ -600,9 +703,26 @@
     <dialog id="guide">
       <button class="close" aria-label="Close"><i data-lucide="x"></i></button>
       <h2>Rules of the Realm</h2>
-      <p>Visit the Kingdom to switch players, unlock boards or review an archived game. Friends opens a shared board. Use the Gambit server for private online rooms.</p>
-      <p>The Academy keeps puzzles from your reviews. Retry a move to play it again. The golden arrow shows the next engine reply when available.</p>
-      <p>Choose Train, then Database to enter the Forge. Pick a teacher and a PGN archive. After pausing, select the same files to resume. Export your trained model before changing browsers.</p>
+      <p>
+        Choose Arena to watch Jonathan face Stockfish. Pick their strengths
+        independently and select Climb to Max for a rising series. Jonathan
+        studies his moves unless you turn off learning. To play him yourself,
+        choose Begin the duel, then Elo.
+      </p>
+      <p>
+        Visit the Kingdom to switch players, unlock boards or review an archived
+        game. Friends opens a shared board. Use the Gambit server for private
+        online rooms.
+      </p>
+      <p>
+        The Academy keeps puzzles from your reviews. Retry a move to play it
+        again. The golden arrow shows the next engine reply when available.
+      </p>
+      <p>
+        Choose Train, then Database to enter the Forge. Pick a teacher and a PGN
+        archive. After pausing, select the same files to resume. Export your
+        trained model before changing browsers.
+      </p>
       <p>
         White makes the first move. Tap or click a piece, then a marked square.
         You can also drag a piece or navigate with the arrow keys and press
@@ -633,7 +753,7 @@
     <dialog id="about">
       <button class="close" aria-label="Close"><i data-lucide="x"></i></button>
       <h2>Knight of the Board</h2>
-      <small class="eyebrow">Gambit · 2.0</small>
+      <small class="eyebrow">Gambit · 2.1</small>
       <p class="credit">
         After each duel, Stockfish reviews Jonathan’s mistakes on this device.
         Keep this tab open to finish. Pending games resume on your next visit

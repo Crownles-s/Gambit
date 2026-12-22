@@ -1,0 +1,433 @@
+import { observe, recordPoint } from "./forge.js";
+import { Chess } from "chess.js";
+import { LocalEngine } from "./stockfish.js";
+import { miniBoard } from "./boardKit.js";
+import { asset } from "./assets.js";
+import { shouldOverride } from "./analysis.js";
+import {
+  options,
+  ratingLabel,
+  ratings,
+  model,
+  jonathanMove,
+  rivalMove,
+} from "./strength.js";
+
+const el = (id) => document.getElementById(id);
+const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+const lines = [
+  "e4 e5 Nf3 Nc6",
+  "d4 d5 c4 e6",
+  "e4 c5 Nf3 d6",
+  "c4 e5 Nc3 Nf6",
+  "e4 c6 d4 d5",
+  "d4 Nf6 c4 g6",
+];
+const controls = [
+  "arenaJ",
+  "arenaSF",
+  "arenaGames",
+  "arenaStart",
+  "arenaSide",
+  "arenaLearn",
+];
+export function setupArena({
+  database,
+  lessons,
+  remember,
+  reviewSaved,
+  available,
+  saved,
+}) {
+  const dialog = el("arena"),
+    run = el("arenaRun"),
+    status = el("arenaStatus"),
+    advice = el("arenaAdvice"),
+    stop = el("arenaStop");
+  options(el("arenaJ"), 1200, true, true);
+  options(el("arenaSF"), 800, false);
+  let session,
+    board = new Chess(),
+    side = "w",
+    flip = false,
+    last,
+    log = [],
+    archive = [],
+    paired = false;
+  const name = (color) => (color === side ? "Jonathan" : "Stockfish");
+  let gameJ, gameSF;
+  function seat(id, color) {
+    const node = el(id),
+      jon = color === side;
+    const img = document.createElement("img");
+    img.src = asset(
+      "./pieces/" +
+        (color === "w" ? "light" : "dark") +
+        "-" +
+        (jon ? "knight" : "rook") +
+        ".png",
+    );
+    img.alt = color === "w" ? "White" : "Black";
+    const level = document.createElement("small");
+    level.textContent = ratingLabel(jon ? gameJ : gameSF, jon);
+    node.replaceChildren(img, name(color), level);
+    node.classList.toggle(
+      "active",
+      !board.isGameOver() && board.turn() === color,
+    );
+  }
+  function render() {
+    seat("arenaNorth", flip ? "w" : "b");
+    seat("arenaSouth", flip ? "b" : "w");
+    const root = el("arenaBoard");
+    miniBoard(root, board, flip, () => {}, null, last);
+    root.inert = true;
+    if (last && !matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      const img = root.querySelector('[data-square="' + last.to + '"] img');
+      const dx =
+        (last.from.charCodeAt(0) - last.to.charCodeAt(0)) * (flip ? -1 : 1);
+      const dy = (last.to[1] - last.from[1]) * (flip ? -1 : 1);
+      img?.animate(
+        [
+          {
+            transform:
+              "translate(" +
+              (dx * 100) / 0.86 +
+              "%," +
+              (dy * 100) / 0.86 +
+              "%)",
+          },
+          { transform: "none" },
+        ],
+        {
+          duration: Math.min(210, Number(el("arenaSpeed").value) * 0.75),
+          easing: "ease-out",
+        },
+      );
+    }
+    el("arenaLast").textContent = last
+      ? (last.color === "w"
+          ? Math.ceil(log.length / 2) + ". "
+          : log.length / 2 + "… ") + last.san
+      : "Starting position";
+    const strip = el("arenaMoves");
+    strip.textContent = log
+      .map((m, i) => (i % 2 === 0 ? i / 2 + 1 + ". " : "") + m)
+      .join("  ");
+    strip.scrollTop = strip.scrollHeight;
+    el("arenaReview").disabled = !!session || !log.length;
+  }
+  function buttons() {
+    dialog.querySelector(".arenaPanel").classList.toggle("running", !!session);
+    for (const id of controls) el(id).disabled = !!session;
+    run.textContent = session
+      ? session.paused
+        ? "Resume"
+        : "Pause"
+      : "Start match";
+    stop.disabled = !session;
+    el("arenaDownload").disabled =
+      !!session || (!archive.length && !log.length);
+    el("arenaReview").disabled = !!session || !log.length;
+  }
+  function show(s) {
+    el("arenaWins").textContent = s.wins;
+    el("arenaDraws").textContent = s.draws;
+    el("arenaLosses").textContent = s.losses;
+    el("arenaStats").textContent = s.learn
+      ? s.taught +
+        " moves studied · " +
+        s.corrections +
+        " corrections" +
+        (s.update ? "" : " · lessons only") +
+        (!saved() ? " · session only" : "")
+      : "Watch only · no training";
+  }
+  function resetBoard(n) {
+    gameJ = el("arenaJ").value;
+    gameSF = el("arenaSF").value;
+    board = new Chess();
+    log = [];
+    last = null;
+    paired = false;
+    side = el("arenaSide").value;
+    if (n % 2) side = side === "w" ? "b" : "w";
+    if (el("arenaStart").value === "varied") {
+      for (const san of lines[Math.floor(n / 2) % lines.length].split(" ")) {
+        last = board.move(san);
+        log.push(last.san);
+      }
+    }
+    board.setHeader("White", name("w"));
+    board.setHeader("Black", name("b"));
+    board.setHeader(
+      "Event",
+      "Gambit Arena " +
+        ratingLabel(el("arenaJ").value) +
+        " vs " +
+        ratingLabel(el("arenaSF").value, false),
+    );
+    board.setHeader("Round", String(n + 1));
+    board.setHeader("Result", "*");
+    render();
+  }
+  function halt(message) {
+    const s = session;
+    session = null;
+    s?.engine?.close();
+    s?.coach?.close();
+    status.textContent = message;
+    buttons();
+  }
+  async function active(s) {
+    while (session === s && s.paused) await wait(70);
+    return session === s;
+  }
+  async function teach(s, choice) {
+    const best = await s.coach.search(board, { nodes: 16000 });
+    if (!(await active(s))) return;
+    const legal = board.moves({ verbose: true });
+    let correction = false;
+    if (best.move !== choice) {
+      const actual = await s.coach.search(board, {
+        nodes: 11000,
+        candidates: [choice],
+      });
+      if (!(await active(s))) return;
+      correction = shouldOverride(best.score, actual.score);
+    }
+    const target = legal.find((m) => m.lan === best.move);
+    if (!target || best.depth < 4) return;
+    if (s.update) {
+      const logits = s.policy(board, legal, best.move);
+      observe(s.metrics, logits, legal.indexOf(target));
+      s.metrics.learned++;
+      recordPoint(s.metrics);
+    }
+    const retained = remember(board, {
+      ...best,
+      correction,
+      replaces: correction ? choice : undefined,
+    });
+    s.taught++;
+    if (correction && retained) s.corrections++;
+    const san = legal.find((m) => m.lan === choice).san;
+    advice.textContent = correction
+      ? "Jonathan chose " + san + " · Coach prefers " + target.san
+      : best.move === choice
+        ? "Coach agrees with " + san
+        : "Played " + san + " · Coach line " + target.san;
+    show(s);
+  }
+  async function play() {
+    const s = (session = {
+      wins: 0,
+      draws: 0,
+      losses: 0,
+      unfinished: 0,
+      taught: 0,
+      corrections: 0,
+      learn: el("arenaLearn").checked,
+      paused: false,
+    });
+    const j = el("arenaJ").value,
+      initial = el("arenaSF").value,
+      series = el("arenaGames").value,
+      ladder = ratings.map(String).slice(ratings.map(String).indexOf(initial)),
+      count = series === "ladder" ? ladder.length : Number(series);
+    s.update = s.learn && database.canLearn();
+    archive = [];
+    flip = el("arenaSide").value === "b";
+    resetBoard(0);
+    show(s);
+    buttons();
+    dialog.scrollTop = 0;
+    status.textContent = "Preparing the board…";
+    advice.textContent =
+      s.learn && !s.update
+        ? "Forge unavailable · position lessons only"
+        : "Jonathan alternates colors between games.";
+    try {
+      s.policy = await model(database.rows());
+      if (session !== s) return;
+      const full =
+        (initial === "max" || series === "ladder" || j === "max") &&
+        !window.gambitFiles;
+      s.engine = new LocalEngine(!full);
+      try {
+        await s.engine.init();
+      } catch (error) {
+        if (!full || session !== s) throw error;
+        s.engine.close();
+        s.engine = new LocalEngine(true);
+        await s.engine.init();
+      }
+      if (session !== s) return;
+      if (s.learn) {
+        s.coach = new LocalEngine(true);
+        await s.coach.init();
+      }
+      if (!(await active(s))) return;
+      for (let n = 0; !count || n < count; n++) {
+        const sf = series === "ladder" ? ladder[n] : initial;
+        el("arenaSF").value = sf;
+        if (n) resetBoard(n);
+        const started = performance.now();
+        s.metrics = {
+          arena: true,
+          files: [
+            {
+              name:
+                "Arena · " + ratingLabel(j) + " vs " + ratingLabel(sf, false),
+            },
+          ],
+          learned: 0,
+          skipped: 0,
+          points: [],
+          hits: 0,
+          loss: 0,
+        };
+        const before = s.taught;
+        const title = "Game " + (n + 1) + (count ? " / " + count : "") + " · ";
+        while (!board.isGameOver() && log.length < 200) {
+          if (!(await active(s))) return;
+          status.textContent = title + name(board.turn()) + " thinking";
+          const mine = board.turn() === side;
+          const move = mine
+            ? await jonathanMove(
+                board,
+                s.policy,
+                lessons.lookup(board),
+                j,
+                s.engine,
+              )
+            : await rivalMove(board, s.engine, sf);
+          if (!(await active(s))) return;
+          if (mine && s.learn) {
+            status.textContent = title + "Checking Jonathan’s move";
+            await teach(s, move);
+            if (!(await active(s))) return;
+          }
+          last = board.move(move);
+          log.push(last.san);
+          render();
+          status.textContent = title + name(last.color) + " played " + last.san;
+          await wait(Number(el("arenaSpeed").value));
+        }
+        if (!(await active(s))) return;
+        const mate = board.isCheckmate(),
+          draw = board.isDraw();
+        const score = mate
+          ? board.turn() === "w"
+            ? "0-1"
+            : "1-0"
+          : draw
+            ? "1/2-1/2"
+            : "*";
+        const victor = mate
+          ? board.turn() === side
+            ? "Stockfish"
+            : "Jonathan"
+          : null;
+        if (victor === "Jonathan") s.wins++;
+        else if (victor) s.losses++;
+        else if (draw) s.draws++;
+        else s.unfinished++;
+        board.setHeader("Result", score);
+        archive.push(board.pgn());
+        paired = true;
+        show(s);
+        const outcome = victor
+          ? victor + " wins"
+          : draw
+            ? "Draw"
+            : "Unfinished · move limit";
+        status.textContent = title + outcome;
+        if (s.update && s.taught > before) {
+          const durable = await database.saveArena(s.policy.snapshot(), {
+            ...s.metrics,
+            result: outcome,
+            ms: performance.now() - started,
+            finished: Date.now(),
+          });
+          if (session !== s) return;
+          advice.textContent = durable
+            ? "Forge weights updated on this device."
+            : "Forge update is session only.";
+        }
+        if (count && n + 1 === count) {
+          halt(
+            title +
+              outcome +
+              (s.unfinished ? " · " + s.unfinished + " unfinished" : ""),
+          );
+          return;
+        }
+        await wait(Math.max(300, Number(el("arenaSpeed").value) * 2));
+        if (!(await active(s))) return;
+      }
+    } catch (e) {
+      if (session === s) halt("Stopped · " + e.message);
+    }
+  }
+  run.onclick = () => {
+    if (session) {
+      session.paused = !session.paused;
+      status.textContent = session.paused
+        ? "Paused · " + log.length + " half-moves"
+        : "Resuming…";
+      buttons();
+      return;
+    }
+    if (!available()) {
+      status.textContent = "Finish or pause the other training session first.";
+      return;
+    }
+    play();
+  };
+  stop.onclick = () =>
+    halt("Stopped · completed games and saved lessons kept.");
+  dialog.addEventListener("close", () => {
+    if (session) halt("Stopped · saved lessons kept.");
+  });
+  el("arenaFlip").onclick = () => {
+    flip = !flip;
+    render();
+  };
+  for (const id of ["arenaJ", "arenaSF", "arenaSide", "arenaStart"])
+    el(id).onchange = () => {
+      if (!session && !log.length) resetBoard(0);
+    };
+  el("arenaReview").onclick = () => {
+    if (session || !log.length) return;
+    dialog.close();
+    reviewSaved(board.pgn());
+  };
+  el("arenaDownload").onclick = () => {
+    const text = [
+      ...archive,
+      ...(!paired && log.length ? [board.pgn()] : []),
+    ].join("\n\n");
+    const a = document.createElement("a");
+    a.download = "Gambit-Arena.pgn";
+    a.href = URL.createObjectURL(
+      new Blob([text], { type: "application/x-chess-pgn" }),
+    );
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 15000);
+  };
+  el("trainArena").onclick = el("openArena").onclick = () => {
+    if (el("training").open) {
+      if (!available()) {
+        el("databaseStatus").textContent =
+          "Pause database training or stop the benchmark first.";
+        return;
+      }
+      el("training").close();
+    }
+    if (!log.length) resetBoard(0);
+    buttons();
+    dialog.showModal();
+    dialog.scrollTop = 0;
+  };
+}

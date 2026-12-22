@@ -2048,3 +2048,297 @@ h1 {
     flex-wrap: wrap;
   }
 }
+/* Spectator board */
+#trainArena {
+  font: 20px var(--serif);
+  color: var(--gold);
+  border-bottom: 1px solid #8b603f;
+  padding: 4px 0;
+}
+#ratingField {
+  font: 20px var(--serif);
+}
+#arena {
+  width: min(96vw, 1080px);
+  max-width: none;
+  max-height: 96svh;
+  padding: 30px 36px;
+  scrollbar-color: #90674c #28171a;
+  scrollbar-width: thin;
+}
+.arenaStage {
+  display: grid;
+  grid-template-columns: minmax(0, 1.25fr) minmax(334px, 1fr);
+  gap: clamp(22px, 4vw, 46px);
+  align-items: center;
+}
+.arenaTable {
+  width: 100%;
+  max-width: 64svh;
+  margin: auto;
+  align-self: start;
+  position: sticky;
+  top: 0;
+}
+#arenaBoard {
+  max-width: none;
+  margin: 9px 0 12px;
+}
+#arenaBoard .cell {
+  cursor: default;
+}
+.arenaSeat,
+.arenaRail,
+.arenaButtons,
+.arenaScores {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.arenaSeat {
+  font: 26px var(--serif);
+  color: var(--muted);
+  height: 40px;
+}
+.arenaSeat.active {
+  color: var(--paper);
+}
+.arenaSeat.active:after {
+  content: "";
+  width: 8px;
+  height: 8px;
+  transform: rotate(45deg);
+  background: #ffce75;
+  box-shadow: 0 0 10px #ffcc6670;
+  order: 1;
+}
+.arenaSeat small {
+  margin-left: auto;
+  font:
+    15px "DM Sans",
+    sans-serif;
+  color: var(--gold);
+  order: 2;
+}
+.arenaSeat img {
+  width: 34px;
+  height: 34px;
+  image-rendering: pixelated;
+}
+.arenaRail {
+  justify-content: space-between;
+  margin-top: 12px;
+}
+.arenaRail strong {
+  font: 20px var(--serif);
+  color: var(--paper);
+  font-variant-numeric: tabular-nums;
+}
+.arenaRail button,
+#arenaStop,
+#arenaDownload {
+  border: 1px solid #815637;
+  border-radius: 6px;
+  background: #513331;
+  padding: 8px 12px;
+  color: #ffd695;
+  font: 18px var(--serif);
+  min-width: 80px;
+}
+.arenaPanel {
+  min-width: 0;
+}
+.arenaPanel h2 {
+  font-size: clamp(38px, 5vw, 54px);
+  margin: 2px 0 12px;
+}
+.arenaScores {
+  padding: 10px 0;
+  background: #20151791;
+  border: 1px solid #79503c;
+  border-radius: 8px;
+}
+.arenaScores span {
+  color: var(--muted);
+  flex: 1;
+  font-size: 13px;
+}
+.arenaScores span + span {
+  border-left: 1px solid #704333;
+}
+.arenaScores b {
+  font: 28px var(--pixel);
+  color: var(--paper);
+  display: block;
+  padding-top: 7px;
+}
+.arenaFields {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px 14px;
+  text-align: left;
+  margin: 16px 0;
+}
+.arenaFields label {
+  min-width: 0;
+  font-size: 13px;
+  color: var(--muted);
+}
+.arenaFields select {
+  display: block;
+  width: 100%;
+  margin: 5px 0 0;
+  padding: 8px 4px;
+  font-size: 15px;
+}
+.arenaTeach {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 14px;
+  gap: 4px;
+  accent-color: var(--gold);
+}
+#arenaStatus {
+  min-height: 26px;
+  color: var(--gold);
+  margin: 12px 0 8px;
+  font: 19px var(--serif);
+}
+.arenaButtons .cta {
+  flex: 1;
+  min-height: 44px;
+  padding: 8px;
+}
+#arenaStats {
+  margin-top: 18px;
+  font-size: 14px;
+}
+#arenaAdvice,
+#arenaMoves,
+#arena details p {
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--muted);
+  margin: 6px 0;
+}
+#arenaMoves {
+  height: 49px;
+  overflow: auto;
+  background: #1f1317a6;
+  text-align: left;
+  padding: 5px 9px;
+  border-radius: 4px;
+  word-spacing: 4px;
+  font-variant-numeric: tabular-nums;
+  scrollbar-width: thin;
+}
+#arena summary {
+  color: var(--gold);
+  cursor: pointer;
+  font: 17px var(--serif);
+  margin-top: 10px;
+}
+@media (max-width: 800px) {
+  #arena {
+    width: min(96vw, 530px);
+    padding: 22px 20px;
+  }
+  .arenaStage {
+    display: block;
+  }
+  .arenaTable {
+    position: static;
+    max-width: min(43svh, 100%);
+  }
+  .arenaPanel {
+    margin-top: 14px;
+  }
+  .arenaPanel h2 {
+    font-size: 29px;
+    margin: 0 0 8px;
+  }
+  .arenaPanel .eyebrow {
+    display: none;
+  }
+  .arenaSeat {
+    font-size: 20px;
+    height: 29px;
+  }
+  .arenaSeat img {
+    width: 26px;
+    height: 26px;
+  }
+  .arenaRail {
+    margin-top: 4px;
+  }
+  .arenaRail button {
+    font-size: 16px;
+    padding: 5px;
+  }
+  .arenaScores {
+    padding: 6px 0;
+  }
+  .arenaScores b {
+    font-size: 18px;
+  }
+  .arenaFields {
+    gap: 6px;
+    margin: 10px 0;
+  }
+  .arenaFields select {
+    font-size: 14px;
+  }
+  .arenaPanel.running .arenaFields label:not(:nth-child(4)),
+  .arenaPanel.running .arenaTeach,
+  .arenaPanel.running h2 {
+    display: none;
+  }
+  .arenaPanel.running .arenaFields {
+    display: block;
+  }
+  .arenaPanel.running .arenaFields label {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+  }
+  .arenaPanel.running .arenaFields select {
+    width: 54%;
+    margin: 0;
+  }
+  .courtLinks {
+    gap: clamp(10px, 3.3vw, 15px);
+    justify-content: center;
+  }
+  .courtLinks button,
+  .courtLinks #importGame {
+    font-size: clamp(14px, 3.85vw, 18px);
+  }
+  .courtLinks button + button:before {
+    display: none;
+  }
+  .choices label {
+    font-size: 14px;
+  }
+}
+@media (max-width: 800px) {
+  #arenaNorth {
+    padding-right: 34px;
+  }
+  #arenaNorth small {
+    font-size: 13px;
+  }
+  #arena .arenaPanel.running .arenaFields {
+    margin-block: 6px;
+  }
+  #arena .arenaPanel.running #arenaStatus {
+    margin-top: 6px;
+  }
+  #arena .arenaPanel.running #arenaStats {
+    margin-top: 14px;
+  }
+  #arena .arenaPanel.running #arenaAdvice {
+    min-height: 20px;
+  }
+}

@@ -88,7 +88,19 @@ export class LocalEngine {
     this.send("uci");
     await ready;
   }
-  async search(game, { ms, nodes, preferred, progress, candidates, fresh }) {
+  setStrength(elo = null) {
+    if (elo !== null && (!Number.isInteger(elo) || elo < 1320 || elo > 3190))
+      throw Error("Outside Stockfish's Elo range");
+    if ((this.limit ?? null) === elo) return;
+    if (elo !== null) this.send("setoption name UCI_Elo value " + elo);
+    this.send("setoption name UCI_LimitStrength value " + (elo !== null));
+    this.limit = elo;
+  }
+  async search(
+    game,
+    { ms, nodes, preferred, progress, candidates, fresh, elo = null },
+  ) {
+    this.setStrength(elo);
     const legal = game.moves({ verbose: true }).map((m) => m.lan);
     const log = game.history({ verbose: true });
     const start = log[0]?.before || game.fen();
@@ -126,12 +138,14 @@ export class LocalEngine {
         if (!legal.includes(move))
           return this.abort(Error("Illegal engine reply"));
         resolve({
-          move: nodes && pv && legal.includes(pv) ? pv : move,
+          // At limited strength Stockfish intentionally chooses a different
+          // bestmove from its principal variation. Respect that decision.
+          move: !elo && nodes && pv && legal.includes(pv) ? pv : move,
           depth: nodes || move === pv ? depth : 0,
           nodes: count,
           score,
           changes,
-          variation: (nodes && pv) || move === pv ? variation : [move],
+          variation: (!elo && nodes && pv) || move === pv ? variation : [move],
           full: !this.options.lite,
         });
       }

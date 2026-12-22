@@ -44,6 +44,12 @@ The browser stores up to 2,048 examples for this site and browser profile. Clear
 
 Choose **Train → Back up** to download `Jonathan-lessons.json`. On a new device or after upgrading the HTML file, use **Train → Restore**. The app validates the backup and merges it using the same depth rules as local training. A backup contains position records only. Export games separately with PGN.
 
+### Arena strength and teaching
+
+The [Arena guide](../README.md#watch-jonathan-against-stockfish) covers playback, series and saving. Both Stockfish 19 WASM builds in the repository advertise a UCI Elo range of 1320–3190. At 400–1200, Gambit starts from the lowest native setting and sometimes picks another legal move. Jonathan’s lower levels sample his policy with increasing randomness. Higher levels use the learned move or an engine-assisted choice, with assistance increasing up the ladder. Max searches up to 125,000 nodes per turn with the strength limit disabled. The hosted app attempts the full build for Max or a climb and can fall back to Lite. No preset is a certified rating.
+
+The teacher uses a separate Lite instance with a 16,000-node budget. When Jonathan differs, it checks his move with an 11,000-node search. A materially worse choice or missed forced mate can produce a correction. Only a new or improved correction counts. Training updates local neural adjustments using the teacher’s choice, including positions where Jonathan already agreed. Weak opponent moves are never teacher targets. The packaged base network remains unchanged. Stopping mid-game preserves saved position lessons and the last completed game’s weights. The paired **Test against original** under Database is separate from Arena matches.
+
 ### Train from local databases
 
 Open **Train → Database**. Select any number of PGN files or PGN text files, including gzip and Zstandard archives. Select **Train from games**. Keep the window open. The browser can process files larger than RAM by reading one chunk at a time. Decompression windows still need memory. See the [usage guide](../README.md#the-forge--train-from-your-own-database) for checkpoints and storage. The 600 half-move analysis limit applies only to the single-game review tool. Database imports skip individual games with more than 16,384 half-moves to bound memory for malformed records. For reliable separation, include a result such as `*` after each game. Use standard chess and PGN headers for custom FENs.
@@ -98,6 +104,7 @@ python -m pip install playwright
 python -m playwright install chromium
 python tools/check_browser.py
 python tools/check_teacher.py
+python tools/check_arena.py
 python tools/check_database.py
 python tools/check_forge.py
 python tools/check_browser.py http://127.0.0.1:4173/

@@ -54,6 +54,8 @@ const empty = () => ({ games: 0, rows: [] });
 function plot(r) {
   const n = r?.learned || 0,
     points = r?.points || [];
+  el("forgeUnit").textContent = r?.arena ? "Moves" : "Games";
+  el("forgeRate").textContent = r?.arena ? "Moves/s" : "Games/s";
   el("forgeGames").textContent = number(n);
   el("forgeHits").textContent = n ? pct(r.hits / n) : "—";
   el("forgeLoss").textContent = n ? (r.loss / n).toFixed(2) : "—";
@@ -448,6 +450,17 @@ export function databasePanel() {
   };
   return {
     stop,
+    active: () => !!job || !!trial,
+    rows: () => profile.rows,
+    canLearn: () => loaded && !pending && !job && !trial,
+    async saveArena(rows, record) {
+      if (!loaded || pending || job || trial) return false;
+      previous = profile;
+      profile = { games: profile.games + 1, rows };
+      history = [record, ...history].slice(0, 20);
+      await keep();
+      return storage === "on this device";
+    },
     forWorker(worker) {
       if (synced === worker) return undefined;
       synced = worker;
