@@ -40,6 +40,7 @@ def check(page, url):
     assert page.locator("#scores button").count() == len(line)
     assert page.inner_text("#report").count("Est. Elo") == 2
     page.locator("#scores button").nth(4).click()
+    page.click("#study")
     assert page.inner_text("#status") == "In review"
     page.wait_for_selector("svg.route")
     page.click("#prev")
@@ -88,6 +89,32 @@ def check(page, url):
     page.wait_for_timeout(3300)
     assert page.evaluate('JSON.parse(localStorage.getItem("vg-game")).moves.length') == 0
     print("Cancelled search stayed cancelled")
+    page.click("#home")
+    page.click("#importGame")
+    page.fill("#pgnText", "1. e4 bad")
+    page.click("#loadPgn")
+    assert page.inner_text("#pgnError")
+    page.fill("#pgnText", "1. f3 e5 2. g4 Qh4#")
+    page.click("#loadPgn")
+    page.wait_for_function('document.getElementById("reviewStatus").innerText.includes("reviewed")')
+    assert page.locator("#scores button").count() == 4
+    page.click("#rvNext")
+    page.click("#rvNext")
+    page.click("#compare")
+    page.click("#report .close")
+    page.evaluate("""() => {
+        localStorage.removeItem('vg-lessons-v1');
+        localStorage.setItem("vg-game", JSON.stringify({moves:["f3","e5","g4"],side:"b",level:"gentle"}));
+    }""")
+    page.reload()
+    page.click("#play")
+    page.click("#resign")
+    page.click("#giveup")
+    page.wait_for_function('document.getElementById("learning").textContent.includes("reviewed")')
+    page.reload()
+    records = page.evaluate('JSON.parse(localStorage.getItem("vg-lessons-v1"))')
+    assert any(r["correction"] and r["move"] != "g2g4" and "5P2" in r["fen"] for r in records)
+    print("Verified PGN import and automatic correction after reload")
 
 
 if __name__ == "__main__":

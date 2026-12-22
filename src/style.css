@@ -1202,3 +1202,195 @@ nav button:hover {
   text-decoration: underline;
   text-underline-offset: 5px;
 }
+#importGame,
+#credits {
+  display: block;
+  margin: 17px auto 0;
+  color: var(--gold);
+  font: 400 20px var(--serif);
+  text-decoration: underline;
+  text-underline-offset: 5px;
+}
+#pgnText {
+  width: 100%;
+  padding: 13px;
+  font:
+    15px/1.5 "DM Sans",
+    sans-serif;
+  color: var(--paper);
+  background: #1d1318;
+  border-radius: 7px;
+  border: 1px solid #94674c;
+  resize: vertical;
+}
+#pgnFile {
+  width: 100%;
+  margin-top: 12px;
+}
+#report {
+  width: min(1180px, 96vw);
+  max-width: none;
+  padding: 24px 30px;
+  max-height: 96svh;
+}
+#report h2 {
+  font-size: 32px;
+  margin-bottom: 16px;
+}
+.reviewLayout {
+  display: grid;
+  grid-template-columns: minmax(0, 1.05fr) minmax(420px, 1fr);
+  gap: 28px;
+  align-items: start;
+}
+.reviewLeft {
+  position: sticky;
+  top: 0;
+}
+.studyBoard {
+  display: grid;
+  grid-template-columns: 14px 1fr;
+  gap: 9px;
+  max-width: 64vh;
+  margin: auto;
+}
+#reviewBoard {
+  display: grid;
+  grid-template-columns: repeat(8, 1fr);
+  grid-template-rows: repeat(8, 1fr);
+  aspect-ratio: 1;
+  outline: 2px solid #ab7952;
+  background: #3a2924;
+}
+.evaluation {
+  position: relative;
+  background: #503730;
+  border: 1px solid #95674a;
+  border-radius: 4px;
+  overflow: hidden;
+}
+#meter {
+  background: var(--paper);
+  width: 100%;
+  height: 50%;
+  position: absolute;
+  bottom: 0;
+  transition: height 0.3s;
+}
+.medal {
+  font:
+    700 14px/1 Georgia,
+    serif;
+  display: inline-grid;
+  place-items: center;
+  vertical-align: middle;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  color: white;
+  margin-right: 6px;
+  box-shadow:
+    inset 0 0 0 1px #ffffff4d,
+    0 2px 3px #10080940;
+}
+#reviewBoard .medal {
+  position: absolute;
+  top: -7%;
+  right: -8%;
+  z-index: 2;
+  margin: 0;
+  outline: 2px solid #f8e1b7;
+}
+#scores .reportRow {
+  grid-template-columns: 11% 17% 36% 19% 17%;
+  font-size: 13px;
+}
+#scores .reportRow span:nth-child(3) {
+  text-align: left;
+}
+#scores button[aria-current="true"] {
+  background: #725035;
+}
+#scores {
+  max-height: 30vh;
+}
+#legend {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  margin-top: 10px;
+}
+.tools {
+  display: flex;
+  align-items: center;
+  justify-content: space-evenly;
+  gap: 4px;
+  margin: 14px 0 8px;
+}
+.tools button {
+  font: 17px var(--serif);
+  border-radius: 6px;
+  background: #543832;
+  color: #ffdc9d;
+  min-height: 34px;
+  min-width: 34px;
+  padding: 5px 10px;
+}
+.tools button:hover {
+  background: #714b3d;
+}
+#verdict {
+  font: 22px var(--serif);
+  margin-top: 12px;
+}
+#line {
+  font-size: 14px;
+  color: var(--muted);
+  line-height: 1.6;
+}
+#rvIndex {
+  font-size: 13px;
+}
+#report .summary b {
+  overflow-wrap: anywhere;
+}
+.summary section,
+.reviewRight,
+.reviewLeft {
+  min-width: 0;
+}
+@media (max-width: 900px) {
+  #report {
+    width: min(96vw, 570px);
+    padding: 22px 15px;
+  }
+  .reviewLayout {
+    display: block;
+  }
+  .reviewLeft {
+    position: static;
+    margin-bottom: 12px;
+  }
+  .studyBoard {
+    max-width: min(44vh, 90vw);
+  }
+  #scores .reportRow {
+    font-size: 12px;
+  }
+  .tools button {
+    font-size: 15px;
+    padding: 4px 7px;
+  }
+  .medal {
+    width: 20px;
+    height: 20px;
+    font-size: 12px;
+    margin-right: 3px;
+  }
+  #report h2 {
+    font-size: 25px;
+  }
+  #line {
+    font-size: 12px;
+  }
+}

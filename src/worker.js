@@ -30,7 +30,8 @@ self.onmessage = async ({ data }) => {
     }
     const legal = game.moves({ verbose: true });
     const known =
-      level !== "gentle" && legal.find((m) => m.lan === data.preferred);
+      (level !== "gentle" || data.corrected) &&
+      legal.find((m) => m.lan === data.preferred);
     const move =
       legal.find((m) => m.san.endsWith("#")) ||
       known ||

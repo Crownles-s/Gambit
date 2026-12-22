@@ -90,7 +90,9 @@ export class LocalEngine {
   }
   async search(game, { ms, nodes, preferred, progress, candidates, fresh }) {
     const legal = game.moves({ verbose: true }).map((m) => m.lan);
-    const moves = game.history({ verbose: true }).map((m) => m.lan);
+    const log = game.history({ verbose: true });
+    const start = log[0]?.before || game.fen();
+    const moves = log.map((m) => m.lan);
     if (fresh) this.send("ucinewgame");
     const shortlist = candidates?.filter((m) => legal.includes(m));
     const order = shortlist?.length
@@ -124,18 +126,20 @@ export class LocalEngine {
         if (!legal.includes(move))
           return this.abort(Error("Illegal engine reply"));
         resolve({
-          move,
-          depth: move === pv ? depth : 0,
+          move: nodes && pv && legal.includes(pv) ? pv : move,
+          depth: nodes || move === pv ? depth : 0,
           nodes: count,
           score,
           changes,
-          variation: move === pv ? variation : [move],
+          variation: (nodes && pv) || move === pv ? variation : [move],
           full: !this.options.lite,
         });
       }
     });
     this.send(
-      "position startpos" + (moves.length ? " moves " + moves.join(" ") : ""),
+      "position fen " +
+        start +
+        (moves.length ? " moves " + moves.join(" ") : ""),
     );
     this.send("go " + (nodes ? "nodes " + nodes : "movetime " + ms) + order);
     return result;

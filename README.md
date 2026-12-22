@@ -18,6 +18,8 @@ Open the local URL printed by Vite. Choose **Begin the duel** for a fresh board 
 - Search 3,865 lines by name, ECO code or moves. The board recognizes transpositions and remembers the last match.
 - Choose **Deep** for Stockfish 19. Use Adaptive or choose 1 to 60 seconds per move. The full engine loads on demand, about 95 MB. The portable HTML includes Stockfish Lite.
 - Choose **Train** for local self-play. Jonathan remembers up to 2,048 analyzed positions. Gentle and Classic adapt the neural policy from recent examples. Classic checks proposed moves with Stockfish Lite.
+- Paste a PGN, load a file or enter moves with **Analyze a game**. Use the chart and arrow keys to compare played moves with Stockfish’s suggestions.
+- After each duel, Jonathan reviews his moves locally and remembers corrections. Keep the tab open to finish. Interrupted reviews restart on your next visit if local storage is available.
 - Choose **Analyze** for both players’ moves, alternatives and a rough Elo range after eight out-of-book decisions per side. Select a move to study its position.
 - Revisit the **Chronicle**, seek counsel, save the PGN or back up learned positions from **Train**.
 

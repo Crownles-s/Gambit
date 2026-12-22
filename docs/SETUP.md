@@ -45,10 +45,18 @@ Choose **Train → Back up** to download `Jonathan-lessons.json`. On a new devic
 
 ### Review a duel
 
-1. Select **Analyze** on your turn or **Analyze game** at the end. Stockfish Lite runs locally. Close the report to stop. Reopening it on the same board continues the analysis.
-2. Compare both players’ scores and scroll through the move table. The graph shows White’s advantage above the center and Black’s below. Select a row or a bar to see the position just before the move and an arrow for Stockfish’s recommendation.
-3. In the Chronicle, use the arrows to step through the game. **Seek counsel** gives a fresh suggestion. **Train → Reviewed position** practices from the displayed position. **Return to game** restores the current board. The original PGN stays intact.
-4. **Review last duel** reopens your last completed game after a reload, until you start a new one.
+1. Select **Analyze** on your turn or **Analyze game** at the end. The hosted version uses full Stockfish 19 with a Lite fallback. The portable HTML uses Lite. Stockfish runs on your own device.
+2. Pick a graph bar or table row. The board shows what was played. **Show best** switches to the engine alternative. Use the left and right arrow keys to step through positions. Flip the board to study the other side.
+3. **Deeper review** increases the node budget from 36,000 to 140,000 per initial search. The report may take longer on slower machines. See **Move symbols** for the legend. Evaluation scores favor White when positive. A signed M indicates a forced mate.
+4. **Study on board** revisits the position before a selected move from your duel. Use **Train → Reviewed position** to practice it. **Return to game** restores your live position and keeps the PGN intact. **Review last duel** reopens the last finished game until a new game starts.
+
+### Analyze another game
+
+From the home screen select **Analyze a game**. Paste one PGN, choose a PGN or text file, or type a move list such as `1. f3 e5 2. g4 Qh4#`. Use standard chess notation and one main line of up to 600 half-moves. Imported games remain separate from the current duel and Jonathan’s lessons. Custom starting positions use the PGN SetUp and FEN headers.
+
+### Automatic lessons
+
+After checkmate, resignation or a draw, Gambit queues the finished duel. The result dialog shows progress. Reviewing a completed game continues if you close the report. You can play another game while it runs. Interrupted jobs restart on the next visit to the same browser origin if storage is available. If local storage is blocked, leave the tab open. Use **Train → Clear learned moves** to remove corrections and cancel pending learning. Use **Back up** before moving the HTML file or changing browsers.
 
 The review displays a rough Elo comparison separately for each side after eight non-forced decisions outside the recognized opening. An early mate may end the game before either player has a range. See [how the estimates work](MODEL.md#analysis-and-elo-comparisons) for limits.
 

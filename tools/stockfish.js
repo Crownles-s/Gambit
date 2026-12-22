@@ -7,3 +7,15 @@ for (const suffix of ["", "-single", "-lite-single"]) {
     copyFileSync("node_modules/stockfish/bin/" + file, dest + "/" + file);
   }
 }
+import { readFileSync, readdirSync, writeFileSync } from "node:fs";
+const notices = [
+  "pieces/LICENSE",
+  "OPENINGS-LICENSE.txt",
+  ...readdirSync("public/licenses").map((n) => "licenses/" + n),
+];
+writeFileSync(
+  "public/notices.txt",
+  notices
+    .map((n) => n + "\n" + readFileSync("public/" + n, "utf8"))
+    .join("\n\n"),
+);

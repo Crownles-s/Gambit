@@ -1,160 +1,417 @@
+import { Chess } from "chess.js";
 import { LocalEngine } from "./stockfish.js";
-import { evaluatePosition, grade, summarize, variation } from "./analysis.js";
-import { replay } from "./engine.js";
+import { summarize, quality } from "./analysis.js";
+import { marks, judge, parseGame } from "./judge.js";
+import { asset } from "./assets.js";
 
 const el = (id) => document.getElementById(id);
 const report = el("report");
-let active,
-  lastGame,
-  positions = [];
-const element = (tag, label) => {
+const make = (tag, text = "") => {
   const node = document.createElement(tag);
-  node.textContent = label;
+  node.textContent = text;
   return node;
 };
-function stats(id, name, rows, side) {
-  const { count, band, loss, errors, total } = summarize(rows, side);
+const pieces = {
+  p: "pawn",
+  n: "knight",
+  b: "bishop",
+  r: "rook",
+  q: "queen",
+  k: "king",
+};
+let current,
+  selected = 0,
+  flipped = false,
+  alternative = false,
+  study,
+  background;
+const cache = new Map();
+function persist(queue) {
+  try {
+    localStorage.setItem("vg-pending-reviews", JSON.stringify(queue));
+  } catch {}
+}
+let queue = [];
+try {
+  queue = JSON.parse(localStorage.getItem("vg-pending-reviews")) || [];
+  if (!Array.isArray(queue)) queue = [];
+} catch {}
+function jobFor(game, start, side, book, deep = false, imported = false) {
+  const moves = game.history({ verbose: true });
+  const key = JSON.stringify([
+    moves[0]?.before,
+    moves.map((m) => m.lan),
+    start,
+    side,
+    deep,
+    imported,
+    imported ? game.getHeaders() : null,
+  ]);
+  if (!cache.has(key)) {
+    if (cache.size >= 5) cache.delete(cache.keys().next().value);
+    cache.set(key, {
+      key,
+      side,
+      book,
+      start,
+      moves,
+      rows: [],
+      deep,
+      corrections: 0,
+      headers: game.getHeaders(),
+    });
+  }
+  return cache.get(key);
+}
+function notify(j) {
+  const message =
+    j.error ||
+    (j.name || "Loading Stockfish…") +
+      " · " +
+      j.rows.length +
+      " / " +
+      (j.moves.length - j.start) +
+      (j.done ? " moves reviewed" : " moves") +
+      (j.auto ? " · " + j.corrections + " corrections" : "");
+  if (current === j) {
+    el("reviewProgress").value = j.rows.length;
+    el("reviewStatus").textContent = message;
+  }
+  if (background === j) el("learning").textContent = message;
+}
+async function run(j, remember) {
+  if (j.task) return j.task;
+  if (j.done) return;
+  j.error = null;
+  j.task = (async () => {
+    try {
+      for (const lite of window.gambitFiles ? [true] : [false, true]) {
+        j.engine = new LocalEngine(lite);
+        if (!lite)
+          j.engine.options.threads = Math.min(3, j.engine.options.threads);
+        try {
+          await j.engine.init();
+          break;
+        } catch (error) {
+          j.engine.close();
+          if (lite || j.cancelled) throw error;
+        }
+      }
+      j.name = j.engine.options.lite ? "Stockfish 19 Lite" : "Stockfish 19";
+      notify(j);
+      const board = new Chess(j.moves[0].before);
+      for (let i = 0; i < j.moves.length; i++) {
+        const move = j.moves[i];
+        if (j.cancelled) return;
+        if (i >= j.start + j.rows.length) {
+          const row = await judge(
+            j.engine,
+            board,
+            move,
+            i < j.book,
+            j.deep ? 140000 : 36000,
+          );
+          if (j.cancelled) return;
+          if (
+            j.auto &&
+            move.color !== j.side &&
+            row.loss >= 1 &&
+            row.best.move !== move.lan
+          ) {
+            if (
+              remember(board, {
+                ...row.best,
+                correction: true,
+                replaces: move.lan,
+              })
+            )
+              j.corrections++;
+          } else if (!j.imported && !j.auto) remember(board, row.best);
+          j.rows.push(row);
+          if (current === j) add(row, j.rows.length - 1);
+          notify(j);
+        }
+        board.move(move);
+      }
+      j.done = true;
+    } catch (e) {
+      if (!j.cancelled)
+        j.error = "Review interrupted. Reopen to retry. " + e.message;
+    } finally {
+      j.engine?.close();
+      j.task = null;
+      notify(j);
+    }
+  })();
+  return j.task;
+}
+let draining = false;
+export async function learnFinished(remember, game, side, start, book) {
+  if (game && game.history().length > start) {
+    queue.push({ moves: game.history(), side, start, book });
+    persist(queue);
+  }
+  if (draining) return;
+  draining = true;
+  try {
+    while (queue.length) {
+      const item = queue[0],
+        copy = new Chess();
+      try {
+        for (const m of item.moves) copy.move(m);
+      } catch {
+        queue.shift();
+        persist(queue);
+        continue;
+      }
+      const j = (background = jobFor(copy, item.start, item.side, item.book));
+      if (!j.auto || j.done) {
+        j.rows = [];
+        j.done = false;
+        j.corrections = 0;
+      }
+      j.auto = true;
+      j.cancelled = false;
+      notify(j);
+      await run(j, remember);
+      if (!j.done) break;
+      queue.shift();
+      persist(queue);
+    }
+  } finally {
+    draining = false;
+  }
+}
+export function forgetPending() {
+  queue = [];
+  persist(queue);
+  if (background?.task) {
+    background.cancelled = true;
+    background.engine?.close();
+  }
+  cache.clear();
+}
+function badge(verdict) {
+  const [mark, color] = marks[verdict],
+    icon = make("b", mark);
+  icon.className = "medal";
+  icon.title = verdict;
+  icon.style.background = color;
+  icon.setAttribute("aria-label", verdict);
+  return icon;
+}
+function stats(id, name, side) {
+  const { count, band, loss, errors, total } = summarize(current.rows, side);
   el(id).replaceChildren(
-    element("b", name + " · " + (side === "w" ? "White" : "Black")),
-    element("strong", band ? "Est. Elo " + band : count + " / 8 out of book"),
-    element(
+    make("b", name + " · " + (side === "w" ? "White" : "Black")),
+    make("strong", band ? "Est. Elo " + band : count + " / 8 out of book"),
+    make(
       "small",
       total
-        ? "Avg. loss " +
-            loss.toFixed(1) +
-            " · " +
-            errors +
-            (errors === 1 ? " major error" : " major errors")
+        ? "Avg. loss " + loss.toFixed(1) + " · " + errors + " major"
         : "Awaiting moves",
     ),
   );
 }
-function stop() {
-  active?.close();
-  active = null;
+function add(row, index) {
+  const { played: m, verdict, after, line } = row;
+  const number = m.before.split(" ")[5] + (m.color === "w" ? "." : "…");
+  const button = make("button");
+  button.className = "reportRow";
+  button.dataset.verdict = verdict;
+  const tag = make("span", verdict);
+  tag.prepend(badge(verdict));
+  button.append(
+    make("span", number),
+    make("span", m.san),
+    tag,
+    make("span", line[0] || "—"),
+    make("span", after.label),
+  );
+  button.onclick = () => pick(index);
+  el("scores").append(button);
+  const bar = make("button");
+  const delta = 50 * Math.tanh(after.value / 350);
+  bar.style.setProperty("--gap", Math.abs(delta) + "%");
+  bar.className = delta >= 0 ? "white" : "black";
+  bar.title = number + m.san + " · " + after.label;
+  bar.setAttribute("aria-label", bar.title);
+  bar.onclick = button.onclick;
+  el("graph").append(bar);
+  const white = current.side === "w";
+  stats(
+    "youStats",
+    current.imported
+      ? current.headers.White?.replace(/^\?$/, "White") || "White"
+      : "You",
+    white ? "w" : "b",
+  );
+  stats(
+    "botStats",
+    current.imported
+      ? current.headers.Black?.replace(/^\?$/, "Black") || "Black"
+      : "Jonathan",
+    white ? "b" : "w",
+  );
+  if (index === 0) pick(0);
+  else el("rvNext").disabled = selected >= index;
 }
-report.addEventListener("close", stop);
-
-export async function showReport(
+function pick(index, best = false) {
+  const row = current?.rows[index];
+  if (!row) return;
+  selected = index;
+  alternative = best;
+  const m = row.played,
+    board = new Chess(m.before),
+    move = board.move(best ? row.best.move : m.lan);
+  drawBoard(board, move, best ? "Best" : row.verdict);
+  const value = best ? row.best : row.after;
+  el("meter").style.height = quality(value.value) + "%";
+  el("verdict").replaceChildren(
+    badge(best ? "Best" : row.verdict),
+    move.san + " · " + (best ? "Best" : row.verdict) + "   /   " + value.label,
+  );
+  el("line").textContent =
+    "Best line   " + row.line.join("  ") + "  ·  depth " + row.best.depth;
+  el("compare").textContent = best
+    ? "Show played " + m.san
+    : "Show best " + row.line[0];
+  el("compare").disabled = m.lan === row.best.move;
+  el("rvPrev").disabled = !index;
+  el("rvNext").disabled = index === current.rows.length - 1;
+  el("rvIndex").textContent =
+    index + 1 + " / " + (current.moves.length - current.start);
+  const table = el("scores");
+  table.querySelector("[aria-current]")?.removeAttribute("aria-current");
+  const item = table.children[index];
+  item.setAttribute("aria-current", "true");
+  table.scrollTop +=
+    item.getBoundingClientRect().top -
+    table.getBoundingClientRect().top -
+    table.clientHeight / 2;
+}
+function drawBoard(board, move, verdict) {
+  el("meter").parentNode.style.transform = flipped ? "rotate(180deg)" : "none";
+  const pos = el("reviewBoard");
+  pos.replaceChildren();
+  for (let i = 0; i < 64; i++) {
+    const k = flipped ? 63 - i : i;
+    const sq = "abcdefgh"[k % 8] + (8 - Math.floor(k / 8)),
+      piece = board.get(sq);
+    const tile = make("div");
+    tile.className =
+      "cell" +
+      (((k % 8) + Math.floor(k / 8)) % 2 ? " dark" : "") +
+      (sq === move.from || sq === move.to ? " last" : "");
+    if (piece) {
+      const img = make("img");
+      img.src = asset(
+        "./pieces/" +
+          (piece.color === "w" ? "light" : "dark") +
+          "-" +
+          pieces[piece.type] +
+          ".png",
+      );
+      img.alt = sq + " " + pieces[piece.type];
+      tile.append(img);
+    }
+    if (i % 8 === 0) tile.append(make("b", sq[1]));
+    if (i >= 56) {
+      const letter = make("b", sq[0]);
+      letter.className = "file";
+      tile.append(letter);
+    }
+    if (sq === move.to) tile.append(badge(verdict));
+    pos.append(tile);
+  }
+}
+el("rvPrev").onclick = () => pick(selected - 1);
+el("rvNext").onclick = () => pick(selected + 1);
+el("rvFlip").onclick = () => {
+  flipped = !flipped;
+  pick(selected, alternative);
+};
+el("compare").onclick = () => pick(selected, !alternative);
+el("study").onclick = () => {
+  const row = current.rows[selected];
+  if (!row) return;
+  const ply = current.start + selected;
+  report.close();
+  study(ply, { ...row.best, line: row.line }, row.played, row);
+};
+report.onkeydown = (e) => {
+  if (["ArrowLeft", "ArrowRight"].includes(e.key)) {
+    e.preventDefault();
+    pick(selected + (e.key === "ArrowLeft" ? -1 : 1));
+  }
+};
+function dismiss() {
+  if (current && !current.auto && current.task) {
+    current.cancelled = true;
+    current.engine.close();
+    cache.delete(current.key);
+  }
+  current = null;
+}
+report.addEventListener("close", () => {
+  if (!report.open) dismiss();
+});
+export function showReport(
   game,
   side,
-  startPly,
-  study,
-  learn,
-  bookPly = 0,
+  start,
+  callback,
+  remember,
+  book = 0,
+  deep = false,
 ) {
-  stop();
-  const moves = game.history({ verbose: true });
-  const entries = [];
-  const key = moves.map((m) => m.lan).join(" ");
-  if (key !== lastGame) {
-    positions = [];
-    lastGame = key;
-  }
-  const progress = el("reviewProgress"),
-    status = el("reviewStatus");
-  progress.max = Math.max(1, moves.length - startPly);
-  progress.value = 0;
-  const table = el("scores"),
-    graph = el("graph");
-  table.replaceChildren();
-  graph.replaceChildren();
-  const refresh = () => {
-    stats("youStats", "You", entries, side);
-    stats("botStats", "Jonathan", entries, side === "w" ? "b" : "w");
-  };
-  refresh();
-  report.showModal();
+  dismiss();
+  const j = (current = jobFor(game, start, side || "w", book, deep, !side));
+  j.imported = !side;
+  study = callback;
+  flipped = side === "b";
+  selected = 0;
+  alternative = false;
+  el("study").hidden = !callback;
+  el("deepen").disabled = deep;
+  el("deepen").onclick = () =>
+    showReport(game, side, start, callback, remember, book, true);
+  for (const id of [
+    "scores",
+    "graph",
+    "reviewBoard",
+    "verdict",
+    "line",
+    "youStats",
+    "botStats",
+    "rvIndex",
+  ])
+    el(id).replaceChildren();
+  for (const id of ["compare", "study", "rvNext", "rvPrev"])
+    el(id).disabled = false;
+  el("reviewProgress").max = j.moves.length - start;
+  if (!report.open) report.showModal();
   report.scrollTop = 0;
-  if (moves.length <= startPly) {
-    status.textContent = "Play a move after the opening to begin analysis.";
-    return;
+  if (!j.rows.length) {
+    drawBoard(new Chess(j.moves[start].before), {}, null);
+    el("meter").style.height = "50%";
+    el("line").textContent = "Analyzing the opening position…";
+    el("compare").disabled =
+      el("rvNext").disabled =
+      el("rvPrev").disabled =
+        true;
   }
-  status.textContent = "Preparing Stockfish 19 Lite…";
-  const engine = (active = new LocalEngine(true));
-  try {
-    const board = replay(moves.slice(0, startPly).map((m) => m.lan));
-    let initialized = false;
-    for (let i = startPly; i <= moves.length; i++) {
-      if (active !== engine || !report.open) return;
-      if (!positions[i]) {
-        const terminal = board.isGameOver();
-        if (!terminal && !initialized) {
-          await engine.init();
-          if (active !== engine) return;
-          initialized = true;
-        }
-        const result = terminal
-          ? null
-          : await engine.search(board, { nodes: 12000, fresh: true });
-        if (active !== engine || !report.open) return;
-        positions[i] = {
-          ...evaluatePosition(board, result),
-          move: result?.move,
-          line: result ? variation(board, result.variation) : [],
-          forced: !terminal && board.moves().length === 1,
-        };
-        if (result) learn(board, result);
-      }
-      if (i > startPly) {
-        const before = positions[i - 1],
-          after = positions[i],
-          played = moves[i - 1];
-        const row = {
-          ...grade(before, after, played, before.forced),
-          color: played.color,
-          book: i <= bookPly,
-        };
-        entries.push(row);
-        const num = Math.ceil(i / 2) + (played.color === "w" ? "." : "…");
-        const button = element("button", "");
-        button.className = "reportRow";
-        button.dataset.verdict = row.verdict;
-        button.title = "Review " + num + " " + played.san;
-        button.append(
-          ...[
-            num,
-            played.san,
-            row.verdict,
-            before.line[0] || "—",
-            after.label,
-          ].map((v) => element("span", v)),
-        );
-        button.onclick = () => {
-          report.close();
-          study(i - 1, before, played, row);
-        };
-        table.append(button);
-        const bar = element("button", "");
-        const delta = 50 * Math.tanh(after.value / 350);
-        bar.style.setProperty("--gap", Math.abs(delta) + "%");
-
-        bar.className = delta >= 0 ? "white" : "black";
-        bar.title = num + " " + played.san + " · " + after.label;
-        bar.setAttribute("aria-label", bar.title);
-        bar.onclick = button.onclick;
-        graph.append(bar);
-        progress.value = entries.length;
-        status.textContent =
-          "Stockfish Lite · " +
-          entries.length +
-          " of " +
-          progress.max +
-          " moves";
-        refresh();
-      }
-      if (i < moves.length) board.move(moves[i]);
-    }
-    status.textContent =
-      "Stockfish 19 Lite · " +
-      entries.length +
-      " moves reviewed" +
-      (startPly ? " · opening skipped" : "");
-  } catch (error) {
-    if (active === engine)
-      status.textContent =
-        "Analysis interrupted. Reopen to retry. " + error.message;
-  } finally {
-    if (active === engine) stop();
-  }
+  j.rows.forEach(add);
+  notify(j);
+  run(j, remember);
+}
+export function importGame(text, bookPly) {
+  const game = parseGame(text);
+  el("importer").close();
+  showReport(game, null, 0, null, null, bookPly(game));
+}
+for (const name of Object.keys(marks)) {
+  const tag = make("span", name);
+  tag.prepend(badge(name));
+  el("legend").append(tag);
 }

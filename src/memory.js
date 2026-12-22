@@ -28,24 +28,56 @@ export class Lessons {
     const { move, depth, nodes, full } = result;
     if (depth < 4 || !game.moves({ verbose: true }).some((m) => m.lan === move))
       return false;
-    return this.accept({ fen: position(game), move, depth, nodes, full });
+    return this.accept({
+      fen: position(game),
+      move,
+      depth,
+      nodes,
+      full,
+      correction: result.correction === true,
+      replaces: result.replaces,
+    });
   }
-  accept({ fen, move, depth, nodes, full }) {
+  accept({ fen, move, depth, nodes, full, correction = false, replaces }) {
     const old = this.records.get(fen);
     if (
+      old?.correction &&
+      !correction &&
+      old.move !== move &&
+      depth <= old.depth + 2
+    )
+      return false;
+    correction = correction || !!(old?.correction && old.move === move);
+    if (old && correction && !old.correction && old.move === move) {
+      old.correction = true;
+      return true;
+    }
+    if (
       old &&
+      !(correction && replaces === old.move) &&
+      !(
+        correction &&
+        !old.correction &&
+        old.move !== move &&
+        depth + 2 >= old.depth
+      ) &&
       (old.depth > depth ||
         (old.depth === depth &&
           (old.full !== full ? old.full : old.nodes >= nodes)))
     )
       return false;
     this.records.delete(fen);
-    this.records.set(fen, { fen, move, depth, nodes, full });
+    this.records.set(fen, { fen, move, depth, nodes, full, correction });
     if (this.records.size > capacity) {
       // Evict the oldest of the shallowest searches.
       let victim;
       for (const item of this.records.values())
-        if (!victim || item.depth < victim.depth) victim = item;
+        if (
+          !victim ||
+          Number(item.correction) < Number(victim.correction) ||
+          (item.correction === victim.correction && item.depth < victim.depth)
+        )
+          victim = item;
       this.records.delete(victim.fen);
       if (victim.fen === fen) return false;
     }
@@ -82,7 +114,13 @@ export async function importLessons(doc, Chess) {
     const pos = new Chess(fen + " 1");
     if (
       position(pos) !== fen ||
-      !result.learn(pos, { move, depth, nodes, full })
+      !result.learn(pos, {
+        move,
+        depth,
+        nodes,
+        full,
+        correction: entry.correction === true,
+      })
     )
       throw Error("Invalid position");
     if (i % 32 === 31) await new Promise((resolve) => setTimeout(resolve, 0));

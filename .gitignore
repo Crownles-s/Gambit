@@ -19,3 +19,4 @@ build/
 
 !models/jonathan.pt
 public/stockfish/
+public/notices.txt

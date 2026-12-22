@@ -51,6 +51,7 @@
         <button class="cta" id="play">
           <i data-lucide="play"></i><span>Begin the duel</span>
         </button>
+        <button id="importGame" data-open="importer">Analyze a game</button>
         <button id="lastDuel" hidden>Review last duel</button>
       </div>
     </main>
@@ -117,43 +118,98 @@
         <button id="new" class="cta">New duel</button>
       </aside>
     </main>
+    <dialog id="importer">
+      <button class="close" aria-label="Close"><i data-lucide="x"></i></button>
+      <h2>Analyze a game</h2>
+      <p>
+        Paste one PGN or a list of moves in algebraic notation. Your duel and
+        Jonathan’s memory stay unchanged.
+      </p>
+      <textarea
+        id="pgnText"
+        rows="7"
+        placeholder="1. e4 e5 2. Nf3 Nc6 3. Bb5 a6"
+        aria-label="Chess game"
+      ></textarea>
+      <input
+        type="file"
+        accept=".pgn,.txt"
+        id="pgnFile"
+        aria-label="Select a PGN file"
+      />
+      <p id="pgnError" role="alert"></p>
+      <button class="cta" id="loadPgn">Analyze game</button>
+    </dialog>
     <dialog id="report" aria-labelledby="reportTitle">
       <button class="close" aria-label="Close"><i data-lucide="x"></i></button>
       <h2 id="reportTitle">The King’s Chronicle</h2>
-      <div class="summary">
-        <section id="youStats"></section>
-        <section id="botStats"></section>
+      <div class="reviewLayout">
+        <section class="reviewLeft">
+          <div class="studyBoard">
+            <div class="evaluation"><div id="meter"></div></div>
+            <div id="reviewBoard"></div>
+          </div>
+          <div class="tools">
+            <button id="rvFlip">Flip</button
+            ><button id="rvPrev" aria-label="Previous move">❮</button
+            ><span id="rvIndex"></span
+            ><button id="rvNext" aria-label="Next move">❯</button
+            ><button id="compare">Best</button>
+          </div>
+          <div id="verdict"></div>
+          <div id="line"></div>
+        </section>
+        <section class="reviewRight">
+          <div class="summary">
+            <section id="youStats"></section>
+            <section id="botStats"></section>
+          </div>
+          <progress
+            id="reviewProgress"
+            value="0"
+            max="1"
+            aria-label="Positions analyzed"
+          ></progress>
+          <p id="reviewStatus" role="status"></p>
+          <div id="graph" aria-label="White’s advantage after each move"></div>
+          <p class="credit" id="key">
+            White above the line · Black below · Select a move to study it
+          </p>
+          <div class="reportRow columnNames">
+            <span>Move</span><span>Played</span><span>Verdict</span
+            ><span>Best</span><span>Eval</span>
+          </div>
+          <div id="scores"></div>
+          <div class="tools">
+            <button id="study">Study on board</button
+            ><button id="deepen">Deeper review</button>
+          </div>
+          <details>
+            <summary>Move symbols</summary>
+            <div id="legend"></div>
+            <p>
+              Brilliant marks a strong material offer with a clear edge over the
+              alternatives. Great marks a uniquely strong move. Miss means a
+              winning chance slipped away. These are Gambit’s own estimates.
+            </p>
+          </details>
+          <details>
+            <summary>About the estimates</summary>
+            <p>
+              Stockfish 19 evaluates each position on this device. Positive
+              scores favor White. Average loss measures the drop per decision on
+              a 0–100 scale. Lower is better. Major errors lose at least eight
+              points.
+            </p>
+            <p>
+              After eight decisions, the estimated Elo band compares average
+              loss with five Stockfish strength presets. The estimate excludes
+              forced moves and recognized opening lines. A single game is noisy.
+              Use the estimate for practice only.
+            </p>
+          </details>
+        </section>
       </div>
-      <progress
-        id="reviewProgress"
-        value="0"
-        max="1"
-        aria-label="Positions analyzed"
-      ></progress>
-      <p id="reviewStatus" role="status"></p>
-      <div id="graph" aria-label="White’s advantage after each move"></div>
-      <p class="credit" id="key">
-        White above the line · Black below · Select a move to study it
-      </p>
-      <div class="reportRow columnNames">
-        <span>Move</span><span>Played</span><span>Verdict</span><span>Best</span
-        ><span>Eval</span>
-      </div>
-      <div id="scores"></div>
-      <details>
-        <summary>About the estimates</summary>
-        <p>
-          Stockfish 19 Lite evaluates each position on this device. Positive
-          scores favor White. Average loss measures the drop per decision on a
-          0–100 scale. Lower is better. Major errors lose at least eight points.
-        </p>
-        <p>
-          After eight decisions, the estimated Elo band compares average loss
-          with five Stockfish strength presets. The estimate excludes forced
-          moves and recognized opening lines. A single game is noisy. Use the
-          estimate for practice only.
-        </p>
-      </details>
     </dialog>
     <dialog id="book">
       <button class="close" aria-label="Close"><i data-lucide="x"></i></button>
@@ -305,6 +361,29 @@
     <dialog id="about">
       <button class="close" aria-label="Close"><i data-lucide="x"></i></button>
       <h2>Knight of the Board</h2>
+      <p class="credit">
+        After each duel, Stockfish reviews Jonathan’s mistakes on this device.
+        Keep this tab open to finish. Pending games resume on your next visit
+        when browser storage is available.
+      </p>
+      <p class="credit">
+        Stockfish by the Stockfish developers · WebAssembly port by Nathan Rugg
+        and contributors ·
+        <a href="https://github.com/jhlywa/chess.js">chess.js</a> by Jeff Hlywa
+        and contributors ·
+        <a href="https://github.com/lichess-org/chess-openings"
+          >Lichess opening data</a
+        >
+        (CC0) ·
+        <a href="https://github.com/usefulmove/chessdb"
+          >Alekhine game collection</a
+        >
+        · <a href="https://lucide.dev">Lucide</a> icons · Fonts via Fontsource
+        (Pirata One, Almendra, DM Sans, Pixelify Sans). The review layout draws
+        inspiration from Chess.com. Gambit uses independent move
+        classifications.
+      </p>
+      <button id="credits">Download license notices</button>
       <p>
         Jonathan’s network learned from historical games and engine self-play.
         In Classic, it also checks replies. Deep uses Stockfish 19 with neural
@@ -365,6 +444,7 @@
       ><img src="./pieces/light-king.png" alt="" />
       <h2></h2>
       <p></p>
+      <p id="learning" role="status"></p>
       <button class="cta" id="endReview">Analyze game</button>
       <button id="again">Rematch</button
       ><button class="close link">Review the game</button>

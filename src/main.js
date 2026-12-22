@@ -1,4 +1,9 @@
-import { showReport } from "./report.js";
+import {
+  showReport,
+  learnFinished,
+  forgetPending,
+  importGame,
+} from "./report.js";
 import { variation, shouldOverride } from "./analysis.js";
 import { LocalEngine } from "./stockfish.js";
 import { Lessons, importLessons } from "./memory.js";
@@ -577,6 +582,11 @@ function showEnd() {
   dialog.querySelector("p").textContent = result[1];
   el("endReview").hidden = game.history().length <= startPly;
   dialog.showModal();
+  engine?.close();
+  engine = null;
+  el("learning").textContent = "";
+
+  learnFinished(remember, game, side, startPly, current?.ply || 0);
 }
 function commit(move, animate = true) {
   selected = null;
@@ -732,6 +742,9 @@ async function respond() {
       level,
       moves: history(),
       preferred,
+      corrected: lessons.records.get(
+        game.fen().split(" ").slice(0, 5).join(" "),
+      )?.correction,
       examples: lessons.list().slice(-96),
       url: asset("./policy.bin"),
     });
@@ -1003,6 +1016,7 @@ el("forget").onclick = () => {
     el("forget").textContent = "Confirm clear";
     return;
   }
+  forgetPending();
   lessons.records.clear();
   saveLessons();
   el("forget").textContent = "Clear learned moves";
@@ -1144,7 +1158,11 @@ function showLine(move, line, prefix) {
   drawRoute(move);
 }
 function remember(board, result) {
-  if (lessons.learn(board, result)) saveLessons();
+  if (lessons.learn(board, result)) {
+    saveLessons();
+    return true;
+  }
+  return false;
 }
 el("hint").onclick = async () => {
   if (pending) return;
@@ -1236,3 +1254,37 @@ el("lessonFile").onchange = async (event) => {
     el("startTrain").disabled = pending || !!trainer;
   }
 };
+
+el("pgnFile").onchange = async (e) => {
+  const file = e.target.files[0];
+  if (!file) return;
+  if (file.size > 150000) {
+    el("pgnError").textContent = "Choose one game under 150 KB.";
+    return;
+  }
+  el("pgnText").value = await file.text();
+  el("pgnError").textContent = "";
+};
+el("loadPgn").onclick = () => {
+  try {
+    importGame(el("pgnText").value, (g) =>
+      book ? identify(g, book)?.ply || 0 : 0,
+    );
+    el("pgnError").textContent = "";
+  } catch (error) {
+    el("pgnError").textContent =
+      "Check the game. " + error.message.slice(0, 110);
+  }
+};
+el("credits").onclick = async () => {
+  const a = document.createElement("a");
+  a.download = "Gambit-licenses.txt";
+  a.href = window.gambitFiles
+    ? URL.createObjectURL(
+        new Blob([el("licenses").textContent], { type: "text/plain" }),
+      )
+    : asset("./notices.txt");
+  a.click();
+  if (window.gambitFiles) setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+};
+learnFinished(remember);
