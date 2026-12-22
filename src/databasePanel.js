@@ -1,3 +1,6 @@
+import { Chess } from "chess.js";
+import { LocalEngine } from "./stockfish.js";
+import { runTrial } from "./trial.js";
 import DatabaseWorker from "./databaseWorker.js?worker&inline";
 import { asset } from "./assets.js";
 
@@ -78,6 +81,28 @@ function plot(r) {
 }
 
 export function databasePanel() {
+  let teacher, trial;
+  const teacherChoice = el("teacher");
+  el("benchmark").onclick = async () => {
+    if (trial) {
+      trial.abort();
+      return;
+    }
+    trial = new AbortController();
+    render();
+    try {
+      await runTrial(
+        profile.rows,
+        trial.signal,
+        (t) => (el("trialStatus").textContent = t),
+      );
+    } catch (e) {
+      el("trialStatus").textContent = e.message;
+    } finally {
+      trial = null;
+      render();
+    }
+  };
   const input = el("archives"),
     button = el("runDatabase"),
     status = el("databaseStatus"),
@@ -102,15 +127,21 @@ export function databasePanel() {
       locked = busy || !loaded;
     const selected = files(),
       match = pending && sameFiles(selected, pending.files);
-    input.disabled = locked;
-    el("selfTab").disabled = busy;
+    teacherChoice.disabled = !!pending || locked || !!trial;
+    if (pending) teacherChoice.value = String(pending.nodes || 0);
+    el("benchmark").disabled = locked || !!pending;
+    el("benchmark").textContent = trial
+      ? "Stop match"
+      : "Test against original";
+    input.disabled = locked || !!trial;
+    el("selfTab").disabled = busy || !!trial;
     for (const id of [
       "importModel",
       "undoModel",
       "resetDatabase",
       "exportModel",
     ])
-      el(id).disabled = locked || !!pending;
+      el(id).disabled = locked || !!pending || !!trial;
     undo.disabled ||= !previous;
     reset.disabled ||= !profile.games;
     el("exportModel").disabled ||= !profile.games;
@@ -122,7 +153,10 @@ export function databasePanel() {
         ? "Resume training"
         : "Train from games";
     button.disabled =
-      pausing || !loaded || (!busy && (pending ? !match : !selected.length));
+      !!trial ||
+      pausing ||
+      !loaded ||
+      (!busy && (pending ? !match : !selected.length));
     finish.hidden = busy || !pending;
     el("fileInfo").textContent = selected.length
       ? (selected.length === 1
@@ -226,19 +260,29 @@ export function databasePanel() {
     render();
   };
   function stop() {
+    trial?.abort();
     if (!job || pausing) return;
     pausing = true;
     job.postMessage({ pause: true });
     render();
   }
   function end() {
+    teacher?.close();
+    teacher = null;
     job?.terminate();
     job = null;
     pausing = false;
   }
   function complete(result) {
     const r = pending;
-    history = [{ ...r, result, finished: Date.now() }, ...history].slice(0, 20);
+    history = [
+      {
+        ...r,
+        result: (r.nodes ? "Stockfish · " : "Played · ") + result,
+        finished: Date.now(),
+      },
+      ...history,
+    ].slice(0, 20);
     pending = null;
     status.textContent =
       result +
@@ -260,6 +304,7 @@ export function databasePanel() {
     if (!pending) {
       previous = profile;
       pending = {
+        nodes: Number(teacherChoice.value),
         files: files().map(({ name, size, lastModified }) => ({
           name,
           size,
@@ -294,8 +339,25 @@ export function databasePanel() {
         if (job === session)
           fail("Trainer stopped. Resume from the saved game.");
       };
-      session.onmessage = ({ data }) => {
+      session.onmessage = async ({ data }) => {
         if (session !== job) return;
+        if (data.fen) {
+          try {
+            if (!teacher) {
+              teacher = new LocalEngine(true);
+              await teacher.init();
+            }
+            if (job !== session) return;
+            const result = await teacher.search(new Chess(data.fen), {
+              nodes: pending.nodes,
+            });
+            if (job === session) session.postMessage({ reply: result.move });
+          } catch (e) {
+            if (job === session)
+              fail("Stockfish stopped. Resume to retry. " + e.message);
+          }
+          return;
+        }
         if (data.error) return fail(data.error);
         pending = data.run;
         profile = { games: pending.base + pending.learned, rows: data.rows };

@@ -139,6 +139,12 @@ export function studyGame(
   random = Math.random,
   score,
 ) {
+  const sample = sampleGame(moves, result, fen, random);
+  if (!sample) return false;
+  return learnSample(policy, sample.before, sample.lan, score);
+}
+
+export function sampleGame(moves, result, fen, random = Math.random) {
   const game = new Chess(fen);
   const winner = result === "1-0" ? "w" : result === "0-1" ? "b" : null;
   let sample,
@@ -147,14 +153,16 @@ export function studyGame(
     const m = game.move(san);
     if ((!winner || m.color === winner) && random() < 1 / ++count) sample = m;
   }
-  if (!sample) return false;
-  const pos = new Chess(sample.before);
+  return sample;
+}
+
+export function learnSample(policy, fen, teacher, score) {
+  const pos = new Chess(fen);
   const legal = pos.moves({ verbose: true });
-  const logits = policy(pos, legal, sample.lan);
-  score?.(
-    logits,
-    legal.findIndex((m) => m.lan === sample.lan),
-  );
+  const target = legal.findIndex((m) => m.lan === teacher);
+  if (target < 0) return false;
+  const logits = policy(pos, legal, teacher);
+  score?.(logits, target);
   return true;
 }
 

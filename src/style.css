@@ -1671,3 +1671,13 @@ nav button:hover {
 .forgeActions button:enabled:hover {
   background: #704736;
 }
+.teacherChoice {
+  display: flex;
+  gap: 6px;
+  justify-content: center;
+  align-items: center;
+  margin: 12px 0;
+}
+.teacherChoice select {
+  max-width: 70%;
+}

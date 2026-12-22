@@ -347,6 +347,14 @@
           One move per game, scored before learning. Higher accuracy and lower
           loss mean closer predictions.
         </p>
+        <label class="teacherChoice"
+          >Teacher
+          <select id="teacher">
+            <option value="0">Moves played</option>
+            <option value="2500">Stockfish · 2,500 nodes</option>
+            <option value="16000">Stockfish · 16,000 nodes</option>
+          </select></label
+        >
         <label class="archivePicker"
           >Choose databases
           <input
@@ -369,6 +377,10 @@
           Finish with saved moves
         </button>
         <p id="databaseCount" class="credit"></p>
+        <button id="benchmark" class="link">Test against original</button>
+        <p class="credit" id="trialStatus" role="status">
+          Four games, both colors · Gentle against the original network
+        </p>
         <details id="forgeHistory">
           <summary>Training history</summary>
           <ol id="runList"></ol>

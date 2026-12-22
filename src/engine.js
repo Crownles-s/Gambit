@@ -31,24 +31,44 @@ function priority(move) {
   );
 }
 
-function search(game, depth, alpha, beta, deadline, ply) {
-  if (performance.now() >= deadline) throw expired;
+// Cache ordering hints only. A repeated position can have a different
+// draw history, so the original search score cannot safely be reused.
+function search(game, depth, alpha, beta, ctx, ply) {
+  if (performance.now() >= ctx.deadline) throw expired;
   if (game.isCheckmate()) return -mate + ply;
   if (game.isDraw()) return 0;
-  if (depth === 0) return evaluate(game);
+  const tactical = depth <= 0,
+    check = game.inCheck();
+  if (tactical) {
+    const stand = evaluate(game);
+    if (depth <= -3) return stand;
+    if (!check) {
+      if (stand >= beta) return beta;
+      alpha = Math.max(alpha, stand);
+      if (!game.moves().some((m) => m.includes("x") || m.includes("=")))
+        return alpha;
+    }
+  }
+  const key = game.hash(),
+    hint = ctx.table.get(key);
+  const rank = (m) => (m.lan === hint ? 100000 : 0) + priority(m);
   const moves = game
     .moves({ verbose: true })
-    .sort((a, b) => priority(b) - priority(a));
+    .filter((m) => !tactical || check || m.captured || m.promotion)
+    .sort((a, b) => rank(b) - rank(a));
   for (const move of moves) {
     game.move(move);
     let score;
     try {
-      score = -search(game, depth - 1, -beta, -alpha, deadline, ply + 1);
+      score = -search(game, depth - 1, -beta, -alpha, ctx, ply + 1);
     } finally {
       game.undo();
     }
-    if (score >= beta) return beta;
-    alpha = Math.max(alpha, score);
+    if (score > alpha) {
+      if (ctx.table.size < 16000) ctx.table.set(key, move.lan);
+      if (score >= beta) return beta;
+      alpha = score;
+    }
   }
   return alpha;
 }
@@ -71,10 +91,10 @@ export function choose(game, policy, level = "classic", budget = 1150) {
     .map((move, i) => ({ move, logit: logits[i] }))
     .sort((a, b) => b.logit - a.logit);
   if (level === "gentle" && policy) return ranked[0].move;
-  const deadline = performance.now() + budget;
+  const ctx = { deadline: performance.now() + budget, table: new Map() };
   let best = ranked[0].move;
   const top = ranked[0].logit;
-  for (let depth = 1; depth <= (level === "deep" ? 3 : 2); depth++) {
+  for (let depth = 1; depth <= (level === "deep" ? 7 : 5); depth++) {
     let choice = best,
       bestScore = -Infinity;
     try {
@@ -84,14 +104,8 @@ export function choose(game, policy, level = "classic", budget = 1150) {
         let score;
         try {
           score =
-            -search(
-              game,
-              depth - 1,
-              -Infinity,
-              bonus - bestScore,
-              deadline,
-              1,
-            ) + bonus;
+            -search(game, depth - 1, -Infinity, bonus - bestScore, ctx, 1) +
+            bonus;
         } finally {
           game.undo();
         }

@@ -33,6 +33,12 @@ Open the local URL Vite prints. Keep the terminal open while playing. On later v
 
 There is no preset database byte or game limit. The browser reads chunks and checks each main line for legal moves. It samples one move from the winning side, or either side for draws and unfinished games. It skips invalid games and unsupported variants. Very large archives can take hours. Available memory, decompression requirements, time and browser storage still matter.
 
+### Choose a teacher
+
+**Moves played** imitates a sampled human move. Pick **Stockfish** to replace that move with the engine’s preferred legal move from the same position. Start with 2,500 nodes for speed or 16,000 for a longer search. This updates the local neural move weights.
+
+**Test against original** runs four Gentle games using two openings with colors reversed. Games unfinished after 100 additional half-moves are reported separately. Four games are a quick check, too few to establish an Elo change.
+
 ### Read the dashboard
 
 **Games** counts valid games in the current or latest run. **Accuracy** measures how often Jonathan ranked the sampled move first before learning it. **Loss** measures how little probability he assigned to that move. Lower is better. Neither measures Elo. The two lines show cumulative results over games. **Training history** keeps the last 20 runs on this browser.
