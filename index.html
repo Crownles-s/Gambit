@@ -537,6 +537,10 @@
           <select id="duelRating"></select
         ></label>
         <p id="levelinfo"></p>
+        <div id="duelTableField" hidden>
+          <label class="preChoice"><input type="checkbox" id="duelTable" /> Let Jonathan consult Syzygy this duel</label>
+          <small>Untimed only. Sends eligible positions with up to seven pieces to the Lichess tablebase. Offline play continues if unavailable.</small>
+        </div>
         <label id="thinking"
           >Time per move
           <select id="budget" name="budget">
@@ -738,6 +742,9 @@
           </select></label
         >
         <p id="treeResult"></p>
+        <details><summary>How strong is Jonathan?</summary>
+          <p id="treeCalibration"></p>
+        </details>
         <p id="treeNote" role="status"></p>
         <label>Training length
           <select id="treeRounds">
@@ -989,7 +996,7 @@
     <dialog id="about">
       <button class="close" aria-label="Close"><i data-lucide="x"></i></button>
       <h2>Knight of the Board</h2>
-      <small class="eyebrow">Gambit · 4.9.0</small>
+      <small class="eyebrow">Gambit · 4.9.1</small>
       <p>
         Jonathan’s spatial policy learned from historical games, engine
         self-play and 21,639

@@ -3,6 +3,15 @@ import { Chess } from "chess.js";
 // Pin chess.js 1.4.0 and test search parity before updating this adapter.
 const sq = (n) => "abcdefgh"[n & 7] + (8 - (n >> 4));
 export class FastBoard extends Chess {
+  algebraicMove(raw) {
+    return sq(raw.from) + sq(raw.to) + (raw.promotion || "");
+  }
+  doublePushFile() {
+    const m = this._history.at(-1)?.move;
+    return m?.piece === "p" && Math.abs(m.from - m.to) === 32
+      ? sq(m.from)[0]
+      : null;
+  }
   moves(o) {
     if (!o?.verbose || o.square) return super.moves(o);
     return this._moves().map((raw) => {

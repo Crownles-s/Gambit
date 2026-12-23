@@ -1,8 +1,12 @@
-# Gambit 4.9.0
+# Gambit 4.9.1
 
 Play Jonathan, review a game or watch him train against Stockfish. Gambit runs chess calculations on your device. The optional Node server connects friends in private rooms.
 
 ![The Gambit home screen with the castle, ivory knight and walnut queen](docs/landing.jpg)
+
+## 4.9.1 · Jonathan’s training trial
+
+See [all 1,000 games and the promotion decision](docs/v491/README.md). **Train → Neural self-play** shows the measured change and confidence interval. The search now avoids replaying the game to check the last pawn move. Untimed MCTS, Adaptive and Deep duels can consult Syzygy with your permission. [Run your own trial](docs/SETUP.md#16-repeat-the-491-trial).
 
 ## 4.9 · Keyboard and performance
 
@@ -24,7 +28,7 @@ Open **Turning points** in a review to jump to the biggest missed chances and pr
 
 **Train → Neural self-play** keeps the 3.1 champion and the 4.5 Stockfish-trained candidate. Choose one game, a series or continuous self-play. Stop whenever you like and undo the last training session if needed.
 
-With the search held fixed, 4.4 scored 23.5/40 and 4.5 scored 26.5/40. The estimated difference was +55.73 Elo (paired 95% interval -71.96 to +199.54). The default remains 3.1. [Read the results and replay all 120 games](docs/v45/README.md).
+In the earlier 40-game comparison, 4.4 scored 23.5/40 and 4.5 scored 26.5/40. The estimated difference was +55.73 Elo (paired 95% interval -71.96 to +199.54). The default remains 3.1. [Read the results and replay all 120 games](docs/v45/README.md).
 
 ## Desktop and Lichess
 

@@ -23,7 +23,7 @@ Choose **Analyze**, select a reviewed move and press **Explore**. Play moves on 
 
 ## Choosing Jonathan’s MCTS model
 
-Open **Train → Neural self-play → Active network**. Choose **3.1 · Established champion** for the default or **4.5 · Stockfish and self-play** for the leading candidate in the latest short trial. **My local training** appears when a saved model exists. Old 3.0 and 3.2 selections move to 3.1. Old 3.4 and 4.4 selections move to 4.5. Switching networks preserves local training. Close the dialog and choose **Begin the duel → MCTS** or select MCTS in the Arena. Adaptive also uses this network.
+Open **Train → Neural self-play → Active network**. Choose **3.1 · Established champion** for the default or **4.5 · Stockfish and self-play** for the experimental network from the 40-game trial. **My local training** appears when a saved model exists. Old 3.0 and 3.2 selections move to 3.1. Old 3.4 and 4.4 selections move to 4.5. Switching networks preserves local training. Close the dialog and choose **Begin the duel → MCTS** or select MCTS in the Arena. Adaptive also uses this network.
 
 An existing local model stays available after updating. If you start a training game from a bundled network with local training already present, confirm replacement only if you want the next completed game to take its place. Use **Kingdom → The vault** first to keep a copy. The comparison shown under Train comes from the [release matches](v45/README.md) and stays fixed while you play.
 
@@ -192,3 +192,9 @@ DTZ counts half-moves to a pawn move, capture or mate under tablebase play. It c
 ## Keyboard controls in 4.9
 
 Tab to the board in the Workshop, Academy, endgame study, repertoire drill, variation explorer or friend game. Arrow keys follow the displayed orientation. Enter or Space selects the piece and destination. The board is a single Tab stop, so Tab again to reach the controls. Legal targets and the selected square are announced through the square labels and pressed state. Use **Show more openings** below the opening catalogue for keyboard pagination.
+
+## Jonathan’s endgame lookup
+
+Choose an untimed duel in MCTS, Deep or Adaptive mode. Tick **Let Jonathan consult Syzygy this duel** before starting. Local endings take priority. When there are at most seven pieces and no castling rights, the optional lookup sends the position FEN to the Lichess tablebase service. A timeout after 1.5 seconds, an unavailable service or an invalid reply returns control to local search. Changing games cancels pending requests. The choice resets on a new setup or app reload. It never applies to Lichess games, timed games or strength trials.
+
+In **Train → Neural self-play**, expand **How strong is Jonathan?** for an estimate on the test opponent’s scale. The two measured search budgets have separate results. Elo mode uses approximate targets and has its own move policy.

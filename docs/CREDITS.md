@@ -46,3 +46,7 @@ The 4.5 policy and value training run reuses the 3.4 Lichess and Stockfish sampl
 ## Syzygy and opening preparation
 
 Online endgame study uses the [Lichess tablebase server](https://github.com/lichess-org/lila-tablebase) operated by Lichess. Credit to Ronald de Man for Syzygy and Bojun Guo for the seven-piece tables. The server and table files are external. The opening workshop uses the existing Lichess opening catalogue and your local archive.
+
+## 4.9.1 trial
+
+The matched games use the bundled Stockfish 19 Lite single-threaded engine, chess.js and the Lichess chess-openings catalogue. Teacher labels come from the archived 3.4 and 4.5 datasets credited above. Python-chess provides independent game replay. The optional duel lookup uses the same Lichess Syzygy service as the endgame workshop.

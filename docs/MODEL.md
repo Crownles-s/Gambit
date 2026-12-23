@@ -1,8 +1,12 @@
 # Jonathan
 
+## 4.9.1 validation
+
+[Matched trial, training traces and PGNs](v491/README.md) cover 500 games per arm. Jonathan uses one established compact network and a separate 4.5 search option. The optional training command replaces the compact network only after two passed comparisons. Player-created training and one rollback stay local. For pre-4.9.1 experiments, recover older checkpoints from the v4.9.0 tag as explained in [setup](SETUP.md).
+
 ## Current release
 
-Gambit 4.9.0 ships the v1.5 spatial policy in `models/jonathan.pt` and its browser export in `public/policy.bin`. The network scores legal moves. Your choice of [play mode](#during-play) determines how search, local lessons and engine advice affect the final move. The notebook trains a separate teaching model.
+Gambit 4.9.1 ships the v1.5 spatial policy in `models/jonathan.pt` and its browser export in `public/policy.bin`. The network scores legal moves. Your choice of [play mode](#during-play) determines how search, local lessons and engine advice affect the final move. The notebook trains a separate teaching model.
 
 In the [32 paired games](duel-15.pgn), v1.5 recorded 13 wins, 11 losses and eight draws against v1.4. This small sample does not establish an Elo gain. See the [player’s guide](PLAY.md), [training setup](SETUP.md#9-automatic-neural-training) and [sources](CREDITS.md).
 
@@ -116,7 +120,7 @@ Stockfish 19 Lite played both colors from 48 seeded opening lines, using 1,500 s
 
 The first 36 games provided 3,379 unique positions. Six validation games supplied 497 positions and the final six test games supplied 476. Duplicate positions across those splits were removed, including transpositions. The historical corpus may contain overlapping openings.
 
-Each update used 64 self-play examples or the remainder of an epoch, plus the same number of randomly sampled historical training positions at half weight. Adam used a learning rate of 0.0006. The second of six epochs had the lowest validation loss among candidates passing both accuracy checks. The original checkpoint remains in Git at tag `v1.0.1`. That candidate is retained as `models/historical.pt` for transfer learning and comparison.
+Each update used 64 self-play examples or the remainder of an epoch, plus the same number of randomly sampled historical training positions at half weight. Adam used a learning rate of 0.0006. The second of six epochs had the lowest validation loss among candidates passing both accuracy checks. The original checkpoint remains in Git at tag `v1.0.1`. That candidate is archived at `v4.9.0:models/historical.pt` for transfer learning and comparison.
 
 | Measure | Historical model | Refined model |
 |---|---:|---:|

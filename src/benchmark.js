@@ -58,3 +58,38 @@ export function describe(pairs, rating, total, skipped) {
       : "")
   );
 }
+
+// Find the single performance rating whose expected points match the observed
+// total across the tested opponent settings. Do not average Elo conversions.
+export function fitRating(bands) {
+  let points = 0,
+    games = 0;
+  for (const { rating, n, score } of bands) {
+    if (
+      !Number.isFinite(rating) ||
+      rating < 1320 ||
+      rating > 3190 ||
+      !Number.isSafeInteger(n) ||
+      n <= 0 ||
+      !Number.isFinite(score) ||
+      score < 0 ||
+      score > n
+    )
+      throw Error("Invalid calibration band");
+    points += score;
+    games += n;
+  }
+  if (points === 0 || points === games) return null;
+  let low = -5000,
+    high = 10000;
+  for (let i = 0; i < 48; i++) {
+    const mid = (low + high) / 2;
+    const expected = bands.reduce(
+      (s, b) => s + b.n / (1 + 10 ** ((b.rating - mid) / 400)),
+      0,
+    );
+    if (expected < points) low = mid;
+    else high = mid;
+  }
+  return Math.round((low + high) / 2);
+}

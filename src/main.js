@@ -15,6 +15,7 @@ import {
   clockText,
   canMate,
 } from "./clock.js";
+import { probeDuel, tableClient } from "./syzygy.js";
 import { endingMove } from "./endings.js";
 import {
   showReport,
@@ -813,7 +814,11 @@ function commit(move, animate = true) {
   }
   respond();
 }
+const probeTable = tableClient();
+let onlineEndings = false, duelProbe;
 function cancelBot() {
+  duelProbe?.abort();
+  duelProbe = null;
   queue.length = 0;
   resetDrag();
   review = null;
@@ -855,6 +860,18 @@ async function respond() {
       }
     }, 250);
     return;
+  }
+  if (onlineEndings && !clock && ["tree","adaptive","deep"].includes(level)) {
+    const controller = duelProbe = new AbortController();
+    const result = await probeDuel(game,probeTable,controller);
+    if (id !== request) return;
+    duelProbe = null;
+    if (result) {
+      pending = false;
+      engineNote = "Syzygy · " + result.label;
+      commit(result.move);
+      return;
+    }
   }
   const preferred = lessons.lookup(game);
   if (level === "elo") {
@@ -1252,6 +1269,7 @@ function setup(entry = null) {
     : "Begin the duel";
   el("replace").hidden = !(started && !done() && game.history().length > 0);
 
+  el("duelTable").checked = false;
   el("options").elements.level.value = level;
   el("budget").value = String(budget);
   el("duelRating").value = rating;
@@ -1264,6 +1282,7 @@ function updateOptions() {
   el("levelinfo").textContent =
     levels[selectedLevel] +
     (selectedLevel === "adaptive" ? " " + styleLabel(player().style) : "");
+  el("duelTableField").hidden = !!clockPick.value || !["tree","adaptive","deep"].includes(selectedLevel);
   el("timeHelp").hidden = !clockPick.value;
   el("thinking").hidden = selectedLevel !== "deep";
   el("ratingField").hidden = selectedLevel !== "elo";
@@ -1279,6 +1298,7 @@ el("options").onsubmit = (e) => {
   side = practice?.side ?? data.get("side");
   if (side === "random") side = Math.random() < 0.5 ? "w" : "b";
   level = data.get("level");
+  onlineEndings = !el("duelTableField").hidden && el("duelTable").checked;
   flag = null;
   clock = startClock(clockPick.value);
   storage.write("clock", clockPick.value);

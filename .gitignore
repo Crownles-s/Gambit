@@ -20,6 +20,5 @@ build/
 !models/jonathan.pt
 public/stockfish/
 public/notices.txt
-!models/historical.pt
-!models/v1.4.pt
 /desktop/Gambit.html
+models/mcts-supervised.json

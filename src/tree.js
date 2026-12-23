@@ -6,7 +6,11 @@ const H = 16,
   M = 15,
   pieces = "pnbrqk",
   prices = [1, 3, 3, 5, 9, 0];
-const dot = (a, b) => a.reduce((v, x, i) => v + x * b[i], 0);
+function dot(a, b) {
+  let total = 0;
+  for (let i = 0; i < a.length; i++) total += a[i] * b[i];
+  return total;
+}
 const vector = (n, f) => Array.from({ length: n }, (_, i) => f(i));
 export function newNet(rng = Math.random) {
   const row = (n) => vector(n, () => 0.18 * (rng() - 0.5));
@@ -234,9 +238,17 @@ export function treeSearch(
     // Use first-play urgency relative to the parent evaluation.
     const fpu = enhanced ? Math.max(-1, node.initial - 0.12) : 0;
     const score = (c) => (c.n ? c.sum / c.n : fpu) + (u * c.prior) / (1 + c.n);
-    const next =
-      node.mate ||
-      node.children.reduce((a, b) => (score(a) >= score(b) ? a : b));
+    let next = node.mate;
+    if (!next) {
+      let best = -Infinity;
+      for (const edge of node.children) {
+        const s = score(edge);
+        if (s > best) {
+          best = s;
+          next = edge;
+        }
+      }
+    }
     board.move(next.move);
     let v;
     try {

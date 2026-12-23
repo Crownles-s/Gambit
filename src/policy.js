@@ -30,6 +30,13 @@ export function encode(game) {
   });
   // chess.js drops a double-step target if no enemy pawn is adjacent.
   // The training encoder records every double step, even if no capture exists.
+  // FastBoard can read the last double push without replaying the entire game.
+  if (game.doublePushFile) {
+    const file = game.doublePushFile();
+    const target = file ? file + (turn === "b" ? "3" : "6") : ep;
+    if (target !== "-") input[17 * 64 + (squareIndex(target) ^ 56)] = 1;
+    return input;
+  }
   const last = game.history({ verbose: true }).at(-1);
   const target = last?.isBigPawn()
     ? last.from[0] + (last.color === "w" ? "3" : "6")

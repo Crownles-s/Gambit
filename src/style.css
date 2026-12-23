@@ -2492,7 +2492,7 @@ h1 {
 #board .cell.dark.queued:not(.chosen){background-color:#9e3934}
 #clearQueue{max-width:100%;padding:.35em .7em;color:#ffe2b5;background:#812f2c;border:1px solid #bb6854;font-size:.83rem;border-radius:6px;overflow-wrap:anywhere}
 #options .preChoice{display:flex;align-items:center;gap:.5rem;cursor:pointer;font-size:.85rem;margin:.45rem 0}
-#options #premoves{appearance:auto;position:static;width:16px;height:16px;opacity:1;accent-color:#803c2c}
+#options #premoves, #options #duelTable{appearance:auto;position:static;width:16px;height:16px;opacity:1;accent-color:#803c2c}
 #formChart svg{display:block;width:100%;max-height:104px;background:#241819;border-bottom:1px solid #bb8c54}
 #formChart p,#branchStatus,#branchPath{font-size:.92rem;line-height:1.45;margin:.55rem 0}
 #branchPath{max-height:4em;overflow:auto}

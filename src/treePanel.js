@@ -1,5 +1,7 @@
 import student45 from "../models/mcts-v4.5.json";
-import report45 from "../docs/v45/results.json";
+import trial from "../docs/v491/results.json";
+import historic from "../docs/distill/results.json";
+import { fitRating } from "./benchmark.js";
 import trained from "./treeWeights.json";
 import TreeWorker from "./treeWorker.js?worker&inline";
 import { validNet } from "./tree.js";
@@ -42,20 +44,34 @@ export function treePanel(storage) {
       ? "local"
       : defaultName;
   const current = () => models[picker.value];
-  const delta = report45.training;
+  const delta = trial.training;
+  const sign = (n) => (n > 0 ? "+" + n : String(n));
+  const calibrate = (score) =>
+    fitRating([{ rating: trial.stockfishSettings[0], n: trial.games, score }]);
+  const historicalBands = Object.entries(historic.before.levels).map(
+    ([rating, score]) => ({ rating: +rating, score, n: 100 }),
+  );
   el("treeResult").textContent =
-    "4.4 → 4.5 · " +
-    report45.games +
-    " games each · " +
-    report45.control.points +
+    "3.1 → 4.9.1 trial · 500 games each · " +
+    trial.before.points +
     " → " +
-    report45.after.points +
+    trial.after.points +
     " points · " +
-    (delta.elo > 0 ? "+" : "") +
-    delta.elo +
-    " estimated Elo (95% interval " +
+    sign(delta.elo) +
+    " Elo (paired 95% interval " +
     delta.interval.join(" to ") +
-    "). Default · 3.1.";
+    "). " +
+    (trial.passed ? "Passed the first comparison." : "No promotion.");
+  el("treeCalibration").textContent =
+    "Stockfish 19 Lite at 1400 · 8 simulations vs 500 nodes per move. Estimated performance " +
+    calibrate(trial.before.points) +
+    " → " +
+    calibrate(trial.after.points) +
+    " on this scale. In the separate 40-simulation trial, 3.1 scored " +
+    historic.before.points +
+    "/500 across five settings (1320–2000), a fitted rating of " +
+    fitRating(historicalBands) +
+    ". Search budgets differ. These figures do not predict an online rating or rate your local model.";
   function stop(msg = "") {
     job?.terminate();
     job = null;

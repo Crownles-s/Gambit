@@ -100,3 +100,44 @@ export function tableClient(request = fetch) {
     return result;
   };
 }
+
+// Called only for opted-in, untimed local duels. Local decisions never depend on
+// a remote result arriving in time.
+export async function probeDuel(board, query, controller, ms = 1500) {
+  const fen = board.fen();
+  if (
+    controller.signal.aborted ||
+    board.isGameOver() ||
+    fen.split(" ")[2] !== "-" ||
+    board.board().flat().filter(Boolean).length > 7
+  )
+    return null;
+  const timer = setTimeout(() => controller.abort(), ms);
+  try {
+    const result = await Promise.race([
+      query(new Chess(fen), controller.signal),
+      new Promise((resolve) =>
+        controller.signal.addEventListener("abort", () => resolve(null), {
+          once: true,
+        }),
+      ),
+    ]);
+    if (controller.signal.aborted || board.fen() !== fen || !result)
+      return null;
+    const best = result.moves[0];
+    if (
+      best?.label !== result.label ||
+      !["Win", "Draw", "Loss", "Cursed win", "Blessed loss"].includes(
+        result.label,
+      )
+    )
+      return null;
+    if (!board.moves({ verbose: true }).some((m) => m.lan === best.uci))
+      return null;
+    return { move: best.uci, label: result.label };
+  } catch {
+    return null;
+  } finally {
+    clearTimeout(timer);
+  }
+}

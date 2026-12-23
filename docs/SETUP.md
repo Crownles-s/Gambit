@@ -1,4 +1,4 @@
-# Set up Gambit 4.9.0
+# Set up Gambit 4.9.1
 
 [Player’s guide](PLAY.md) · [Build and verify](#3-verify-and-build) · [Multiplayer](#private-rooms) · [GitHub](#4-upload-the-one-repository) · [Python](#6-optional-python-and-notebook-setup) · [Troubleshooting](#troubleshooting)
 
@@ -293,6 +293,12 @@ If a check fails, restore the three backed-up files together and rebuild. The br
 
 ## 7. Train the historical model with self-play
 
+Historical checkpoints are excluded from the current release. For sections 7 and 8, retrieve only the base you need from the included Git history. Run the following from a clean checkout. Omit any path you do not need. Remove the restored copies after the experiment.
+
+```sh
+git restore --source=v4.9.0 --worktree -- models/historical.pt models/v1.4.pt
+```
+
 This optional workflow uses the older model in `models/historical.pt`. For the shipped spatial architecture use section 8. To transfer a newly refined historical checkpoint, pass it as `--base` in section 8.
 
 After npm and Python setup, run the following from the repository root. These commands create new data under `runs/`. They leave the installed weights untouched.
@@ -494,3 +500,21 @@ python tools/check_ui.py
 ```
 
 The workshop test checks keyboard moves, retained board elements, rehearsal saving, mobile width, invalid FEN handling, move selection and undo. It uses a fixed tablebase reply by default. Set GAMBIT_LIVE_TABLE to 1 to test the public service with a sample pawn position. No Lichess account is needed for this lookup. Use the desktop guide for the Go tests. Verify the Windows installer separately on a Windows host.
+
+## 16. Repeat the 4.9.1 trial
+
+Use Node 24 with `npm ci`, Python 3.12 with `python -m pip install python-chess`, and Bash on Linux or WSL. Use a clean checkout because a successful promotion replaces `src/treeWeights.json`. An independent checkout can be made with `git worktree add --detach ../gambit-trial v4.9.1`. Run the following in that checkout after installing dependencies.
+
+```sh
+bash tools/trial491.sh runs/trial491 2
+```
+
+The directory must be new. The final number is the concurrent game count. Use 1 to reduce CPU demand. No external account, tablebase or dataset download is required during the run. Keep the terminal open. For this experiment the opponent uses its own randomness, so your scores may differ.
+
+1. Freeze the compact network and play 250 opening pairs against Stockfish 19 Lite set to 1400.
+2. Fit three passes on the archived teacher positions and run 128 seeded self-play rounds. No game from the match enters fitting.
+3. Replay the same fixtures with the candidate. Inspect `runs/trial491/report/results.json`, both PGNs and `fit.json`.
+4. A positive lower confidence bound and non-worsening validation loss and value error trigger a second 500 games per arm across five settings. The candidate must pass again and beat the incumbent at three or more settings. On success the command replaces the compact network. On rejection it keeps the incumbent. The command removes both temporary weights after a decision.
+5. Run `npm test` and `npm run build` to use a promoted network. The 4.9.1 trial shown in the app is a fixed release record. Your own results stay in the chosen directory.
+
+If interrupted, keep the same source, weights, parameters and fixture file. You can resume a match using `bash tools/league491.sh runs/trial491/frozen.json runs/trial491/before 2` or substitute `student.json` and `after` for the second arm. Follow the remaining commands in `tools/trial491.sh` with the same root and jobs variables. Never reuse partial games with a different model.
