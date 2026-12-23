@@ -1,6 +1,8 @@
-# Gambit 5.0.0
+# Gambit 5.0.1
 
-**Windows x64 · one app for play, analysis and training.** Extract Gambit_Desktop.zip. Run Gambit-Setup-x64.exe and choose Yes, or open Gambit-Windows-x64.exe directly. Jonathan, Stockfish 19 Lite, openings and training tools are embedded. Windows needs WebView2. [Installation and recovery](docs/DESKTOP.md) · [Release checks](docs/RELEASE-5.0.0.md)
+**Windows x64 · one app for play, analysis and training.** Extract Gambit_Desktop.zip. Run Gambit-Setup-x64.exe and choose Yes, or open Gambit-Windows-x64.exe directly. Jonathan, Stockfish 19 Lite, openings and training tools are embedded. Windows needs WebView2. [Installation and recovery](docs/DESKTOP.md) · [Release checks](docs/RELEASE-5.0.1.md)
+
+Use the arrow keys on the title screen to select a game mode and Enter to open it. Gambit follows the system setting for reduced motion.
 
 ## Coach Jonathan
 

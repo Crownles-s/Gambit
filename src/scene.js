@@ -129,12 +129,12 @@ for (const [i, [x, y, size]] of [
   gate.append(img);
 }
 const stars = document.querySelector(".sparkles");
-for (let i = 0; i < 90; i++) {
+for (let i = 0; i < 42; i++) {
   const star = document.createElement("span");
   const x = random() * 100,
     y = random() * 100;
   if (x > 25 && x < 75 && y > 73) continue;
-  const size = i % 9 === 0 ? 10 + random() * 13 : random() * 3 + 1;
+  const size = i % 9 === 0 ? 5 + random() * 4 : random() * 3 + 1;
   star.style.cssText =
     "left:" +
     x +

@@ -90,26 +90,27 @@
           </div>
         </div>
         <div class="ornament" aria-hidden="true">✧</div>
-        <h1>Gambit</h1>
+
       </div>
       <div class="invitation">
-        <p>A duel of wits with <em>Jonathan</em></p>
+        <h1>Gambit</h1>
+        <p>Chess with <em>Jonathan</em></p>
         <button class="cta" id="play">
           <i data-lucide="play"></i><span>Begin the duel</span>
         </button>
-        <div class="courtLinks">
+        <div class="courtLinks" role="group" aria-label="Game modes">
           <button
             id="importGame"
             data-open="importer"
             aria-label="Analyze a game"
           >
-            Analyze
+            <img src="./pieces/light-bishop.png" alt="" />Analyze
           </button>
-          <button id="openArena">Arena</button>
-          <button id="openAcademy">Academy</button>
-          <button id="openKingdom">Kingdom</button>
-          <button id="openFriends">Friends</button>
-          <button id="openLichess" data-open="lichess">Lichess</button>
+          <button id="openArena"><img src="./pieces/light-rook.png" alt="" />Arena</button>
+          <button id="openAcademy"><img src="./pieces/light-pawn.png" alt="" />Academy</button>
+          <button id="openKingdom"><img src="./pieces/light-king.png" alt="" />Kingdom</button>
+          <button id="openFriends"><img src="./pieces/light-knight.png" alt="" />Friends</button>
+          <button id="openLichess" data-open="lichess"><img src="./pieces/light-queen.png" alt="" />Lichess</button>
         </div>
         <button id="firstLesson" hidden>Learn the first three moves ›</button>
         <button id="lastDuel" hidden>Review last duel</button>
@@ -496,12 +497,12 @@
     </dialog>
     <dialog id="setup">
       <button class="close" aria-label="Close"><i data-lucide="x"></i></button>
-      <h2>A new duel</h2>
+      <h2>New duel</h2>
       <form id="options">
-        <label class="preChoice"><input type="checkbox" checked id="premoves" /> Premoves · right-click to clear</label>
+
         <p id="practiceName" hidden></p>
         <fieldset id="chooseSide">
-          <legend>Your army</legend>
+          <legend>Play as</legend>
           <div class="choices">
             <label
               ><input type="radio" name="side" value="w" checked /><img
@@ -554,9 +555,10 @@
           <select id="duelRating"></select
         ></label>
         <p id="levelinfo"></p>
+        <label class="preChoice"><input type="checkbox" checked id="premoves" /> Premoves (right-click to clear)</label>
         <div id="duelTableField" hidden>
-          <label class="preChoice"><input type="checkbox" id="duelTable" /> Allow online Syzygy fallback this duel</label>
-          <small>Untimed only. Sends eligible positions with up to seven pieces to the Lichess tablebase. Offline play continues if unavailable.</small>
+          <label class="preChoice"><input type="checkbox" id="duelTable" /> Online tablebases</label>
+          <small>Send the position to Lichess only when local tables miss.</small>
         </div>
         <label id="thinking"
           >Time per move
@@ -1052,7 +1054,7 @@
     <dialog id="about">
       <button class="close" aria-label="Close"><i data-lucide="x"></i></button>
       <h2>Knight of the Board</h2>
-      <small class="eyebrow">Gambit · 5.0.0</small>
+      <small class="eyebrow">Gambit · 5.0.1</small>
       <p>
         Jonathan’s spatial policy learned from historical games, engine
         self-play and 21,639

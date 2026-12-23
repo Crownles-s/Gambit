@@ -1,4 +1,6 @@
-# Gambit 5.0.0 · Offline endgames
+# Gambit 5.0.1 · Title screen and offline endgames
+
+The title screen uses a two-column game menu. Use the arrow keys and Enter, or click a mode. The compact layout stacks the castle and controls below 801 pixels. Piece movement and capture animations follow the system reduced-motion preference.
 
 Install the Windows x64 desktop build to get the native reader. Updating the HTML alone cannot install it.
 

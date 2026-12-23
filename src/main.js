@@ -642,7 +642,7 @@ function render(move) {
       const victim=sprite({type:move.captured,color:position.turn()});
       victim.className="takenGhost";
       squareCell(move.isEnPassant()?move.to[0]+move.from[1]:move.to).append(victim);
-      const fade=victim.animate([{opacity:1},{opacity:0,transform:"translateY(-12%) scale(.6)"}],{duration:180,fill:"forwards"});
+      const fade=victim.animate([{opacity:1},{opacity:0,transform:"scale(.88)"}],{duration:135,fill:"forwards"});
       fade.onfinish=()=>victim.remove();
     }
     travel(move.from, move.to);
@@ -745,10 +745,10 @@ function travel(from, to) {
   const motion = img.animate(
     [
       { transform: "translate(" + dx + "px," + dy + "px)" },
-      { transform: "translate(" + dx*.4 + "px," + (dy*.4-img.clientHeight*.06) + "px) scale(1.045)", offset:.6 },
+      { transform: "translate(" + dx*.4 + "px," + (dy*.4-img.clientHeight*.025) + "px) scale(1.018)", offset:.6 },
       { transform: "translate(0,0)" },
     ],
-    { duration: Math.min(330,170+Math.hypot(dx,dy)*.4), easing: "cubic-bezier(.24,.62,.29,1)" },
+    { duration: Math.min(245,135+Math.hypot(dx,dy)*.29), easing: "cubic-bezier(.24,.62,.29,1)" },
   );
   motion.onfinish = () => (dest.style.zIndex = "");
 }
@@ -1845,3 +1845,20 @@ el("toTree").onclick=()=>{
 };
 el("toForge").onclick=()=>{el("databaseTab").click();focusTraining("archives")};
 el("toCheck").onclick=()=>{el("databaseTab").click();focusTraining("benchmark")};
+
+// Navigate the title menu without interfering with dialogs or board shortcuts.
+document.addEventListener("keydown", event => {
+  if (event.defaultPrevented || event.altKey || event.metaKey || event.ctrlKey ||
+      el("landing").hidden || document.querySelector("dialog[open]")) return;
+  const items = [...document.querySelectorAll(".invitation button")].filter(b => b.offsetWidth && !b.disabled);
+  const i = items.indexOf(document.activeElement);
+  if (i < 0 && document.activeElement !== document.body) return;
+  const step = {ArrowDown:2,ArrowUp:-2,ArrowLeft:-1,ArrowRight:1}[event.key];
+  if (!step || !items.length) return;
+  event.preventDefault();
+  let next = i + step;
+  if (i < 0) next = 0;
+  else if (i === 0 && step === 2) next = 1;
+  else if (i === 1 && step === -2) next = 0;
+  items[(next + items.length) % items.length].focus();
+});

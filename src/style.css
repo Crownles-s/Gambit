@@ -2631,3 +2631,105 @@ button:focus-visible,summary:focus-visible,select:focus-visible,input:focus-visi
 #coachLog li{border-bottom:1px solid #835538;padding:10px 0;overflow-wrap:anywhere}
 .lessonReceipt summary{font:18px var(--serif);color:var(--gold)}
 @media(max-width:700px){.lessonReceipt{margin:6px 0;padding:8px;font-size:12px}.arenaPanel.running .lessonReceipt{max-height:180px;overflow:auto}}
+
+/* Title screen */
+body { background:#18141b; }
+header { border-bottom:1px solid #c8945530; background:#161218; }
+nav button + button::before {display:none}
+nav button {border-radius:0}
+nav button:hover {background:none;color:#ffcc82}
+nav button::after {content:"";position:absolute;inset:auto 18% 0;height:2px;background:#e4ad69;transform:scaleX(0);transition:transform .16s ease-out}
+nav button:is(:hover,:focus-visible)::after{transform:scaleX(1)}
+#landing {
+  background:radial-gradient(ellipse at 72% 46%,#4a272a 0%,#261b23 39%,#18141b 76%);
+  padding:44px 0;
+  flex-direction:row-reverse;
+  gap:min(10vw,164px);
+}
+#landing::before {
+  content:"";position:absolute;inset:auto 0 0;height:16px;
+  background:repeating-conic-gradient(#cc925a24 0 25%,transparent 0 50%) 0 0/32px 32px;
+}
+#landing .cover {width:min(41vw,58svh,580px)}
+.gate:after {background:linear-gradient(transparent 80%,#170e163d)}
+.cover::before {border-color:#ba8555;box-shadow:0 0 0 4px #271c22,0 0 0 5px #67402f}
+.ornament {display:none}
+.knights img {animation:none}
+#landing .invitation {width:min(35vw,435px);margin:0;position:relative}
+h1 {
+  position:static;transform:none;
+  font-size:min(14.3vw,19svh,178px);
+  text-shadow:0 .024em #dfab6e,0 .05em #965730,0 .08em #30151a;
+}
+.invitation p {margin:12px 0 28px;font-size:clamp(21px,2.2vw,29px);color:#e3c9a7}
+.cta {
+  background:#ffda92;color:#341f1c;outline:0;border-radius:0;
+  box-shadow:inset 0 3px #fff0c3,inset 0 -3px #d69048,0 4px #824328;
+  transition:background-color .14s,transform .12s,box-shadow .12s;
+}
+.cta:hover {transform:none;background:#ffe6ad}
+.cta:active {transform:translateY(2px);box-shadow:0 2px #824328}
+#play {width:100%;font:500 22px var(--pixel);min-height:55px}
+#play svg {transition:transform .16s ease-out}
+#play:is(:hover,:focus-visible) svg {transform:translateX(4px)}
+#landing .courtLinks {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 18px;margin:24px 0 0}
+#landing .courtLinks button {
+  display:flex;justify-content:flex-start;gap:12px;
+  height:clamp(44px,6.6svh,61px);padding:0 6px;
+  font:400 clamp(19px,1.75vw,24px) var(--serif);color:#f8e4bd;
+  border-bottom:1px solid #ad7c493d;text-decoration:none;
+}
+#landing .courtLinks button::before {display:none}
+.courtLinks img {width:31px;transition:transform .16s ease-out}
+#landing .courtLinks button:is(:hover,:focus-visible){color:#ffd38a;background:#ffba5310;border-color:#ca8f4f}
+.courtLinks button:is(:hover,:focus-visible) img {transform:translateY(-3px)}
+#landing :is(#firstLesson,#lastDuel){margin-top:18px;font-size:17px;color:#d6b594;text-decoration:none}
+#landing :is(#firstLesson,#lastDuel):hover{text-decoration:underline}
+@keyframes settle {from{opacity:0;translate:0 6px}to{opacity:1;translate:0 0}}
+@keyframes reveal {from{opacity:0}to{opacity:1}}
+@media(prefers-reduced-motion:no-preference){
+  .cover {animation:reveal .42s ease-out}
+  .invitation,#match aside {animation:settle .24s ease-out}
+  dialog[open] {animation:settle .16s ease-out}
+  dialog::backdrop {animation:reveal .14s ease-out}
+}
+@media(max-width:800px){
+  #landing {flex-direction:column;gap:0;padding:26px 0 34px;--scene:min(58vw,31svh);background:radial-gradient(ellipse at top,#472a30,#18141b 72%)}
+  #landing .cover{width:var(--scene)}
+  #landing .invitation{width:min(86vw,380px);margin-top:16px}
+  h1 {position:absolute;top:calc(-16px - var(--scene)*.66);left:50%;transform:translate(-50%,-50%);font-size:min(26vw,14svh)}
+  .invitation p{margin:0 0 14px}
+  #landing .courtLinks{margin-top:15px}
+  #landing .courtLinks button {height:44px;gap:7px}
+  #landing :is(#firstLesson,#lastDuel){margin-top:10px}
+}
+/* Match and menus */
+dialog {background:#251d22;outline:none;border-radius:3px;border-color:#916441;box-shadow:0 16px 48px #090509a8,inset 0 3px #50352c}
+dialog::backdrop {backdrop-filter:blur(3px);background:#100c12bf}
+dialog :is(select,input:not([type=checkbox],[type=radio],[type=range]),.ink,.pair button,.choices label){border-radius:3px}
+dialog :is(input,progress){accent-color:#e9b26d}
+dialog .choices label {transition:border-color .14s,background-color .14s}
+dialog .choices label:hover {border-color:#c39465}
+dialog .choices label:has(:checked){background:#483025;border-color:#ebaf68;box-shadow:inset 0 -2px #ebaf68}
+#setup {padding:25px clamp(18px,4vw,34px) 30px}
+#setup h2 {font-size:36px;margin-bottom:16px}
+#setup fieldset {margin:12px 0}
+#setup legend {text-align:left;margin-bottom:7px;font-size:20px;color:#edcd98}
+#setup .choices label {padding:9px 0;gap:2px}
+#setup .choices :is(img,svg){height:41px;width:41px}
+#levelinfo {margin:8px 0 12px;min-height:0;text-align:left;font-size:14px;line-height:1.45}
+#setup .preChoice {margin:7px 0;font-size:14px}
+#duelTableField {text-align:left;margin-bottom:10px}
+#duelTableField small {display:block;padding-left:25px;color:var(--muted)}
+#setup :is(#thinking,.timeChoice):not([hidden]){display:flex;align-items:center;justify-content:space-between;margin:8px 0;font:19px var(--serif)}
+#setup select {min-width:47%;margin:0}
+#setup .cta {width:100%;margin:12px 0 0;min-height:46px}
+#match {background:none}
+#board button:active {transform:none}
+#match .player small {color:#dbb784}
+#match .actions button {border-radius:2px}
+#match .steps button:hover {color:#ffcd7b}
+#match .cta {font:500 20px var(--pixel)}
+@media(prefers-reduced-motion:reduce){
+  #play svg,.courtLinks img,button:active,.cta:active {transform:none!important}
+}
