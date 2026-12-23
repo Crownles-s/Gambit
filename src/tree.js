@@ -128,6 +128,15 @@ export function update(net, example, rate = 0.015) {
     apply(row, back[i + 1] * (1 - hidden[i + 1] ** 2), example.x, false),
   );
 }
+function forcingBonus(move) {
+  if (move.san.endsWith("#")) return 40;
+  const delta = gain(move) - prices[pieces.indexOf(move.piece)];
+  return (
+    (move.san.endsWith("+") ? 0.24 : 0) +
+    (move.promotion ? 0.8 : 0) +
+    Math.min(1.2, Math.max(0, delta) * 0.24)
+  );
+}
 export function treeSearch(
   board,
   net,
@@ -144,6 +153,7 @@ export function treeSearch(
 ) {
   const root = { n: 0, sum: 0 },
     end = performance.now() + ms;
+  const enhanced = net.search44 === true;
   const table = new Map();
   let hits = 0,
     predictions = 0;
@@ -152,12 +162,16 @@ export function treeSearch(
     if (board.isCheckmate()) return -1;
     if (board.isDraw()) return 0;
     if (!node.children) {
-      const key = board.hash();
+      // Account for the fifty-move rule when reusing evaluations.
+      const key = enhanced
+        ? board.hash() + ":" + board._halfMoves
+        : board.hash();
       const entry = table.get(key);
       if (entry) {
         hits++;
         node.children = entry.edges.map((e) => ({ ...e, n: 0, sum: 0 }));
         node.mate = node.children.find((c) => c.move.san.endsWith("#"));
+        if (enhanced) node.initial = entry.value;
         return entry.value;
       }
       const moves = board.moves({ verbose: true }),
@@ -176,12 +190,18 @@ export function treeSearch(
         net.distilled && (!depth || (depth === 1 && predictions < 5))
           ? (predictions++, !depth && neural ? neural : spatial(board))
           : null;
-      const bonus = pred && !depth ? guide(board, moves, pred) : null;
+      const bonus =
+        pred && (!depth || enhanced) ? guide(board, moves, pred) : null;
+      if (enhanced && depth > 1) {
+        const material = Math.tanh((input.x[13] * 10) / 4);
+        out.value = 0.78 * out.value + 0.22 * material;
+      }
       const probs = softmax(
         out.logits.map(
           (v, i) =>
             (base ? v * 0.45 + base[i] * 0.85 : v) +
-            (bonus?.[i] || 0) +
+            (bonus?.[i] || 0) * (depth ? 0.55 : 1) +
+            (enhanced ? forcingBonus(moves[i]) : 0) +
             (!depth && branch ? 0.14 * Math.sin((i + 1) * branch * 9) : 0),
         ),
       );
@@ -193,6 +213,7 @@ export function treeSearch(
           0.25 * (pred?.value ?? out.value) +
           0.3 * Math.tanh((input.x[13] * 10 + reply) / 3);
       }
+      if (enhanced) node.initial = out.value;
       if (!depth) root.input = input;
       node.children = moves.map((move, i) => ({
         move,
@@ -210,7 +231,9 @@ export function treeSearch(
       return value;
     }
     const u = 1.55 * Math.sqrt(node.n);
-    const score = (c) => (c.n ? c.sum / c.n : 0) + (u * c.prior) / (1 + c.n);
+    // Use first-play urgency relative to the parent evaluation.
+    const fpu = enhanced ? Math.max(-1, node.initial - 0.12) : 0;
+    const score = (c) => (c.n ? c.sum / c.n : fpu) + (u * c.prior) / (1 + c.n);
     const next =
       node.mate ||
       node.children.reduce((a, b) => (score(a) >= score(b) ? a : b));
@@ -228,11 +251,13 @@ export function treeSearch(
   }
   visit(root, 0);
   if (!root.children) return null;
-  for (let i = 0; i < simulations && (!i || performance.now() < end); i++)
+  for (let i = 0; i < simulations && (!i || performance.now() < end); i++) {
+    if (enhanced && root.mate && i > 0) break;
     visit(root, 0);
+  }
   const edges = root.children;
   const weights =
-    net.safety && !explore ? tacticalVotes(board, edges, end) : null;
+    net.safety && !explore ? tacticalVotes(board, edges, end, enhanced) : null;
   const votes = weights ?? edges.map((e) => e.n);
   const best = edges[votes.indexOf(Math.max(...votes))];
   const target = edges.map((c) => c.n / (root.n - 1));

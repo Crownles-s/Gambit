@@ -106,12 +106,16 @@ export function quiet(
 
 // Reconsider forcing moves even when the initial policy gave them no visits.
 // Rank only the candidates that hold material, allowing a small positional sacrifice.
-export function tacticalVotes(board, edges, end) {
+export function tacticalVotes(board, edges, end, enhanced = false) {
+  if (enhanced && edges.some((e) => e.move.san.endsWith("#")))
+    return edges.map((e) => (e.move.san.endsWith("#") ? 1 : 0));
   const candidates = edges.filter((c) => c.n || gain(c.move) > 0);
   const rest = edges
     .filter((c) => !c.n && !gain(c.move))
     .sort((a, b) => b.prior - a.prior);
   candidates.push(...rest.slice(0, 4));
+  if (enhanced)
+    candidates.push(...rest.slice(4).filter((e) => e.move.san.endsWith("+")));
   let top = -Infinity;
   for (const c of candidates) {
     if (performance.now() >= end) return null;
@@ -134,6 +138,7 @@ export function tacticalVotes(board, edges, end) {
     const gap = top - c.balance;
     return (
       (c.n + 0.1 + c.prior) *
+      (enhanced && c.n ? Math.exp((0.8 * c.sum) / c.n) : 1) *
       Math.exp(-Math.min(60, Math.max(0, gap - 0.35) * 3.4))
     );
   });

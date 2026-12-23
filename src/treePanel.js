@@ -1,3 +1,4 @@
+import search44 from "../models/mcts-v4.4.json";
 import distilled from "../models/mcts-v3.4.json";
 import trained from "./treeWeights.json";
 import baseline from "../models/mcts-v3.0.json";
@@ -7,7 +8,7 @@ import TreeWorker from "./treeWorker.js?worker&inline";
 import { validNet } from "./tree.js";
 const el = (id) => document.getElementById(id);
 export function treePanel(storage) {
-  const models = { trained, baseline, residual, distilled };
+  const models = { trained, baseline, residual, distilled, search44 };
   const saved = storage.read("tree");
   if (validNet(saved)) models.local = saved;
   const selected = storage.read("tree-choice");

@@ -80,7 +80,7 @@ export function validate(data) {
     if (k === "vg-premoves") check(typeof v === "boolean");
     if (k === "vg-tree-choice")
       check(
-        ["local", "distilled", "residual", "trained", "baseline"].includes(v),
+        ["local", "search44", "distilled", "residual", "trained", "baseline"].includes(v),
       );
     if (k === "vg-tree") check(validNet(v));
     if (k.startsWith("vg-game")) {
