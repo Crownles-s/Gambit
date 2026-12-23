@@ -13,6 +13,25 @@
     <link rel="manifest" href="./app.webmanifest" />
   </head>
   <body>
+    <dialog class="miniDialog" id="lichess">
+      <button class="close" aria-label="Close"><i data-lucide="x"></i></button>
+      <small class="eyebrow">Beyond the gates</small>
+      <h2>Jonathan on Lichess</h2>
+      <p id="lcStatus" role="status">Offline</p>
+      <form id="lcForm" autocomplete="off">
+        <p>Use a dedicated BOT account. Create a personal token with only <strong>bot:play</strong>. Never enter your password.</p>
+        <label for="lcKey">Lichess bot token</label>
+        <input id="lcKey" type="password" autocomplete="off" spellcheck="false" required placeholder="lip_…" />
+        <button class="cta" type="submit">Connect bot</button>
+        <p><a href="https://lichess.org/account/oauth/token/create?scopes%5B%5D=bot%3Aplay" rel="noopener noreferrer" target="_blank">Create token on Lichess ↗</a></p>
+        <small>Gambit sends the token only to lichess.org and keeps it in memory during this session.</small>
+      </form>
+      <div id="lcList"></div>
+      <div id="lcBoard" class="miniBoard" hidden></div>
+      <a id="lcGame" target="_blank" rel="noopener noreferrer" hidden>View on Lichess ↗</a>
+      <p>Accept one casual standard game at a time, with at least one minute per player. Jonathan uses your selected MCTS model. Keep Gambit open. Closing this panel leaves the bot connected.</p>
+      <button class="ink" id="lcStop" hidden>Disconnect</button>
+    </dialog>
     <dialog id="variationStudy" class="miniDialog">
       <button class="close" aria-label="Close"><i data-lucide="x"></i></button>
       <h2>Study a variation</h2>
@@ -78,6 +97,7 @@
           <button id="openAcademy">Academy</button>
           <button id="openKingdom">Kingdom</button>
           <button id="openFriends">Friends</button>
+          <button id="openLichess" data-open="lichess">Lichess</button>
         </div>
         <button id="lastDuel" hidden>Review last duel</button>
       </div>
@@ -907,7 +927,7 @@
     <dialog id="about">
       <button class="close" aria-label="Close"><i data-lucide="x"></i></button>
       <h2>Knight of the Board</h2>
-      <small class="eyebrow">Gambit · 4.0.0</small>
+      <small class="eyebrow">Gambit · 4.1.0</small>
       <p>
         Jonathan’s spatial policy learned from historical games, engine
         self-play and 21,639

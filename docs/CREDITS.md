@@ -34,3 +34,7 @@ The [MCTS experiment](mcts/README.md) uses the [January 2013 Lichess standard ra
 
 - [Node.js](https://nodejs.org/), [npm](https://www.npmjs.com/), [Vite](https://github.com/vitejs/vite) and [Prettier](https://github.com/prettier/prettier) support development and builds. [Playwright](https://github.com/microsoft/playwright) drives optional browser checks. GitHub Actions and Pages support optional publishing.
 - The [Python tools](../pyproject.toml) use [python-chess](https://github.com/niklasf/python-chess) by Niklas Fiekas and contributors, [NumPy](https://numpy.org/), [PyTorch](https://pytorch.org/), [python-zstandard](https://github.com/indygreg/python-zstandard) by Gregory Szorc and contributors, and [setuptools](https://setuptools.pypa.io/). Notebook support uses [Matplotlib](https://matplotlib.org/) and [Jupyter IPython Kernel](https://github.com/ipython/ipykernel). These install separately with their own notices.
+
+## Desktop and online play
+
+Gambit is independent of Lichess. The optional connection uses the [Lichess Bot API](https://lichess.org/api#tag/bot). Desktop builds use [Go](https://go.dev/), [go-webview2](https://github.com/jchv/go-webview2), [go-winloader](https://github.com/jchv/go-winloader), [x/sys](https://pkg.go.dev/golang.org/x/sys) and the [Microsoft WebView2](https://developer.microsoft.com/microsoft-edge/webview2/) loader on Windows. Notices accompany the release in desktop/licenses and the in-app credits.

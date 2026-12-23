@@ -2508,3 +2508,10 @@ h1 {
  #board .cell,#branchBoard .cell{touch-action:none;-webkit-touch-callout:none}
  #match{padding-bottom:calc(26px + env(safe-area-inset-bottom))}
 }
+#lichess a,#lichess strong,#lcStatus{color:var(--gold)}
+#lichess p,#lichess small{line-height:1.5}
+#lcKey{display:block;width:100%;background:#241819;border:1px solid #795042;color:#ffe9cd;border-radius:6px;margin:8px 0 14px;padding:12px}
+#lcList{display:grid;gap:.5rem}
+#lcBoard{width:min(100%,42svh);pointer-events:none}
+#lcBoard[hidden],#lcForm[hidden]{display:none}
+.courtLinks{flex-wrap:wrap;row-gap:8px}

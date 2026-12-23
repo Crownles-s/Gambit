@@ -1,4 +1,4 @@
-# Gambit 4.0.0
+# Gambit 4.1.0
 
 Play Jonathan, review a game or watch him train against Stockfish. Gambit runs chess calculations on your device. The optional Node server connects friends in private rooms.
 
@@ -8,6 +8,8 @@ Play Jonathan, review a game or watch him train against Stockfish. Gambit runs c
 
 | Goal | First step |
 |---|---|
+| Desktop | Extract **Gambit_Desktop.zip** and follow the [desktop guide](docs/DESKTOP.md). |
+| Play on Lichess | Choose **Lichess** and [connect a dedicated BOT account](docs/DESKTOP.md#lichess). |
 | Play offline | Open the separate **Gambit.html** download in a desktop browser. It includes Stockfish 19 Lite. |
 | Run the source | Extract **Gambit_Repo.zip**. Open the folder containing `package.json` and follow the commands below. |
 | Play a friend | Choose **Friends → Pass and play** on one device, or [host a private room](docs/SETUP.md#private-rooms). |

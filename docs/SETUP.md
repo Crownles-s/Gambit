@@ -1,4 +1,4 @@
-# Set up Gambit 4.0.0
+# Set up Gambit 4.1.0
 
 [Player’s guide](PLAY.md) · [Build and verify](#3-verify-and-build) · [Multiplayer](#private-rooms) · [GitHub](#4-upload-the-one-repository) · [Python](#6-optional-python-and-notebook-setup) · [Troubleshooting](#troubleshooting)
 
@@ -446,3 +446,7 @@ To regenerate the offline two-bishop table with a C++17 compiler named `g++`, ru
 | Browser blocks local module loading | Use the portable HTML or run the Vite preview server. |
 | A worker fails | Use Retry. If a site policy blocks workers, allow the app’s local blob worker or try the portable edition. |
 | Python import error | Select the installed virtual environment and run the editable installation from the directory containing `pyproject.toml`. |
+
+## Desktop and Lichess
+
+See the [desktop installation, BOT connection and build guide](DESKTOP.md).

@@ -1,3 +1,4 @@
+import {lichessPanel} from "./lichessPanel.js";
 import { preview, possible, consume } from "./premove.js";
 import { budget as searchBudget, combine } from "./parallel.js";
 import { player } from "./record.js";
@@ -244,6 +245,7 @@ let engineNote = "",
   rating = "1200";
 const database = databasePanel();
 const currentNet = treePanel(storage);
+lichessPanel(EngineWorker,currentNet);
 let clock = null,
   flag = null;
 const clockPick = el("timeControl");

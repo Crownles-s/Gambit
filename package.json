@@ -1,9 +1,10 @@
 {
   "name": "gambit",
-  "version": "4.0.0",
+  "version": "4.1.0",
   "private": true,
   "type": "module",
   "scripts": {
+    "desktop": "node tools/desktop.js",
     "dev": "vite",
     "portable": "vite build && node tools/portable.js",
     "build": "vite build && node tools/portable.js",

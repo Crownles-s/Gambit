@@ -16,6 +16,13 @@ const notices = [
 const text =
   readFileSync("docs/CREDITS.md", "utf8") +
   "\n\n" +
+  readdirSync("desktop/licenses")
+    .map(
+      (n) =>
+        "Desktop " + n + "\n" + readFileSync("desktop/licenses/" + n, "utf8"),
+    )
+    .join("\n\n") +
+  "\n\n" +
   notices
     .map((n) => n + "\n" + readFileSync("public/" + n, "utf8"))
     .join("\n\n");

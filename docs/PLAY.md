@@ -145,3 +145,7 @@ For selective transfers, use the individual exports below.
 | Python training checkpoint | Keep the `.pt` file, metrics and corpus manifest together | Use the checkpoint with the Python CLI or export a compatible browser binary. |
 
 Individual exports omit ranks, saved puzzles and profile records. Use the vault to transfer those together. Export before clearing site data or moving the HTML file. Local files, different browsers, different ports and hosted URLs can have separate storage.
+
+## Desktop and Lichess
+
+See the [desktop installation, BOT connection and build guide](DESKTOP.md).
