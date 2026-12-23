@@ -1089,6 +1089,10 @@ async function respond() {
           engineNote = "Tactical check unavailable · neural policy";
         }
       }
+      if(level==="tree" && lessons.correction(game) && !game.moves().some(m=>m.endsWith("#"))){
+        data.move=lessons.correction(game);
+        engineNote="MCTS · recalled a Stockfish correction";
+      }
       setTimeout(
         () => {
           if (id !== request) return;
@@ -1799,7 +1803,7 @@ setupArena({
   lessons,
   remember,
   reviewSaved,
-  available: () => !pending && !trainer && !database.active(),
+  available: () => !pending && !trainer && !database.active() && !currentNet.busy(),
   saved: () => saved,
 });
 setupKingdom((challenge) => {
@@ -1823,3 +1827,14 @@ if (
       /* The portable file still works without service workers. */
     });
 }
+
+function focusTraining(id) {
+  const target=el(id);
+  target.scrollIntoView({block:"center",behavior:reduced.matches?"instant":"smooth"});
+}
+el("toTree").onclick=()=>{
+  el("treePanel").open=true;
+  focusTraining("treeChoice");
+};
+el("toForge").onclick=()=>{el("databaseTab").click();focusTraining("archives")};
+el("toCheck").onclick=()=>{el("databaseTab").click();focusTraining("benchmark")};

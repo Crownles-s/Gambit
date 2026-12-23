@@ -22,7 +22,7 @@ func launch(file, dir string) {
 	defer runtime.UnlockOSThread()
 	w := webview.NewWithOptions(webview.WebViewOptions{AutoFocus: true, DataPath: filepath.Join(dir, "Profile"), WindowOptions: webview.WindowOptions{Title: "Gambit · Jonathan", Width: 1180, Height: 800, Center: true}})
 	if w == nil {
-		fail(fmt.Errorf("Install Microsoft Edge WebView2 Runtime or open %s in your browser.", file))
+		fail(fmt.Errorf("Install the Microsoft Edge WebView2 Runtime for Windows x64, then reopen Gambit."))
 		return
 	}
 	defer w.Destroy()
@@ -77,4 +77,22 @@ func setup() bool {
 		fail(err)
 	}
 	return true
+}
+
+func main() {
+	dir, err := os.UserConfigDir()
+	if err != nil {
+		fail(err)
+		return
+	}
+	dir = filepath.Join(dir, "GambitChess")
+	if setup() {
+		return
+	}
+	file, err := install(dir)
+	if err != nil {
+		fail(err)
+		return
+	}
+	launch(file, dir)
 }

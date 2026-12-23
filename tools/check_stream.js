@@ -1,0 +1,11 @@
+import assert from "node:assert/strict";
+import { pgnReader } from "../src/database.js";
+let games=0,skipped=0;
+const read=pgnReader(()=>games++,()=>skipped++);
+const block=('[Event "Training"]\n\n1. e4 e5 2. Nf3 Nc6 3. Bb5 a6 1-0\n\n').repeat(1000);
+const start=performance.now(),cpu=process.cpuUsage();
+for(let i=0;i<1000;i++)read(block,false);
+read("",true);
+const usage=process.cpuUsage(cpu);
+assert.equal(games,1000000);assert.equal(skipped,0);
+console.log({games,skipped,bytes:block.length*1000,seconds:(performance.now()-start)/1000,cpuSeconds:(usage.user+usage.system)/1e6,peakMiB:process.resourceUsage().maxRSS/1024});

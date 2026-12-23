@@ -21,6 +21,6 @@ Wait for a line beginning with `bestmove`. Then type `quit`. The neural strategy
 
 ## Connect a desktop GUI
 
-Choose **UCI** as the protocol. Set the engine executable to the full path of `.venv/Scripts/python.exe` on Windows or `.venv/bin/python` on macOS or Linux. Set the working directory to the repository root. Use `-m chess_ml_baseline uci --checkpoint models/jonathan.pt` as arguments. If the GUI has no working-directory field, give the absolute path to the checkpoint in quotes. Restart the engine after changing weights.
+Choose **UCI** as the protocol. Set the engine executable to the full path of `.venv/Scripts/python.exe` on Windows. Set the working directory to the repository root. Use `-m chess_ml_baseline uci --checkpoint models/jonathan.pt` as arguments. If the GUI has no working-directory field, give the absolute path to the checkpoint in quotes. Restart the engine after changing weights.
 
 [Project guide](../README.md) · [Credits](../docs/CREDITS.md)

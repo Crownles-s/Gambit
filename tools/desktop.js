@@ -3,7 +3,7 @@ import { execFileSync } from "node:child_process";
 copyFileSync("dist/Gambit.html", "desktop/Gambit.html");
 for (const [platform, output] of [
   ["windows", "Gambit-Windows-x64.exe"],
-  ["linux", "Gambit-Linux-x64"],
+
 ]) {
   execFileSync(
     "go",

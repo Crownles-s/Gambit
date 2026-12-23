@@ -418,6 +418,7 @@
                 <option value="10">10 games</option>
                 <option value="test">Benchmark · 20 games</option>
                 <option value="test100">Benchmark · 100 games</option>
+                <option value="test500">Benchmark · 500 games</option>
                 <option value="ladder">Climb to Max</option>
                 <option value="0">Until stopped</option>
               </select></label
@@ -457,6 +458,13 @@
           <div role="status" id="estimate"></div>
           <div id="arenaStats">0 moves studied · 0 corrections</div>
           <div id="arenaAdvice">Jonathan switches colors after each game.</div>
+          <div class="lessonReceipt">
+            <strong id="lastLesson"></strong>
+            <div id="gameGain" role="status"></div>
+            <details><summary id="logHeading">Coach’s ledger</summary>
+            <p>Percentages show the average probability assigned to Stockfish’s move, before and after training. Forge replays the studied positions. MCTS checks unseen positions from that game. These are learning signals, not Elo gains.</p>
+            <ol id="coachLog"></ol></details>
+          </div>
           <div id="arenaMoves" aria-label="Game moves"></div>
           <details>
             <summary>Strength &amp; training</summary>
@@ -470,8 +478,7 @@
             </p>
             <p>
               A separate unrestricted search teaches Jonathan on his turns.
-              Lessons are saved as play proceeds. His Forge weights update after
-              each game. Closing stops the series. Games still in play at 200
+              Lessons are saved as play proceeds. After a game, Forge keeps updates that improve the coach’s move scores without losing first choices. MCTS checks every fifth position separately before activating a local network. Watch-only and benchmarks never train. Closing stops the series. Games still in play at 200
               half-moves are marked unfinished.
             </p>
             <button id="arenaDownload" disabled>Save series PGN</button>
@@ -734,6 +741,17 @@
       <button class="close" aria-label="Close"><i data-lucide="x"></i></button>
       <img width="64" alt="" src="./pieces/light-knight.png" />
       <h2>Train Jonathan</h2>
+      <section class="school">
+        <small class="eyebrow">The training hall</small>
+        <p id="trainingRecord"></p>
+        <button class="cta" id="quickCoach">Coach Jonathan · 5 games</button>
+        <p>MCTS vs Stockfish 1400 · alternating colors. Watch each move, pause or stop. Corrections help future duels. To keep training an existing local network, select it below.</p>
+        <div class="schoolNav">
+          <button id="toTree">Neural training</button>
+          <button id="toForge">Train on files</button>
+          <button id="toCheck">Test my model</button>
+        </div>
+      </section>
       <button id="trainArena">
         Watch Jonathan vs Stockfish <span aria-hidden="true">❯</span>
       </button>
@@ -955,7 +973,7 @@
       <button class="ink" id="guideLesson">Learn the first three moves</button>
       <p><strong>Premoves</strong> · While Jonathan thinks, click or drag to queue up to ten moves. Right-click the board, press Escape or tap the red strip to clear them. Each costs 0.1 seconds on the clock. Pawns promote to queens. An illegal move clears the rest.</p>
       <p><strong>Explore</strong> · In a game review, try another line, go Back to branch and Evaluate when ready. Switch on Threats to highlight enemy attacks. Kingdom tracks opening results and suggests practice.</p>
-      <p id="installNote" hidden>Install from your browser menu for offline play with Stockfish Lite.</p>
+      <p id="installNote" hidden>Stockfish Lite is included for offline analysis.</p>
       <p>
         <strong>Kingdom → The vault</strong> saves all local players, their
         games and shared training in one file. Restore replaces local progress
@@ -994,7 +1012,7 @@
       <p>
         Choose Train, then Database to enter the Forge. Pick a teacher and a PGN
         archive. After pausing, select the same files to resume. Export your
-        trained model before changing browsers.
+        trained model before changing devices.
       </p>
       <p>
         White makes the first move. Tap or click a piece, then a marked square.
@@ -1026,7 +1044,7 @@
     <dialog id="about">
       <button class="close" aria-label="Close"><i data-lucide="x"></i></button>
       <h2>Knight of the Board</h2>
-      <small class="eyebrow">Gambit · 4.9.3</small>
+      <small class="eyebrow">Gambit · 4.9.4</small>
       <p>
         Jonathan’s spatial policy learned from historical games, engine
         self-play and 21,639

@@ -2615,3 +2615,19 @@ button:focus-visible,summary:focus-visible,select:focus-visible,input:focus-visi
  #twins .tools{gap:6px}
  .twinBoards .cell{min-width:0;padding:0}
 }
+
+.school,.lessonReceipt{
+ border:1px solid #8e6543;background:linear-gradient(115deg,#3d2626,#24191e);
+ padding:14px;border-radius:10px;margin:12px auto;color:var(--paper)
+}
+.school p,.lessonReceipt{font:14px/1.5 "DM Sans",sans-serif}
+.school .cta{width:100%;margin:8px auto;font:22px var(--serif);min-height:50px}
+.schoolNav{display:flex;gap:8px;flex-wrap:wrap}
+.schoolNav button{flex:1;min-width:96px;border:1px solid #885e48;border-radius:6px;padding:8px 4px;font:16px var(--serif);color:var(--gold)}
+.schoolNav button:hover{background:#553832}
+#gameGain{white-space:pre-line;font-variant-numeric:tabular-nums}
+#lastLesson,#coachLog strong{display:block;color:var(--gold)}
+#coachLog{padding-left:20px;max-height:255px;overflow:auto}
+#coachLog li{border-bottom:1px solid #835538;padding:10px 0;overflow-wrap:anywhere}
+.lessonReceipt summary{font:18px var(--serif);color:var(--gold)}
+@media(max-width:700px){.lessonReceipt{margin:6px 0;padding:8px;font-size:12px}.arenaPanel.running .lessonReceipt{max-height:180px;overflow:auto}}

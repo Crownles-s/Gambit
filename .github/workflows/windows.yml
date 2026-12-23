@@ -28,3 +28,4 @@ jobs:
             if (!(Get-Process msedgewebview2 -ErrorAction SilentlyContinue)) { throw 'WebView2 failed' }
             if ((Get-FileHash "$env:APPDATA/GambitChess/Gambit.html").Hash -ne (Get-FileHash dist/Gambit.html).Hash) { throw 'Embedded HTML mismatch' }
           } finally { if (!$app.HasExited) { $app.Kill() } }
+      - run: ./tools/check_setup.ps1

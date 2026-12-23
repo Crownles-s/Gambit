@@ -38,20 +38,3 @@ func atomicWrite(dst string, data []byte) error {
 	}
 	return os.Rename(tmp.Name(), dst)
 }
-func main() {
-	dir, err := os.UserConfigDir()
-	if err != nil {
-		fail(err)
-		return
-	}
-	dir = filepath.Join(dir, "GambitChess")
-	if setup() {
-		return
-	}
-	file, err := install(dir)
-	if err != nil {
-		fail(err)
-		return
-	}
-	launch(file, dir)
-}

@@ -38,7 +38,7 @@ func TestUpdates(t *testing.T) {
 	payload := []byte("Gambit · 4.10.0< window.gambitFiles=")
 	get := func(url string, _ int64) ([]byte, error) {
 		if strings.Contains(url, "api.github.com") {
-			return []byte(fmt.Sprintf(`{"tag_name":"v4.10.0","assets":[{"name":"Gambit.html","digest":"sha256:%x"}]}`, sha256.Sum256(payload))), nil
+			return []byte(fmt.Sprintf(`{"tag_name":"v4.10.0","assets":[{"name":"Gambit.gambit","digest":"sha256:%x"}]}`, sha256.Sum256(payload))), nil
 		}
 		return payload, nil
 	}

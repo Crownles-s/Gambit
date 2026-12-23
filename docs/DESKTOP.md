@@ -1,11 +1,16 @@
-# Gambit 4.9.3 · Desktop
+# Gambit 4.9.4 · Windows 10/11 x64
 
-Extract Gambit_Desktop.zip. Both x64 builds include the game, Jonathan and offline Stockfish. No Node.js or Python installation is needed to play. The builds are unsigned. Follow your device's software policies. SHA256SUMS lets you check the extracted files for accidental corruption.
+Extract the entire Gambit_Desktop.zip folder. Open Gambit-Setup-x64.exe to install or update, or run Gambit-Windows-x64.exe directly. Both contain the same game, opening catalogue, local models and Stockfish 19 Lite. You only need one. The app is unsigned. If the window fails to open, check the [Microsoft Edge WebView2 Evergreen Runtime](https://developer.microsoft.com/microsoft-edge/webview2/) for x64. SHA256SUMS lists the file digests.
 
-- **Windows 10/11 x64** — Open Gambit-Windows-x64.exe. If the window fails to open, install the [Microsoft Edge WebView2 Evergreen Runtime](https://developer.microsoft.com/microsoft-edge/webview2/) for x64. Alternatively open the standalone Gambit.html download in your browser.
-- **Linux x64** — In a graphical session, open a terminal in the extracted folder. Run `chmod +x Gambit-Linux-x64` followed by `./Gambit-Linux-x64`. The launcher uses an installed Chrome, Chromium or Edge app window, then tries the default browser via xdg-open.
+## Train inside the app
 
-Gambit refreshes its bundled HTML under `%APPDATA%\GambitChess` or `$XDG_CONFIG_HOME/GambitChess` (normally ~/.config/GambitChess). Windows uses a dedicated WebView2 profile. The browser and app can have separate saves. Export a backup from the Vault before switching profiles, clearing storage or uninstalling. To update, close Gambit and run the new executable. Keep the configuration folder.
+1. Choose Train, then Coach Jonathan · 5 games. The Arena opens and starts automatically. Use Pause to inspect a position, Resume to continue or Stop to end the series.
+2. Open the coach’s ledger for saved corrections, recall counts and per-game model checks. Training can fail a check. The active weights then stay unchanged.
+3. For custom games choose Arena. Enable Learn from unrestricted Stockfish. Choose MCTS for both Forge and MCTS training. Select My local training in Train → Neural training to continue a saved local MCTS network. If another local network exists, the app protects it when a built-in model is selected.
+4. For database training, choose Train → Train on files and select a PGN, .gz or .zst archive. Choose a teacher. Test my model runs the Forge comparison. Undo model changes from the corresponding training panel.
+5. Use Kingdom → The Vault to back up before changing PCs. If you used the older browser copy, export its vault there and restore it in the app. Older browser profiles are independent.
+
+The app stores its data under %APPDATA%\GambitChess and uses a dedicated WebView2 profile. Keep that directory between installs. A game update refreshes the internal interface automatically. You never need to open a separate HTML file.
 
 ## Installation and recovery
 
@@ -19,7 +24,7 @@ Updates are disabled initially. Only enable them for a public GitHub repository 
 
 1. Launch the desktop app once and close it. In the GambitChess configuration folder described above, create a plain UTF-8 file named **updates.txt**. On Windows, enable file extensions in Explorer before naming it.
 2. Enter just the trusted GitHub owner and repository separated by a slash, such as `OWNER/REPOSITORY`. Replace both placeholders. Leave this file absent until you have published or verified a source.
-3. At startup the launcher checks the latest stable release for a newer vMAJOR.MINOR.PATCH tag and a Gambit.html asset. It checks the release asset’s SHA-256 digest and embedded version before caching the game. A digest checks integrity only. The publisher is trusted by your choice of repository.
+3. At startup the launcher checks the latest stable release for a newer vMAJOR.MINOR.PATCH tag and a Gambit.gambit asset. It checks the release asset’s SHA-256 digest and embedded version before caching the game. A digest checks integrity only. The publisher is trusted by your choice of repository.
 4. Offline launches use the cached game or bundled version. Delete updates.txt and relaunch to return to the bundled game. Reinstall to update the native launcher itself.
 
 ## Lichess
@@ -54,4 +59,6 @@ cd desktop
 go test .
 ```
 
-Use npm.cmd in Windows PowerShell if required. Both x64 binaries are written to dist. Rebuild the HTML before each desktop build. Desktop dependency notices are included in the licenses folder and in the app.
+Use npm.cmd in Windows PowerShell if required. Both Windows x64 binaries are written to dist. Rebuild the HTML before each desktop build. Desktop dependency notices are included in the licenses folder and in the app.
+
+For a release archive, run `python tools/package_windows.py` after the desktop build. This checks both Windows x64 executables against the embedded interface, adds licenses and digests, and writes dist/Gambit_Desktop.zip. Only developers packaging a release need Python.

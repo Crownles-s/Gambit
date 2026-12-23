@@ -1,3 +1,6 @@
+import { studyGame } from "./apprentice.js";
+import {ledger} from "./arenaLedger.js";
+import fixtures from "../docs/v491/fixtures.json";
 import { describe } from "./benchmark.js";
 import { treeSearch } from "./tree.js";
 import { endingMove } from "./endings.js";
@@ -54,6 +57,7 @@ export function setupArena({
     status = el("arenaStatus"),
     advice = el("arenaAdvice"),
     stop = el("arenaStop");
+  const recordGame=ledger();
   options(el("arenaJ"), 1200, true, true);
   el("arenaJ").add(new Option("MCTS", "tree"));
   options(el("arenaSF"), 800, false);
@@ -201,7 +205,7 @@ export function setupArena({
     if (n % 2) side = side === "w" ? "b" : "w";
     if (el("arenaStart").value === "varied") {
       if (session?.test && n % 2 === 0)
-        session.line = lines[Math.floor(Math.random() * lines.length)];
+        session.line = fixtures[n/2][2].replace(/\d+\.\s*/g,"").trim();
       for (const san of (
         session?.line || lines[Math.floor(n / 2) % lines.length]
       ).split(" ")) {
@@ -250,11 +254,12 @@ export function setupArena({
     const target = legal.find((m) => m.lan === best.move);
     if (!target || best.depth < 4) return;
     if (s.update) {
-      const logits = s.policy(board, legal, best.move);
+      const logits = s.policy(board, legal);
       observe(s.metrics, logits, legal.indexOf(target));
       s.metrics.learned++;
       recordPoint(s.metrics);
     }
+    s.examples.push({fen:board.fen(),target:best.move});
     const retained = remember(board, {
       ...best,
       correction,
@@ -268,6 +273,10 @@ export function setupArena({
       : best.move === choice
         ? "Coach agrees with " + san
         : "Played " + san + " · Coach line " + target.san;
+    if(correction&&retained){
+      s.example=board.moveNumber()+". "+san+" → "+target.san+" · depth "+best.depth;
+      el("lastLesson").textContent="Saved correction · "+s.example;
+    }
     show(s);
   }
   async function play() {
@@ -291,7 +300,7 @@ export function setupArena({
       count = s.test
         ? series === "test"
           ? 20
-          : 100
+          : series==="test500"?500:100
         : series === "ladder"
           ? ladder.length
           : Number(series);
@@ -299,6 +308,11 @@ export function setupArena({
       el("estimate").textContent = describe([], Number(initial), false, 0);
     else el("estimate").textContent = "";
     s.update = s.learn && database.canLearn();
+    s.treeLearn=s.learn&&j==="tree"&&currentNet.mayTrain();
+    s.reused=0;
+    s.fixedNet=currentNet();
+    el("lastLesson").textContent="";
+    el("gameGain").textContent=s.learn?"Waiting for a finished game…":"Learning off · weights fixed";
     archive = [];
     flip = el("arenaSide").value === "b";
     resetBoard(0);
@@ -351,17 +365,21 @@ export function setupArena({
           hits: 0,
           loss: 0,
         };
+        s.examples=[];s.example="";
+        const oldCorrections=s.corrections,oldReused=s.reused;
         const before = s.taught;
         const title = "Game " + (n + 1) + (count ? " / " + count : "") + " · ";
         while (!board.isGameOver() && log.length < 200) {
           if (!(await active(s))) return;
           status.textContent = title + name(board.turn()) + " thinking";
           const mine = board.turn() === side;
-          const move =
+          const correction=mine&&!s.test&&j==="tree"&&lessons.correction(board);
+          const forced=correction && board.moves({verbose:true}).find(m=>m.san.endsWith("#"));
+          const move = correction ? (forced?.lan||correction) :
             mine && j === "tree"
               ? (
                   endingMove(board) ||
-                  treeSearch(board, currentNet(), {
+                  treeSearch(board, s.test?s.fixedNet:currentNet(), {
                     policy: s.policy,
                     simulations: 90,
                     ms: 400,
@@ -377,6 +395,10 @@ export function setupArena({
                   )
                 : await rivalMove(board, s.engine, sf);
           if (!(await active(s))) return;
+          if(correction&&move===correction){
+             s.reused++;
+             el("lastLesson").textContent="Recalled a saved correction · "+move+" · "+s.reused+" reused this series";
+          }
           if (mine && s.learn) {
             status.textContent = title + "Checking Jonathan’s move";
             await teach(s, move);
@@ -434,17 +456,30 @@ export function setupArena({
             ? "Draw"
             : "Unfinished · move limit";
         status.textContent = title + outcome;
-        if (s.update && s.taught > before) {
-          const durable = await database.saveArena(s.policy.snapshot(), {
-            ...s.metrics,
-            result: outcome,
-            ms: performance.now() - started,
-            finished: Date.now(),
-          });
-          if (session !== s) return;
-          advice.textContent = durable
-            ? "Forge weights updated on this device."
-            : "Forge update is session only.";
+        if (s.learn && s.taught > before) {
+          status.textContent=title+"Checking what Jonathan learned…";
+          const result=await studyGame(s.examples,s.update?s.policy:null,s.treeLearn?currentNet():null,()=>active(s));
+          if(!result||!(await active(s)))return;
+          let message=[];
+          if(result.weights){
+            const durable=await database.saveArena(result.weights,{
+              ...s.metrics,result:outcome,ms:performance.now()-started,finished:Date.now()
+            });
+            if(session!==s)return;
+            s.policy.reset(result.weights);
+            message.push(durable?"Forge saved":"Forge active for this session");
+          }else if(result.forge)message.push("Forge unchanged");
+          else message.push("Forge unavailable");
+          if(s.treeLearn){
+            if(result.network){
+              result.tree.accepted=currentNet.promote(result.network);
+              message.push(result.tree.accepted?"Local MCTS activated":"Local save failed");
+            }else message.push(result.tree?"MCTS unchanged":"MCTS needs 10 positions");
+          }else if(j==="tree")message.push("Select My local training to continue that model");
+          const note=(s.taught-before)+" studied · "+(s.corrections-oldCorrections)+" corrections · "+(s.reused-oldReused)+" reused · "+ message.join(" · ");
+          recordGame({title:ratingLabel(j)+" vs "+ratingLabel(sf,false),outcome,note,example:s.example,tree:result.tree,forge:result.forge});
+          advice.textContent=message.join(" · ");
+          status.textContent=title+outcome;
         }
         if (count && n + 1 === count) {
           halt(
@@ -506,6 +541,16 @@ export function setupArena({
     );
     a.click();
     setTimeout(() => URL.revokeObjectURL(a.href), 15000);
+  };
+  el("quickCoach").onclick=()=>{
+    if(!available()){el("trainingRecord").textContent="Finish the active training job before starting Arena.";return}
+    el("arenaGames").value="5";
+    configure();
+    el("arenaJ").value="tree";el("arenaSF").value="1400";
+    el("arenaSpeed").value="90";el("arenaStart").value="varied";
+    el("arenaLearn").checked=true;
+    el("trainArena").click();
+    if(dialog.open)run.click();
   };
   el("trainArena").onclick = el("openArena").onclick = () => {
     if (el("training").open) {

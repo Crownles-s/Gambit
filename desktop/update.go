@@ -15,7 +15,7 @@ import (
 	"time"
 )
 
-var version = "4.9.3"
+var version = "4.9.4"
 var repository = regexp.MustCompile(`^[a-zA-Z0-9][a-zA-Z0-9-]*/[a-zA-Z0-9][a-zA-Z0-9_.-]*$`)
 var semver = regexp.MustCompile(`^(0|[1-9][0-9]{0,5})\.(0|[1-9][0-9]{0,5})\.(0|[1-9][0-9]{0,5})$`)
 
@@ -96,11 +96,11 @@ func updated(dir string, get func(string, int64) ([]byte, error)) []byte {
 		return current
 	}
 	for _, a := range release.Assets {
-		if a.Name != "Gambit.html" || !strings.HasPrefix(a.Digest, "sha256:") {
+		if a.Name != "Gambit.gambit" || !strings.HasPrefix(a.Digest, "sha256:") {
 			continue
 		}
 		e := edition{repo, next, a.Digest}
-		data, err := get("https://github.com/"+repo+"/releases/"+release.Tag+"/download/Gambit.html", 10<<20)
+		data, err := get("https://github.com/"+repo+"/releases/"+release.Tag+"/download/Gambit.gambit", 10<<20)
 		if err != nil || !e.valid(data) {
 			return current
 		}

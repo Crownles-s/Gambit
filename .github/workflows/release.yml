@@ -34,7 +34,11 @@ jobs:
           python tools/check_trial491.py
           python tools/check_season.py
           python tools/check_motion.py
+          python tools/check_hall.py
+          node --max-old-space-size=96 tools/check_stream.js
+          python tools/package_windows.py
+      - run: cp dist/Gambit.html dist/Gambit.gambit
       - name: Create a private draft for review
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh release create "$GITHUB_REF_NAME" dist/Gambit.html dist/Gambit-Windows-x64.exe dist/Gambit-Setup-x64.exe dist/Gambit-Linux-x64 --draft --verify-tag --generate-notes
+        run: gh release create "$GITHUB_REF_NAME" dist/Gambit.gambit dist/Gambit_Desktop.zip --draft --verify-tag --generate-notes

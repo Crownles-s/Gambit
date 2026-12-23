@@ -24,6 +24,9 @@ export class Lessons {
       ? item.move
       : null;
   }
+  correction(game) {
+    return this.records.get(position(game))?.correction ? this.lookup(game) : null;
+  }
   learn(game, result) {
     const { move, depth, nodes, full } = result;
     if (depth < 4 || !game.moves({ verbose: true }).some((m) => m.lan === move))

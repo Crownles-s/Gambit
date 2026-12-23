@@ -1,15 +1,10 @@
-# Set up Gambit 4.9.3
+# Set up Gambit 4.9.4
 
 [Player’s guide](PLAY.md) · [Build and verify](#3-verify-and-build) · [Multiplayer](#private-rooms) · [GitHub](#4-upload-the-one-repository) · [Python](#6-optional-python-and-notebook-setup) · [Troubleshooting](#troubleshooting)
 
-## 1. Choose how you want to play
+## 1. Install on Windows x64
 
-| What you have | What you need | Where to start |
-|---|---|---|
-| The separate `Gambit.html` download | Desktop browser with JavaScript and WebAssembly | Double-click the file. The first screen should show Gambit and **Begin the duel**. |
-| `Gambit_Repo.zip` | Node.js 24 with npm, internet for the first dependency install | Extract the ZIP and follow the steps below. |
-| A built `dist/` folder | Node.js for the included room server, or a static web host for solo play | See [private rooms](#private-rooms) or [Pages](#5-publish-on-github-pages). |
-| A notebook or neural training task | Python 3.12 and the project environment | Start at [section 6](#6-optional-python-and-notebook-setup). |
+Extract Gambit_Desktop.zip and launch Gambit-Setup-x64.exe. Choose Yes and open Gambit from Start. To run without installing, open Gambit-Windows-x64.exe instead. Follow [the desktop guide](DESKTOP.md) for recovery, model training and WebView2 requirements. Chapters on Node.js and Python apply only to developers.
 
 ### Windows 11 and VS Code
 
@@ -27,17 +22,7 @@ npm.cmd run dev
 
 `npm.cmd` works independently of PowerShell’s script execution policy. In later sections, use `npm.cmd` wherever the command starts with `npm` if necessary.
 
-### macOS and Linux
 
-Install Node.js 24. Extract the ZIP and open Terminal inside the directory containing `package.json`. If you opened this directory in VS Code, use its integrated terminal.
-
-```sh
-ls package.json package-lock.json
-node --version
-npm --version
-npm ci
-npm run dev
-```
 
 ### Confirm the first launch
 
@@ -49,7 +34,7 @@ npm run dev
 ### Upgrade an existing installation
 
 1. For Gambit 3 or newer, use **Kingdom → The vault → Back up all**. For older versions, finish training and [export your games, lessons and neural adjustments](PLAY.md#what-to-back-up). Switch profiles to save each player’s lessons. Export the shared Forge model once.
-2. For standalone play, keep a copy of the old HTML and close the old tab. Open the new file in the same browser. Local file storage can vary by path and browser. Check **Kingdom** and **Train** before importing anything.
+2. For a Windows update, close Gambit and run the new setup. Keep the current profile folder.
 3. For the ZIP, extract into a fresh folder. Keep your previous repository, local commits, training data and custom checkpoints intact. Follow the installation steps above. Use the same scheme, host and port to access existing browser saves.
 4. With a vault file, use **Restore all** only if you want to replace the destination profiles. With legacy backups, if lessons are missing, select the intended profile and restore its lesson file. Import a compatible Forge model only if needed. Check that the game starts and the learned counts look right before removing the old copy.
 
@@ -116,9 +101,7 @@ $env:PORT = "4173"
 npm start
 ```
 
-Close that PowerShell terminal after the session to discard the host and port settings. For macOS or Linux use `HOST=0.0.0.0 PORT=4173 npm start`. Both players should browse to the same host address, for example `http://192.168.1.20:4173/` if that is the host computer’s LAN address. Choose **Friends**, share the host’s room code privately and have the second player join. To test on one computer use two browser profiles. Only the first guest can take Black. Closing the Friends dialog pauses polling. Reopen it to catch up. After a reload, use **Rejoin** in the same tab.
-
-For remote play, use one persistent Node process with HTTPS at the hosting service or reverse proxy. Route both the web app and `/api/room` to that process. Configure the host binding and port for your provider. Run only the built app for hosted games. Rooms are intended for private games with friends. There is no account service or abuse protection for a public lobby. Moves go to the host for legal validation. The room store is limited to 256 tables. Rooms expire two hours after the last move or join, or when the process stops. Finished games are archived locally for clients that receive the result. A static host has no room server.
+Close the PowerShell terminal after the session to discard temporary settings.
 
 ## 3. Verify and build
 
@@ -162,20 +145,15 @@ python tools/check_release.py --extended
 
 If you already have a compatible Chromium executable, use `--browser` followed by its full path instead of installing another browser.
 
-### Install on desktop or phone
+### Windows app
 
-1. Run `npm ci`, `npm run build`, then `npm start` in the extracted project folder with Node.js 24. Keep the terminal open for the initial visit.
-2. Open [the local site](http://127.0.0.1:4173/) in Chrome or Edge. For phones use an HTTPS deployment of the complete `dist/` directory. The development server does not register the offline worker.
-3. Open **Guide** and wait for the offline installation note. Use the browser’s **Install app** action if offered. On iOS use Safari’s **Share → Add to Home Screen**. Browser support varies.
-4. Launch Gambit once, close it and test offline. The installed app opens the bundled Stockfish Lite edition. Use the hosted home page for full Stockfish and private room hosting. Browser storage remains specific to the origin and profile. Use the Kingdom vault to move progress between devices.
-
-The single downloaded HTML also runs directly without installation. Moving between a file and the website can change which saved games are visible. The service worker caches only the portable edition, its manifest and icons. Close open tabs and reopen the hosted page after updating. Clear site data only after exporting your vault.
+Run `npm run desktop` after building with Node 24 and Go 1.24. The generated app embeds the offline UI. Run the Windows binaries from dist. The web build is a development and test input.
 
 ### Release checks
 
 Run `npm test`, `npm run build` and `node tools/check_size.js`. The size check flags a portable file over 7 MiB or missing embedded assets. For the focused browser checks install Playwright with `python -m pip install playwright` and `python -m playwright install chromium`. Keep `npm start` running in another terminal and run `python tools/check_ui.py --server http://127.0.0.1:4173/`. The test controls Jonathan’s reply timing, exercises the actual board input and checks branch evaluation with Stockfish.
 
-The release workflow runs on a pushed tag beginning with v. After tests pass it prepares a GitHub release draft with the portable HTML. Review the draft before publishing. Pushing a branch alone does not create a release.
+The release workflow runs on a pushed tag beginning with v. After tests pass it prepares a GitHub release draft with Windows builds and an updater payload. Review the draft before publishing. Pushing a branch alone does not create a release.
 
 ## 4. Upload the one repository
 
@@ -212,14 +190,9 @@ git push origin --tags
 
 Verify the remote with `git remote -v` and check the latest commit and tags on GitHub. [GitHub CLI reference](https://cli.github.com/manual/gh_repo_create)
 
-## 5. Publish on GitHub Pages
+## 5. Windows distribution
 
-1. In the repository’s Settings → Pages → Build and deployment, set Source to **GitHub Actions**. Availability for private repositories depends on the account plan. Review the intended site visibility before deploying.
-2. Open Actions → **Test and publish** → Run workflow. Select `main`. The workflow tests, builds and publishes the static site on a manual run. Pushes and pull requests run the web checks without publishing.
-3. Open the deployment URL from the completed workflow. Test a fresh game, the B90 opening and PGN export. The app uses relative asset paths so a project subdirectory works.
-4. After future changes, commit and push, then run the workflow again to publish. The same `dist/` folder from `npm run build` also works on a static host with JavaScript, binary and JSON files enabled.
-
-[GitHub Pages publishing settings](https://docs.github.com/en/pages/getting-started-with-github-pages/configuring-a-publishing-source-for-your-github-pages-site)
+Push a release tag to create a draft for review. Distribute the installer and portable Windows executable. The separate Gambit.gambit payload is only for the optional in-app updater.
 
 ## 6. Optional Python and notebook setup
 
@@ -239,28 +212,7 @@ py -3.12 -m venv .venv
 
 If `py` is missing but `python --version` reports Python 3.12, use `python -m venv .venv`. For every later command starting with `python`, use `.\.venv\Scripts\python.exe` instead. No activation or policy change is required.
 
-### Linux and macOS
 
-```sh
-python3.12 --version
-python3.12 -m venv .venv
-source .venv/bin/activate
-```
-
-On Linux, install CPU PyTorch first. On macOS skip this command and let the editable installation below resolve the platform build.
-
-```sh
-python -m pip install "torch>=2.6,<3" --index-url https://download.pytorch.org/whl/cpu
-```
-
-On both platforms finish with the following commands. In a fresh terminal run `source .venv/bin/activate` again or use `.venv/bin/python` explicitly.
-
-```sh
-python -m pip install -e ".[notebook]"
-python -m unittest discover -s tests -v
-```
-
-The test run should finish with `OK`. If you want only the command-line tools, use `python -m pip install -e .` instead of the notebook extra. Use `python -c "import sys; print(sys.executable)"` to check which interpreter is active.
 
 ### First run without external data
 
@@ -375,7 +327,7 @@ Compare `runs/experiment/report/results.json`, `before.pgn` and `after.pgn` in t
 
 ## 12. Repeat the 3.2 experiment
 
-Use Linux or Ubuntu in WSL, with Node 24, Bash, Python 3.12, the environment from section 6 and at least 12 GB of free space. The run starts up to ten matches and ten Stockfish workers at once. Use a machine with 12 GB or more RAM. Run from the repository root in a fresh terminal. Skip the archive downloads you already have.
+For historical reproduction use a Bash environment, with Node 24, Bash, Python 3.12, the environment from section 6 and at least 12 GB of free space. The run starts up to ten matches and ten Stockfish workers at once. Use a machine with 12 GB or more RAM. Run from the repository root in a fresh terminal. Skip the archive downloads you already have.
 
 ```bash
 source .venv/bin/activate
@@ -408,7 +360,7 @@ On Windows in PowerShell, after section 6, run
 Get-Content runs/my34/fit.json
 ```
 
-On Linux, macOS or Ubuntu under WSL, run
+For historical reproduction in Bash, run
 
 ```bash
 source .venv/bin/activate
@@ -421,7 +373,7 @@ The trainer tries CUDA, MPS and CPU in that order. Set `$env:GAMBIT_DEVICE="cpu"
 
 ### Train and benchmark
 
-Use Linux or Ubuntu under WSL with Node 24, GNU coreutils, Bash, 12 GB RAM and 3 GB free storage for the bundled run. Use the Linux filesystem and create a Linux Python environment inside it. Keep the terminal open while up to ten match workers and ten Stockfish processes run.
+Use Bash with Node 24, GNU coreutils, 12 GB RAM and 3 GB free storage for the bundled run. Keep the terminal open while up to ten match workers and ten Stockfish processes run.
 
 ```bash
 source .venv/bin/activate
@@ -443,7 +395,7 @@ To regenerate the offline two-bishop table with a C++17 compiler named `g++`, ru
 | PowerShell says scripts are disabled | Use `npm.cmd` and the full project Python executable instead of activating the environment. |
 | npm cannot find package.json | Open the inner Gambit folder. Run `Test-Path .\package.json` or `ls package.json`. |
 | Port 4173 is already in use | Stop the other preview or server with Ctrl+C. Start only one process on that port. |
-| Private rooms unavailable | Use the URL served by `npm start` after building. Local files and GitHub Pages support pass and play. |
+| Private rooms unavailable | Use the URL served by `npm start` after building. The offline app supports pass and play. |
 | Existing output directory error | Select an unused path under `runs/`. Keep the old run if you need its metrics. |
 | Wrong notebook kernel | Select the interpreter under `.venv`, restart the kernel and rerun the first code cell. |
 | Browser shows session only | Export weights, lessons and PGNs before closing. Try the same local server origin with storage enabled. |
@@ -459,7 +411,7 @@ See the [desktop installation, BOT connection and build guide](DESKTOP.md).
 
 ## 14. Reproduce Jonathan 4.4 and 4.5
 
-Use Node.js 24, the pinned dependencies from npm ci, and Python with python-chess installed. Run in a new output directory. Each match folder resumes existing numbered results. Do not reuse it for different settings or weights. The Bash commands work in Git Bash or Linux.
+Use Node.js 24, the pinned dependencies from npm ci, and Python with python-chess installed. Run in a new output directory. Each match folder resumes existing numbered results. Do not reuse it for different settings or weights. The Bash commands work in Git Bash.
 
 ```bash
 npm ci
@@ -503,7 +455,7 @@ The workshop test checks keyboard moves, retained board elements, rehearsal savi
 
 ## 16. Repeat the 4.9.1 trial
 
-Use Node 24 with `npm ci`, Python 3.12 with `python -m pip install python-chess`, and Bash on Linux or WSL. Use a clean checkout because a successful promotion replaces `src/treeWeights.json`. An independent checkout can be made with `git worktree add --detach ../gambit-trial v4.9.1`. Run the following in that checkout after installing dependencies.
+Use Node 24 with `npm ci`, Python 3.12 with `python -m pip install python-chess`, and Bash in a development environment. Use a clean checkout because a successful promotion replaces `src/treeWeights.json`. An independent checkout can be made with `git worktree add --detach ../gambit-trial v4.9.1`. Run the following in that checkout after installing dependencies.
 
 ```sh
 bash tools/trial491.sh runs/trial491 2

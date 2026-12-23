@@ -1,6 +1,18 @@
-# Gambit 4.9.3
+# Gambit 4.9.4
 
-Play Jonathan, review a game or watch him train against Stockfish. Gambit runs chess calculations on your device. The optional Node server connects friends in private rooms.
+**Windows x64 · one app for play, analysis and training.** Extract Gambit_Desktop.zip. Run Gambit-Setup-x64.exe and choose Yes, or open Gambit-Windows-x64.exe directly. Jonathan, Stockfish 19 Lite, openings and training tools are embedded. Windows needs WebView2. [Installation and recovery](docs/DESKTOP.md) · [Release checks](docs/RELEASE-4.9.4.md)
+
+## Coach Jonathan
+
+Open **Train → Coach Jonathan · 5 games**. Watch MCTS play Stockfish 1400 with alternating colors. The coach checks Jonathan’s choices. After each game the ledger shows which updates passed, which corrections were saved and how often they were reused. Compare probabilities on studied moves separately from the MCTS check on withheld positions.
+
+- **Train → Neural training** selects a network and runs self-play.
+- **Train → Train on files** imports PGN, gzip or Zstandard games and can use Stockfish labels.
+- **Train → Test my model** compares Forge against its original network.
+- **Arena** sets custom opponents, speed and frozen benchmarks of 20, 100 or 500 games.
+- **Kingdom → The Vault** backs up local progress and models.
+
+No terminal, Python or external engine is needed for these features. Source-only research tools, private multiplayer hosting and the optional notebook remain in the developer repository.
 
 ![The Gambit home screen with the castle, ivory knight and walnut queen](docs/landing.jpg)
 
@@ -50,10 +62,12 @@ The [Lichess panel](docs/DESKTOP.md#match-settings) adds optional session auto-a
 |---|---|
 | Desktop | Extract **Gambit_Desktop.zip** and follow the [desktop guide](docs/DESKTOP.md). |
 | Play on Lichess | Choose **Lichess** and [connect a dedicated BOT account](docs/DESKTOP.md#lichess). |
-| Play offline | Open the separate **Gambit.html** download in a desktop browser. It includes Stockfish 19 Lite. |
+| Play offline | Launch the Windows app. All local training and Stockfish analysis work offline. |
 | Run the source | Extract **Gambit_Repo.zip**. Open the folder containing `package.json` and follow the commands below. |
 | Play a friend | Choose **Friends → Pass and play** on one device, or [host a private room](docs/SETUP.md#private-rooms). |
 | Train Jonathan | Choose **Train → Database** for local adjustments or follow the [Python training guide](docs/SETUP.md#9-automatic-neural-training) to change the base model. |
+
+### Developer preview
 
 With Node.js 24 installed, run these commands in the project folder. Windows PowerShell users can substitute `npm.cmd` for `npm`.
 
@@ -70,7 +84,7 @@ Already have a copy? [Back up your progress before updating](docs/SETUP.md#upgra
 
 Queue premoves while Jonathan thinks. Right-click or press Escape to cancel. Use **Analyze → Explore** to test branches and highlight threats. **Kingdom → The Observatory** tracks your rolling score and opening results.
 
-[Premoves and 3.5 coaching tools](docs/PLAY.md#premoves-against-jonathan) · [Install on desktop or phone](docs/SETUP.md#install-on-desktop-or-phone)
+[Premoves and 3.5 coaching tools](docs/PLAY.md#premoves-against-jonathan) · [Windows app](docs/DESKTOP.md)
 
 ## Previous benchmark · Jonathan 3.4
 
@@ -100,14 +114,14 @@ The shipped policy learned from 21,639 rated Lichess games across two runs, foll
 
 ## Documentation
 
-- [Windows, macOS and Linux setup](docs/SETUP.md) covers prerequisites, validation, multiplayer, GitHub and deployment.
+- [Windows and developer setup](docs/SETUP.md) covers prerequisites, validation, multiplayer, GitHub and deployment.
 - [Player’s guide](docs/PLAY.md) covers the board, Arena, Forge, profiles and backups.
 - [Position inspector](chess_position_inspector/README.md) · [Dataset builder](chess_dataset_builder/README.md) · [Neural training](chess_ml_baseline/README.md) · [UCI engines](chess_uci_adapter/README.md)
-- [Training notebook](Train.ipynb) uses the small teaching model. The browser already has trained weights.
+- [Training notebook](Train.ipynb) uses the small teaching model. The app already has trained weights.
 - [Credits, sources and licenses](docs/CREDITS.md) also appear under **About**. Third-party notices cover the components they identify.
 
 ## Verify and publish
 
-Run `npm test` to check the browser logic and room rules. Run `npm run build` then `npm start` to serve the built app and rooms at [127.0.0.1:4173](http://127.0.0.1:4173/). Each build replaces `dist/`. Copy any standalone file you want to keep before rebuilding.
+Run `npm test` to check the browser logic and room rules. Run `npm run build` then `npm start` to serve the built app and rooms at [127.0.0.1:4173](http://127.0.0.1:4173/). Each build replaces `dist/`. The desktop build embeds the internal HTML and assets.
 
-The archive contains a single Git repository. [Upload instructions](docs/SETUP.md#4-upload-the-one-repository) cover an empty GitHub repository and the supplied Pages workflow. Static hosting supports offline-style play. Private rooms need the Node service.
+The archive contains a single Git repository. [Upload instructions](docs/SETUP.md#4-upload-the-one-repository) cover an empty GitHub repository and the supplied Windows release workflow. Private rooms need the Node service.

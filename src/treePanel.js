@@ -92,6 +92,7 @@ export function treePanel(storage) {
       (model.ratedGames
         ? model.ratedGames.toLocaleString("en-US") + " rated games · "
         : "") +
+      (model.coached ? model.coached + " Arena training positions · " : "") +
       model.games +
       " self-play games · " +
       (msg || "Ready");
@@ -200,5 +201,18 @@ export function treePanel(storage) {
   el("training").addEventListener("close", () => {
     if (job) stop("Stopped");
   });
+  current.mayTrain=()=>!job&&(!models.local||picker.value==="local");
+  current.promote=(candidate)=>{
+    if(!current.mayTrain()||!validNet(candidate))return false;
+    const fallback=current();
+    storage.write("tree",candidate);
+    if(JSON.stringify(storage.read("tree"))!==JSON.stringify(candidate))return false;
+    previous=fallback;
+    storage.write("tree-revert",previous);
+    models.local=candidate;
+    select("local");stop("Arena update active");
+    return true;
+  };
+  current.busy=()=>!!job;
   return current;
 }
