@@ -1,3 +1,4 @@
+import { recover } from "./recovery.js";
 import {lichessPanel} from "./lichessPanel.js";
 import { preview, possible, consume } from "./premove.js";
 import { budget as searchBudget, combine } from "./parallel.js";
@@ -320,7 +321,8 @@ const done = () => !!flag || resigned || game.isGameOver();
 const playing = () => !el("match").hidden;
 const ourTurn = () => !review && playing() && !done() && game.turn() === side;
 function save() {
-  storage.write(scope("game"), {
+  const snapshot = {
+    checkpoint:Date.now(),
     moves: history(),
     clock,
     flag,
@@ -330,17 +332,16 @@ function save() {
     flipped,
     resigned,
     startPly,
-  });
+  };
+  storage.write(scope("game"),snapshot);
+  storage.write(scope("recovery"),snapshot);
 }
-const previous = storage.read(scope("game"));
-if (
-  previous &&
-  ["w", "b"].includes(previous.side) &&
-  Object.hasOwn(levels, previous.level) &&
-  Array.isArray(previous.moves)
-) {
-  try {
-    game = replay(previous.moves);
+setInterval(()=>{if(playing() && clock?.at!=null && !done())save()},5000);
+window.addEventListener("pagehide",()=>{if(playing()&&started)save()});
+const restored = recover([storage.read(scope("game")),storage.read(scope("recovery"))],levels);
+if(restored){
+    const {previous}=restored;
+    game = restored.game;
     startPly = previous.startPly || 0;
     side = previous.side;
     level = previous.level;
@@ -349,14 +350,9 @@ if (
     resigned = Boolean(previous.resigned);
     clock = previous.clock || null;
     flag = previous.flag || null;
-    if (clock && clock.at != null) {
-      stopClock(clock, game.turn());
-      save();
-    }
     started = true;
-  } catch {
-    game = new Chess();
-  }
+    if(restored.backup || previous.clock)save();
+    if(restored.backup) el("lastDuel").insertAdjacentHTML("afterend",'<small role="status">Duel recovered from backup.</small>');
 }
 function landingLabel() {
   el("lastDuel").hidden = !(started && done() && game.history().length);

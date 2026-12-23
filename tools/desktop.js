@@ -28,3 +28,4 @@ for (const [platform, output] of [
     },
   );
 }
+copyFileSync("dist/Gambit-Windows-x64.exe", "dist/Gambit-Setup-x64.exe");

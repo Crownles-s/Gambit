@@ -15,24 +15,28 @@ func install(dir string) (string, error) {
 	if err := os.MkdirAll(dir, 0700); err != nil {
 		return "", err
 	}
+	content := updated(dir, retrieve)
 	dst := filepath.Join(dir, "Gambit.html")
-	if current, err := os.ReadFile(dst); err == nil && bytes.Equal(page, current) {
+	if current, err := os.ReadFile(dst); err == nil && bytes.Equal(content, current) {
 		return dst, nil
 	}
-	tmp, err := os.CreateTemp(dir, ".gambit-*")
+	return dst, atomicWrite(dst, content)
+}
+func atomicWrite(dst string, data []byte) error {
+	tmp, err := os.CreateTemp(filepath.Dir(dst), ".gambit-*")
 	if err != nil {
-		return "", err
+		return err
 	}
 	defer os.Remove(tmp.Name())
-	_, err = tmp.Write(page)
+	_, err = tmp.Write(data)
 	closed := tmp.Close()
 	if err != nil {
-		return "", err
+		return err
 	}
 	if closed != nil {
-		return "", closed
+		return closed
 	}
-	return dst, os.Rename(tmp.Name(), dst)
+	return os.Rename(tmp.Name(), dst)
 }
 func main() {
 	dir, err := os.UserConfigDir()
@@ -41,6 +45,9 @@ func main() {
 		return
 	}
 	dir = filepath.Join(dir, "GambitChess")
+	if setup() {
+		return
+	}
 	file, err := install(dir)
 	if err != nil {
 		fail(err)

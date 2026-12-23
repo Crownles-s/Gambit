@@ -31,4 +31,4 @@ jobs:
       - name: Create a private draft for review
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh release create "$GITHUB_REF_NAME" dist/Gambit.html dist/Gambit-Windows-x64.exe dist/Gambit-Linux-x64 --draft --verify-tag --generate-notes
+        run: gh release create "$GITHUB_REF_NAME" dist/Gambit.html dist/Gambit-Windows-x64.exe dist/Gambit-Setup-x64.exe dist/Gambit-Linux-x64 --draft --verify-tag --generate-notes

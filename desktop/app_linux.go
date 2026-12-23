@@ -21,3 +21,4 @@ func launch(file, dir string) {
 		fail(fmt.Errorf("Open %s manually (%w)", file, err))
 	}
 }
+func setup() bool { return false }

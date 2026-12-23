@@ -1,0 +1,30 @@
+name: Windows desktop smoke test
+on: [push, workflow_dispatch]
+permissions:
+  contents: read
+jobs:
+  webview:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - uses: actions/setup-go@v5
+        with:
+          go-version: "1.24.x"
+          cache-dependency-path: desktop/go.sum
+      - run: npm ci
+      - run: npm run build
+      - run: npm run desktop
+      - run: cd desktop; go test .
+      - shell: pwsh
+        run: |
+          $app = Start-Process dist/Gambit-Windows-x64.exe -PassThru
+          try {
+            Start-Sleep -Seconds 12
+            $app.Refresh()
+            if ($app.HasExited -or !$app.Responding -or !$app.MainWindowHandle -or $app.MainWindowTitle -notlike 'Gambit*') { throw 'Gambit window failed' }
+            if (!(Get-Process msedgewebview2 -ErrorAction SilentlyContinue)) { throw 'WebView2 failed' }
+            if ((Get-FileHash "$env:APPDATA/GambitChess/Gambit.html").Hash -ne (Get-FileHash dist/Gambit.html).Hash) { throw 'Embedded HTML mismatch' }
+          } finally { if (!$app.HasExited) { $app.Kill() } }
