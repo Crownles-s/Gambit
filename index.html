@@ -298,7 +298,7 @@
       <button class="close" aria-label="Close"><i data-lucide="x"></i></button>
       <h2>Book of Openings</h2>
       <input
-        id="search"
+        id="search" aria-controls="results"
         type="search"
         placeholder="Find a variation, move sequence or ECO code"
         aria-label="Find an opening"
@@ -316,6 +316,7 @@
       </div>
       <p id="count" role="status"></p>
       <div id="results"></div>
+      <button id="bookMore" class="ink" hidden>Show more openings</button>
     </dialog>
     <dialog id="preparation" class="miniDialog" aria-labelledby="prepName">
       <button class="close" aria-label="Close"><i data-lucide="x"></i></button>
@@ -359,7 +360,7 @@
           ><button class="ink" id="tbRook">Rook</button
           ><button class="ink" id="tbPawn">Pawn</button
           ><button class="ink" id="tbPair">Bishops</button
-          ><input aria-label="Endgame FEN" id="tbFen" /><button
+          ><input aria-label="Endgame FEN" id="tbFen" spellcheck="false" autocomplete="off" /><button
             class="ink"
             id="tbLoad"
           >
@@ -374,7 +375,7 @@
         <small id="tbNotice">Load a FEN with up to seven pieces. Check Syzygy sends only the loaded position to tablebase.lichess.ovh. Offline endings still work without it.</small>
         <div id="tbOnline" role="status"></div><div id="tbChoices" class="lineChoices"></div>
       </div>
-      <div id="repBoard" class="miniBoard"></div>
+      <div id="repBoard" class="miniBoard" aria-label="Study board. Use arrow keys and Enter to move."></div>
       <p role="status" id="drillFeedback"></p>
       <button class="ink" id="repHint">Show move</button>
       <button id="mateNext" class="ink" hidden>Next puzzle</button>
@@ -988,7 +989,7 @@
     <dialog id="about">
       <button class="close" aria-label="Close"><i data-lucide="x"></i></button>
       <h2>Knight of the Board</h2>
-      <small class="eyebrow">Gambit · 4.8.0</small>
+      <small class="eyebrow">Gambit · 4.9.0</small>
       <p>
         Jonathan’s spatial policy learned from historical games, engine
         self-play and 21,639

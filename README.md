@@ -1,8 +1,16 @@
-# Gambit 4.8.0
+# Gambit 4.9.0
 
 Play Jonathan, review a game or watch him train against Stockfish. Gambit runs chess calculations on your device. The optional Node server connects friends in private rooms.
 
 ![The Gambit home screen with the castle, ivory knight and walnut queen](docs/landing.jpg)
+
+## 4.9 · Keyboard and performance
+
+Study boards keep focus as you play. Tab into a board, use the arrow keys and press Enter or Space to select a square. Opening search groups rapid input and includes a **Show more openings** button.
+
+## 4.8 · Opening preparation and endgames
+
+**Openings → Prepare a line** lets you explore continuations, check your own results, save a line or play from it. In **Endgames**, load up to seven pieces and choose **Check Syzygy** for an online lookup. Only the FEN goes to the Lichess tablebase service. The built-in endings remain offline. [Study guide](docs/PLAY.md#opening-workshop)
 
 ## 4.7 · Player progression
 

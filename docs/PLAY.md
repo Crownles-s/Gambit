@@ -188,3 +188,7 @@ Open **Openings → Endgames**. The original queen, rook, pawn and bishop-pair s
 **Check Syzygy** sends the loaded FEN to the Lichess tablebase service without your account token. Results and move labels use the current mover’s perspective. Choose a listed move or **Play best move**, then check again for the new position. Use **Undo** to explore another line. Repeated lookups use an in-memory cache. The board remains playable when offline.
 
 DTZ counts half-moves to a pawn move, capture or mate under tablebase play. It can be rounded. DTM counts half-moves to mate when available. A cursed win or blessed loss can become a draw under the fifty-move rule. A FEN does not include repetition history. For analysis only, never use outside assistance in a live human game.
+
+## Keyboard controls in 4.9
+
+Tab to the board in the Workshop, Academy, endgame study, repertoire drill, variation explorer or friend game. Arrow keys follow the displayed orientation. Enter or Space selects the piece and destination. The board is a single Tab stop, so Tab again to reach the controls. Legal targets and the selected square are announced through the square labels and pressed state. Use **Show more openings** below the opening catalogue for keyboard pagination.

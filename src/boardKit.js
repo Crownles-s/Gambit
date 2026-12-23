@@ -11,14 +11,59 @@ export function miniBoard(root, board, flip, pick, selected, last) {
   const legal = selected
     ? board.moves({ square: selected, verbose: true })
     : [];
-  root.replaceChildren();
+  const interactive = !["arenaBoard", "lcBoard"].includes(root.id);
+  root.querySelector(".lessonArrow")?.remove();
+  const previous = root.querySelector('button[tabindex="0"]')?.dataset.square;
+  const active = previous || selected || (flip ? "e7" : "e2");
+  if (!root.hasAttribute("role")) root.setAttribute("role", "group");
+  if (!root.hasAttribute("aria-label"))
+    root.setAttribute(
+      "aria-label",
+      interactive
+        ? "Chessboard. Use arrow keys and Enter to move."
+        : "Spectator board",
+    );
+  if (interactive && !root.onkeydown) {
+    root.onkeydown = (e) => {
+      const delta = { ArrowLeft: -1, ArrowRight: 1, ArrowUp: -8, ArrowDown: 8 }[
+        e.key
+      ];
+      const i = Array.prototype.indexOf.call(root.children, e.target);
+      if (!delta || i < 0) return;
+      e.preventDefault();
+      e.stopPropagation();
+      if (
+        Math.abs(delta) === 1 &&
+        Math.floor(i / 8) !== Math.floor((i + delta) / 8)
+      )
+        return;
+      const next = root.children[i + delta];
+      if (!next?.dataset.square) return;
+      e.target.tabIndex = -1;
+      next.tabIndex = 0;
+      next.focus({ preventScroll: true });
+    };
+    root.onfocusin = (e) => {
+      if (!e.target.dataset.square) return;
+      const old = root.querySelector('[tabindex="0"]');
+      if (old !== e.target) {
+        if (old) old.tabIndex = -1;
+        e.target.tabIndex = 0;
+      }
+    };
+  }
+  // Keep cells and unchanged piece images mounted when only highlights change.
+  const targets = new Set(legal.map((m) => m.to));
   for (let i = 0; i < 64; i++) {
     const j = flip ? 63 - i : i;
     const sq = "abcdefgh"[j % 8] + (8 - (j >> 3));
-    const btn = document.createElement("button"),
+    const btn = root.children[i] || document.createElement("button"),
       piece = board.get(sq);
     btn.className = "cell" + (((j % 8) + (j >> 3)) % 2 ? " dark" : "");
     btn.dataset.square = sq;
+    btn.tabIndex = interactive && sq === active ? 0 : -1;
+    btn.setAttribute("aria-pressed", String(selected === sq));
+    if (!interactive) btn.setAttribute("aria-disabled", "true");
     btn.setAttribute(
       "aria-label",
       sq +
@@ -26,11 +71,17 @@ export function miniBoard(root, board, flip, pick, selected, last) {
           ? " " +
             (piece.color === "w" ? "White " : "Black ") +
             pieces[piece.type]
-          : ""),
+          : " empty") +
+        (targets.has(sq) ? ", legal destination" : ""),
     );
     if (selected === sq) btn.classList.add("chosen");
     if ([last?.to, last?.from].includes(sq)) btn.classList.add("last");
-    if (legal.some((m) => m.to === sq)) btn.classList.add("target");
+    if (targets.has(sq)) btn.classList.add("target");
+    btn.onclick = () => pick(sq);
+    const signature = sq + (piece ? piece.color + piece.type : "");
+    if (btn.dataset.content === signature) continue;
+    btn.dataset.content = signature;
+    btn.replaceChildren();
     if (piece) {
       const img = document.createElement("img");
       img.src = asset(
@@ -49,8 +100,7 @@ export function miniBoard(root, board, flip, pick, selected, last) {
       label.textContent = (i % 8 === 0 ? sq[1] : "") + (i >= 56 ? sq[0] : "");
       btn.append(label);
     }
-    btn.onclick = () => pick(sq);
-    root.append(btn);
+    if (!btn.parentNode) root.append(btn);
   }
 }
 export function arrow(root, lan, flip) {

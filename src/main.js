@@ -322,10 +322,10 @@ const history = () => game.history({ verbose: true }).map((m) => m.lan);
 const done = () => !!flag || resigned || game.isGameOver();
 const playing = () => !el("match").hidden;
 const ourTurn = () => !review && playing() && !done() && game.turn() === side;
-function save() {
+function save(moves=history()) {
   const snapshot = {
     checkpoint:Date.now(),
-    moves: history(),
+    moves,
     clock,
     flag,
     side,
@@ -372,14 +372,14 @@ let book = null,
   rows = [],
   current = null,
   bookError = false;
-function refreshOpening() {
-  current = book ? identify(displayed(), book) : null;
+function refreshOpening(log=displayed().history({verbose:true})) {
+  current = book ? identify(displayed(), book, log) : null;
   const label = el("title"),
     subtitle = document.createElement("small");
   subtitle.textContent = current
     ? current.matches[0].eco +
       " · " +
-      (current.ply === displayed().history().length
+      (current.ply === log.length
         ? "Opening"
         : "Last opening")
     : "Opening";
@@ -407,13 +407,14 @@ el("preparation").addEventListener("close",()=>{if(el("book").open)listOpenings(
 function listOpenings() {
   count();
   const words = normalize(el("search").value).split(" ");
-  const found = rows.filter((row) => words.every((w) => row.text.includes(w)));
+  const found = words[0] ? rows.filter((row) => words.every((w) => row.text.includes(w))) : rows;
   el("count").textContent = bookError
     ? "Catalogue unavailable. Close and reopen to retry."
     : !book
       ? "Loading…"
       : found.length.toLocaleString("en-US") + " matching lines";
   const results = el("results");
+  const next=el("bookMore");
   results.replaceChildren();
   let offset = 0;
   function more() {
@@ -438,7 +439,13 @@ function listOpenings() {
       results.append(item);
     }
     offset += 40;
+    next.hidden=offset>=found.length;
   }
+  next.onclick=()=>{
+    const i=results.childElementCount;
+    more();
+    results.children[i]?.querySelector("button")?.focus();
+  };
   more();
   results.scrollTop = 0;
   results.onscroll = () => {
@@ -475,7 +482,11 @@ function openLibrary(query = "") {
   el("book").showModal();
   el("search").focus();
 }
-el("search").oninput = listOpenings;
+let searchFrame;
+el("search").oninput = ()=>{
+ cancelAnimationFrame(searchFrame);
+ searchFrame=requestAnimationFrame(()=>{if(el("book").open)listOpenings()});
+};
 el("repSide").onchange = listOpenings;
 el("deck").addEventListener("close", listOpenings);
 el("studyDone").onclick = () => el("drills").close();
@@ -573,7 +584,7 @@ function render(move) {
     "  ×";
   const log = position.history({ verbose: true }),
     last = log.at(-1);
-  const focused = document.activeElement?.dataset.square;
+  const focused = board.contains(document.activeElement)?document.activeElement.dataset.square:null;
   board.replaceChildren();
   for (let i = 0; i < 64; i++) {
     const row = Math.floor(i / 8),
@@ -701,8 +712,8 @@ function render(move) {
     full.length <= (startPly || (side === "w" ? 0 : 1));
   el("export").disabled = !full.length && !resigned && !flag;
   el("resign").disabled = !!review || Boolean(end);
-  refreshOpening();
-  save();
+  refreshOpening(log);
+  save(full.map(move=>move.lan));
 }
 const squareCell = (s) => board.querySelector('[data-square="' + s + '"]');
 function travel(from, to) {

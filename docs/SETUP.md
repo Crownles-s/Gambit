@@ -1,4 +1,4 @@
-# Set up Gambit 4.8.0
+# Set up Gambit 4.9.0
 
 [Player’s guide](PLAY.md) · [Build and verify](#3-verify-and-build) · [Multiplayer](#private-rooms) · [GitHub](#4-upload-the-one-repository) · [Python](#6-optional-python-and-notebook-setup) · [Troubleshooting](#troubleshooting)
 
@@ -475,3 +475,22 @@ To generate additional teacher labels use `node tools/teacher45.js docs/selfplay
 Ship at most two built-in MCTS networks. Retain the established champion and the strongest supported challenger from comparable trials. Replace a slot instead of adding old entries to the picker. Promotion requires a larger multi-setting comparison with a positive lower confidence bound. Local training and its single undo checkpoint stay under the player’s control.
 
 Historical weights are available in the Git history at v4.5.0. The 3.0 experiment needs that tag. The 3.4 and 4.4 controls are reconstructed from 3.1 parameters on demand. They match the old benchmark inputs byte for byte.
+
+## 15. Release checks
+
+Run the following from the project root after installing the pinned Node dependencies. The browser checks use Python with Playwright and Chromium.
+
+```sh
+npm test
+npm run build
+node tools/check_size.js
+python -m pip install playwright
+python -m playwright install chromium
+python tools/check_workshop.py
+python tools/check_coaching.py
+python tools/check_training45.py
+python tools/check_lichess.py
+python tools/check_ui.py
+```
+
+The workshop test checks keyboard moves, retained board elements, rehearsal saving, mobile width, invalid FEN handling, move selection and undo. It uses a fixed tablebase reply by default. Set GAMBIT_LIVE_TABLE to 1 to test the public service with a sample pawn position. No Lichess account is needed for this lookup. Use the desktop guide for the Go tests. Verify the Windows installer separately on a Windows host.

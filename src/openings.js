@@ -10,8 +10,11 @@ export function indexBook(rows) {
   return book;
 }
 
-export function identify(game, book) {
-  const history = game.history({ verbose: true });
+export function identify(
+  game,
+  book,
+  history = game.history({ verbose: true }),
+) {
   for (let i = history.length - 1; i >= 0; i--) {
     const matches = book.get(key(history[i].after));
     if (matches) return { matches, ply: i + 1 };
