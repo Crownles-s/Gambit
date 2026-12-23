@@ -1,8 +1,14 @@
-# Gambit 4.2.0
+# Gambit 4.3.0
 
 Play Jonathan, review a game or watch him train against Stockfish. Gambit runs chess calculations on your device. The optional Node server connects friends in private rooms.
 
 ![The Gambit home screen with the castle, ivory knight and walnut queen](docs/landing.jpg)
+
+## New in 4.2 and 4.3
+
+Install Gambit from **Gambit-Setup-x64.exe** on Windows or use the portable builds. Local duels recover from mirrored saves. Desktop users can [opt into automatic game updates](docs/DESKTOP.md#optional-automatic-game-updates) from a trusted GitHub repository.
+
+The [Lichess panel](docs/DESKTOP.md#match-settings) adds optional session auto-accept, a 40-game history, one-click analysis and local Stockfish move memory.
 
 ## Start here
 

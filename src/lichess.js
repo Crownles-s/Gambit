@@ -1,3 +1,4 @@
+import { recordFor } from "./onlineGames.js";
 import { Chess } from "chess.js";
 const validId = (id) => typeof id === "string" && /^[a-zA-Z0-9]{8}$/.test(id);
 export function eligible(c) {
@@ -66,6 +67,7 @@ export class Lichess {
   }
   stop() {
     this.session.abort();
+    clearTimeout(this.active?.timer);
     this.active?.ctrl.abort();
     this.active = null;
     this.#token = "";
@@ -137,8 +139,20 @@ export class Lichess {
     const c = e.challenge,
       g = e.game;
     if (e.type === "challenge" && eligible(c) && c.challenger?.id !== this.id) {
+      if (this.invites.has(c.id)) return;
       this.invites.set(c.id, c);
       this.notify("invite", c);
+      if (
+        this.auto &&
+        !this.active &&
+        !this.accepting &&
+        !this.session.signal.aborted
+      ) {
+        this.accept(c.id).catch(() => {
+          if (!this.session.signal.aborted)
+            this.notify("error", "Could not accept this challenge.");
+        });
+      }
     }
     if (e.type === "challengeCanceled" || e.type === "challengeDeclined") {
       this.invites.delete(c?.id);
@@ -155,7 +169,20 @@ export class Lichess {
     }
     if (e.type === "gameFinish") {
       this.notify("remove", g?.id);
-      if (this.active?.id === g?.id) this.finish(this.active);
+      const game = this.active;
+      if (game && game.id === g?.id && !game.ending) {
+        game.ending = true;
+        // The account stream can finish before the game stream's final move.
+        game.timer = setTimeout(() => {
+          if (this.active === game) {
+            this.finish(game);
+            this.notify(
+              "error",
+              "Final position unavailable. Check the game on Lichess.",
+            );
+          }
+        }, 12000);
+      }
     }
   }
   async accept(id) {
@@ -174,6 +201,7 @@ export class Lichess {
   }
   finish(game) {
     if (!game || game !== this.active) return;
+    clearTimeout(game.timer);
     game.ctrl.abort();
     this.active = null;
     this.notify("finished", game.id);
@@ -207,12 +235,21 @@ export class Lichess {
           : null;
     if (!state) return;
     if (!game.full || game.full.id !== game.id) return this.finish(game);
+    if (state.status !== "started") {
+      const final = turn(game.full, { ...state, status: "started" }, this.id);
+      if (final && state.status && state.status !== "created") {
+        this.notify("position", { ...final, play: false });
+        this.notify("archive", recordFor(game.full, state, final));
+      }
+      return this.finish(game);
+    }
+    if (game.ending) return;
     const pos = turn(game.full, state, this.id);
     if (!pos) return this.finish(game);
     this.notify("position", pos);
     if (!pos.play || game.sent === state.moves) return;
     const move = await this.compute(pos, game.ctrl.signal);
-    if (this.active !== game || game.ctrl.signal.aborted) return;
+    if (this.active !== game || game.ending || game.ctrl.signal.aborted) return;
     if (!pos.board.moves({ verbose: true }).some((m) => m.lan === move))
       throw Error("Illegal engine move");
     await this.api(

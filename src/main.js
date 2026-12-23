@@ -246,7 +246,7 @@ let engineNote = "",
   rating = "1200";
 const database = databasePanel();
 const currentNet = treePanel(storage);
-lichessPanel(EngineWorker,currentNet);
+
 let clock = null,
   flag = null;
 const clockPick = el("timeControl");
@@ -293,6 +293,7 @@ function tagClock() {
 
 const lessons = new Lessons(storage.read(scope("lessons-v1")));
 let saved = true;
+lichessPanel(EngineWorker, currentNet, lessons, () => { saveLessons(); countLessons(); });
 function saveLessons() {
   try {
     localStorage.setItem(

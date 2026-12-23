@@ -42,7 +42,7 @@ func setup() bool {
 		fail(err)
 		return true
 	}
-	dst := filepath.Join(base, "Microsoft", "Windows", "Start Menu", "Programs", "Gambit.exe")
+	dst := filepath.Join(base, "Microsoft", "Windows", "Start Menu", "Programs", "Gambit Chess", "Gambit.exe")
 	box := func(msg string, flags uintptr) uintptr {
 		m, _ := syscall.UTF16PtrFromString(msg)
 		t, _ := syscall.UTF16PtrFromString("Gambit Setup")

@@ -146,3 +146,52 @@ test("Rate limiting blocks followup requests", async () => {
   assert.equal(n, 1);
   client.stop();
 });
+test("auto accepts only one eligible challenge and ignores duplicates", async () => {
+  const calls = [];
+  const client = new Lichess("test", noop, noop, async (url) => {
+    calls.push(url);
+    if (url.endsWith("/accept")) return Response.json({});
+    return new Response(
+      new ReadableStream({
+        start(c) {
+          c.close();
+        },
+      }),
+    );
+  });
+  client.auto = true;
+  const invite = (c) => client.event({ type: "challenge", challenge: c });
+  invite({ ...challenge, rated: true });
+  assert.equal(calls.length, 0);
+  invite(challenge);
+  invite(challenge);
+  invite({ ...challenge, id: "Other123" });
+  await new Promise((resolve) => setTimeout(resolve, 10));
+  assert.equal(calls.filter((url) => url.endsWith("/accept")).length, 1);
+  client.stop();
+});
+test("gameFinish arriving first preserves the last move and closes once", async () => {
+  const notices = [];
+  const client = new Lichess(
+    "test",
+    () => assert.fail("late move"),
+    (...n) => notices.push(n),
+  );
+  client.id = "jonathan";
+  const game = (client.active = { id, ctrl: new AbortController(), full });
+  client.event({ type: "gameFinish", game: { id } });
+  await client.update(game, { ...state, moves: "e2e4 e7e5" });
+  const final = {
+    ...state,
+    status: "resign",
+    winner: "black",
+    moves: "e2e4 e7e5",
+  };
+  await client.update(game, final);
+  await client.update(game, final);
+  const records = notices.filter(([t]) => t === "archive");
+  assert.equal(records.length, 1);
+  assert.match(records[0][1].pgn, /1\. e4 e5 0-1/);
+  assert.equal(client.active, null);
+  client.stop();
+});

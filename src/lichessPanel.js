@@ -1,10 +1,15 @@
+import { onlineGames } from "./onlineGames.js";
 import { Lichess } from "./lichess.js";
 import { miniBoard } from "./boardKit.js";
 import { budget } from "./parallel.js";
 import { asset } from "./assets.js";
 import { endingMove } from "./endings.js";
 const el = (id) => document.getElementById(id);
-export function lichessPanel(WorkerClass, model) {
+export function lichessPanel(WorkerClass, model, lessons, save) {
+  const history = onlineGames(lessons, save);
+  el("lcAuto").onchange = () => {
+    if (client) client.auto = el("lcAuto").checked;
+  };
   const status = el("lcStatus"),
     list = el("lcList"),
     token = el("lcKey"),
@@ -15,6 +20,8 @@ export function lichessPanel(WorkerClass, model) {
     name = "",
     seq = 0;
   function disconnect() {
+    history.stop();
+    el("lcAuto").checked = false;
     client?.stop();
     client = null;
     worker?.terminate();
@@ -33,6 +40,12 @@ export function lichessPanel(WorkerClass, model) {
   function compute(pos, signal) {
     const exact = endingMove(pos.board);
     if (exact) return exact.move;
+    const remembered = history.preferred(pos.board);
+    if (remembered)
+      return (
+        pos.board.moves({ verbose: true }).find((m) => m.san.endsWith("#"))
+          ?.lan || remembered
+      );
     return new Promise((resolve, reject) => {
       worker ??= new WorkerClass();
       const id = ++seq;
@@ -120,7 +133,9 @@ export function lichessPanel(WorkerClass, model) {
       buttons.set(id, btn);
       list.append(btn);
     }
+    if (type === "archive") history.archive(data);
     if (type === "game") {
+      history.stop();
       remove(data);
       buttons.forEach((b) => (b.disabled = true));
       el("lcGame").href = "https://lichess.org/" + data;
@@ -160,6 +175,7 @@ export function lichessPanel(WorkerClass, model) {
     const session = (client = new Lichess(token.value, compute, (...args) => {
       if (session === client) notify(...args);
     }));
+    session.auto = el("lcAuto").checked;
     token.value = "";
     el("lcForm").hidden = true;
     el("lcStop").hidden = false;

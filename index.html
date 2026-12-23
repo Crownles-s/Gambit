@@ -26,11 +26,23 @@
         <p><a href="https://lichess.org/account/oauth/token/create?scopes%5B%5D=bot%3Aplay" rel="noopener noreferrer" target="_blank">Create token on Lichess ↗</a></p>
         <small>Gambit sends the token only to lichess.org and keeps it in memory during this session.</small>
       </form>
+      <div class="lcSettings">
+        <label><input type="checkbox" id="lcAuto" autocomplete="off" /> Auto-accept new casual challenges this session</label>
+        <label><input type="checkbox" id="lcLearn" checked /> Learn from completed games with Stockfish Lite</label>
+        <small id="lcLearnStatus" role="status"></small>
+      </div>
       <div id="lcList"></div>
       <div id="lcBoard" class="miniBoard" hidden></div>
       <a id="lcGame" target="_blank" rel="noopener noreferrer" hidden>View on Lichess ↗</a>
       <p>Accept one casual standard game at a time, with at least one minute per player. Jonathan uses your selected MCTS model. Keep Gambit open. Closing this panel leaves the bot connected.</p>
       <button class="ink" id="lcStop" hidden>Disconnect</button>
+      <details id="lcRecords">
+        <summary id="lcCount">Match history</summary>
+        <small>Last 40 matches on this profile · White appears first</small>
+        <div id="lcHistory"></div>
+        <button class="ink" id="lcClear" hidden>Clear history</button>
+      </details>
+      <small id="lcStorage" role="status"></small>
     </dialog>
     <dialog id="variationStudy" class="miniDialog">
       <button class="close" aria-label="Close"><i data-lucide="x"></i></button>
@@ -927,7 +939,7 @@
     <dialog id="about">
       <button class="close" aria-label="Close"><i data-lucide="x"></i></button>
       <h2>Knight of the Board</h2>
-      <small class="eyebrow">Gambit · 4.2.0</small>
+      <small class="eyebrow">Gambit · 4.3.0</small>
       <p>
         Jonathan’s spatial policy learned from historical games, engine
         self-play and 21,639
