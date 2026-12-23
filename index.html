@@ -691,6 +691,7 @@
         <label
           >Active network
           <select id="treeChoice">
+            <option value="student45">4.5 · Stockfish and self-play</option>
             <option value="search44">4.4 · Tactical search</option>
             <option value="distilled">3.4 · Stockfish student</option>
             <option value="residual">3.2 · Residual network</option>
@@ -701,6 +702,16 @@
         >
         <p id="treeResult"></p>
         <p id="treeNote" role="status"></p>
+        <label>Training length
+          <select id="treeRounds">
+            <option value="1">One game</option>
+            <option value="5">Five games</option>
+            <option value="20">Twenty games</option>
+            <option value="0">Continuous until stopped</option>
+          </select>
+        </label>
+        <small>One worker. Saves after each game. Stop or close this panel to end the session.</small>
+        <p id="treeProgress" role="status"></p>
         <button id="treeTrain" class="ink">Train one game</button>
         <button class="ink" id="treeReset">Delete local model</button>
       </details>
@@ -882,7 +893,7 @@
       <p>
         <strong>Adaptive</strong> learns how you play.
         <strong>MCTS</strong> searches with a separate policy and value network.
-        Under Train, open Neural self-play to train it one game at a time.
+        Under Train, open Neural self-play to train for one game, a series or continuously. Each finished game is saved.
         Closing the panel stops unfinished play.
       </p>
       <p>
@@ -940,7 +951,7 @@
     <dialog id="about">
       <button class="close" aria-label="Close"><i data-lucide="x"></i></button>
       <h2>Knight of the Board</h2>
-      <small class="eyebrow">Gambit · 4.4.0</small>
+      <small class="eyebrow">Gambit · 4.5.0</small>
       <p>
         Jonathan’s spatial policy learned from historical games, engine
         self-play and 21,639

@@ -1,10 +1,16 @@
-# Gambit 4.4.0
+# Gambit 4.5.0
 
 Play Jonathan, review a game or watch him train against Stockfish. Gambit runs chess calculations on your device. The optional Node server connects friends in private rooms.
 
 ![The Gambit home screen with the castle, ivory knight and walnut queen](docs/landing.jpg)
 
-## New in 4.2 and 4.3
+## New in 4.4 and 4.5
+
+**Train → Neural self-play** offers 4.4 tactical search and the 4.5 Stockfish-trained candidate. Choose one game, a series or continuous self-play. Stop whenever you like and undo the last training session if needed.
+
+With the search held fixed, 4.4 scored 23.5/40 and 4.5 scored 26.5/40. The estimated difference was +55.73 Elo (paired 95% interval -71.96 to +199.54). The default remains 3.1. [Read the results and replay all 120 games](docs/v45/README.md).
+
+## Desktop and Lichess
 
 Install Gambit from **Gambit-Setup-x64.exe** on Windows or use the portable builds. Local duels recover from mirrored saves. Desktop users can [opt into automatic game updates](docs/DESKTOP.md#optional-automatic-game-updates) from a trusted GitHub repository.
 
@@ -38,11 +44,11 @@ Queue premoves while Jonathan thinks. Right-click or press Escape to cancel. Use
 
 [Premoves and 3.5 coaching tools](docs/PLAY.md#premoves-against-jonathan) · [Install on desktop or phone](docs/SETUP.md#install-on-desktop-or-phone)
 
-## Jonathan 3.4
+## Previous benchmark · Jonathan 3.4
 
 Jonathan’s 3.1 baseline scored **157.5/500**. The 3.4 student scored **175.5/500**. The estimated difference was **+28.18 Elo** with a paired 95% interval from **-12.78 to +68.51**. The default MCTS checkpoint is **3.1**.
 
-Choose **Train → Neural self-play → Active network → 3.4 · Stockfish student**, then **Begin the duel → MCTS**. The new model learns openings from one million games and tactics from Stockfish. Try **Openings → Mate in one** for 22 of the teacher’s positions, or **Endgames → Bishops** to practice the two-bishop finish.
+Choose **Train → Neural self-play → Active network → 3.4 · Stockfish student**, then **Begin the duel → MCTS**. The 3.4 model learns openings from one million games and tactics from Stockfish. Try **Openings → Mate in one** for 22 of the teacher’s positions, or **Endgames → Bishops** to practice the two-bishop finish.
 
 [Match results and all 1,500 games](docs/distill/README.md) · [Retrain from bundled samples](docs/SETUP.md#13-reproduce-34-on-your-own-computer) · [Previous benchmark](docs/residual/README.md)
 

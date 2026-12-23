@@ -38,3 +38,7 @@ The [MCTS experiment](mcts/README.md) uses the [January 2013 Lichess standard ra
 ## Desktop and online play
 
 Gambit is independent of Lichess. The optional connection uses the [Lichess Bot API](https://lichess.org/api#tag/bot). Desktop builds use [Go](https://go.dev/), [go-webview2](https://github.com/jchv/go-webview2), [go-winloader](https://github.com/jchv/go-winloader), [x/sys](https://pkg.go.dev/golang.org/x/sys) and the [Microsoft WebView2](https://developer.microsoft.com/microsoft-edge/webview2/) loader on Windows. Notices accompany the release in desktop/licenses and the in-app credits.
+
+## Jonathan 4.4 and 4.5
+
+The 4.5 policy and value training run reuses the 3.4 Lichess and Stockfish samples and adds fresh Stockfish 19 Lite targets from Gambit’s saved Stockfish self-play traces. Stockfish 19 Lite also serves as the benchmark opponent. The headless search adapter uses chess.js 1.4.0. python-chess independently replays each reported game. See docs/v45 for the training record and match protocol.

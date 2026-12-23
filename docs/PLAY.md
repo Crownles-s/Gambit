@@ -23,7 +23,7 @@ Choose **Analyze**, select a reviewed move and press **Explore**. Play moves on 
 
 ## Choosing Jonathan’s MCTS model
 
-Open **Train → Neural self-play → Active network**. Select **3.4 · Stockfish student** for the new spatial model, **3.2 · Residual network** for the earlier experiment, **3.1 · Expanded training** for the previous model or **3.0 · Original** for the baseline. Choose **My local training** to resume a saved browser model. Switching networks preserves local training. Close the dialog and choose **Begin the duel → MCTS** or select MCTS in the Arena. Adaptive also uses this network.
+Open **Train → Neural self-play → Active network**. Select **3.4 · Stockfish student** for the original spatial model, **3.2 · Residual network** for the earlier experiment, **3.1 · Expanded training** for the previous model or **3.0 · Original** for the baseline. Choose **My local training** to resume a saved browser model. Switching networks preserves local training. Close the dialog and choose **Begin the duel → MCTS** or select MCTS in the Arena. Adaptive also uses this network.
 
 An existing local model stays available after updating. If you start a training game from a bundled network with local training already present, confirm replacement only if you want the next completed game to take its place. Use **Kingdom → The vault** first to keep a copy. The comparison shown under Train comes from the [release matches](distill/README.md) and stays fixed while you play.
 
@@ -149,3 +149,12 @@ Individual exports omit ranks, saved puzzles and profile records. Use the vault 
 ## Desktop and Lichess
 
 See the [desktop installation, BOT connection and build guide](DESKTOP.md).
+
+## Tactical search and continuous self-play
+
+1. Open **Train → Neural self-play → Active network**. Choose **4.4 · Tactical search** for the updated search with 3.4 weights or **4.5 · Stockfish and self-play** for the fitted candidate. Switching models does not overwrite training.
+2. To play, close the training panel and choose **Begin the duel → MCTS**. A selected local model stays active until you switch again.
+3. To train instead, select one, five or twenty games, or choose continuous training. Start training and keep the panel open. One worker plays both colors. The last completed game is saved on this device. The 160-ply cap allows a policy update without a result target. Choose **Stop** or close the panel to discard only the unfinished game.
+4. **Undo last training session** restores the previous local checkpoint. If this was the first session, it restores a copy of the selected starting network. For long-term backups export the Vault before training.
+
+Self-play tunes the compact network locally. The packaged spatial network and opening data remain fixed. For a reproducible Stockfish training run, see the setup guide.

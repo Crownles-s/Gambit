@@ -7,7 +7,7 @@ import { validNet } from "./tree.js";
 const court = "gambit-court-v1";
 const allowed = (k) =>
   k === court ||
-  /^vg-(sound|premoves|budget|tree|tree-choice|clock|(?:game|lessons-v1|pending-reviews)(?:-[1-9]\d*)?)$/.test(
+  /^vg-(sound|premoves|budget|tree|tree-revert|tree-choice|clock|(?:game|lessons-v1|pending-reviews)(?:-[1-9]\d*)?)$/.test(
     k,
   );
 const keys = () => Object.keys(localStorage).filter(allowed);
@@ -80,9 +80,18 @@ export function validate(data) {
     if (k === "vg-premoves") check(typeof v === "boolean");
     if (k === "vg-tree-choice")
       check(
-        ["local", "search44", "distilled", "residual", "trained", "baseline"].includes(v),
+        [
+          "local",
+          "search44",
+          "student45",
+          "distilled",
+          "residual",
+          "trained",
+          "baseline",
+        ].includes(v),
       );
-    if (k === "vg-tree") check(validNet(v));
+    if (k === "vg-tree" || (k === "vg-tree-revert" && v !== null))
+      check(validNet(v));
     if (k.startsWith("vg-game")) {
       check(
         ["w", "b"].includes(v.side) &&

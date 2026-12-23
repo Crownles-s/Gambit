@@ -1,4 +1,4 @@
-import { Chess } from "chess.js";
+import { FastBoard as Chess } from "./fastBoard.js";
 import { treeSearch, update } from "./tree.js";
 self.onmessage = ({ data: net }) => {
   const board = new Chess(),
@@ -9,8 +9,8 @@ self.onmessage = ({ data: net }) => {
       explore: trace.length < 32,
     });
     trace.push({ ...example, side: board.turn() });
-    const played = board.move(move);
-    self.postMessage({ ply: trace.length, san: played.san });
+    board.move(move);
+    self.postMessage({ ply: trace.length, san: move });
   }
   const winner = board.isCheckmate()
     ? board.turn() === "w"
@@ -25,7 +25,7 @@ self.onmessage = ({ data: net }) => {
       : board.isDraw()
         ? 0
         : null;
-    update(net, row, 0.007);
+    update(net, row, net.search44 ? 0.0003 : 0.007);
   }
   net.games++;
   self.postMessage({

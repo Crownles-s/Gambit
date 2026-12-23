@@ -1,4 +1,4 @@
-# Set up Gambit 4.4.0
+# Set up Gambit 4.5.0
 
 [Player’s guide](PLAY.md) · [Build and verify](#3-verify-and-build) · [Multiplayer](#private-rooms) · [GitHub](#4-upload-the-one-repository) · [Python](#6-optional-python-and-notebook-setup) · [Troubleshooting](#troubleshooting)
 
@@ -450,3 +450,21 @@ To regenerate the offline two-bishop table with a C++17 compiler named `g++`, ru
 ## Desktop and Lichess
 
 See the [desktop installation, BOT connection and build guide](DESKTOP.md).
+
+## 14. Reproduce Jonathan 4.4 and 4.5
+
+Use Node.js 24, the pinned dependencies from npm ci, and Python with python-chess installed. Run in a new output directory. Each match folder resumes existing numbered results. Do not reuse it for different settings or weights. The Bash commands work in Git Bash or Linux.
+
+```bash
+npm ci
+mkdir -p runs/repeat45
+bash tools/league45.sh models/mcts-v3.4.json runs/repeat45/before 2
+bash tools/league45.sh models/mcts-v4.4.json runs/repeat45/control 2
+node tools/train45.js docs/v45/extra.jsonl runs/repeat45 4
+bash tools/league45.sh runs/repeat45/student.json runs/repeat45/after 2
+python tools/report45.py runs/repeat45 runs/repeat45/report
+```
+
+For PowerShell run each league with one process using `node tools/match45.js WEIGHTS OUTPUT`, substituting the two paths from the corresponding Bash command. The final 2 in Bash is the process count. A single process takes longer. The match opponent has randomized limited-strength play, so scores will vary.
+
+To generate additional teacher labels use `node tools/teacher45.js docs/selfplay.jsonl runs/repeat45/new.jsonl 1536`. Replace the first argument with a JSONL file containing a starting FEN in `start` and a list of legal UCI moves in `moves` on each line. Use an output path outside the release fixtures. Rerunning skips saved positions. Pass this label file as the first input to train45.js to fit a different candidate. The final training argument sets the number of seeded self-play games. The trainer writes fit.json and student.json to the specified directory and leaves shipped networks untouched.

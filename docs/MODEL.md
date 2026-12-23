@@ -2,7 +2,7 @@
 
 ## Current release
 
-Gambit 4.4.0 ships the v1.5 spatial policy in `models/jonathan.pt` and its browser export in `public/policy.bin`. The network scores legal moves. Your choice of [play mode](#during-play) determines how search, local lessons and engine advice affect the final move. The notebook trains a separate teaching model.
+Gambit 4.5.0 ships the v1.5 spatial policy in `models/jonathan.pt` and its browser export in `public/policy.bin`. The network scores legal moves. Your choice of [play mode](#during-play) determines how search, local lessons and engine advice affect the final move. The notebook trains a separate teaching model.
 
 In the [32 paired games](duel-15.pgn), v1.5 recorded 13 wins, 11 losses and eight draws against v1.4. This small sample does not establish an Elo gain. See the [player’s guide](PLAY.md), [training setup](SETUP.md#9-automatic-neural-training) and [sources](CREDITS.md).
 
@@ -167,3 +167,11 @@ The additional symbols use Gambit’s own heuristic. Great requires the best mov
 The performance ranges use the original Lite reference even with the deeper search settings. This limits comparability, especially in tactical games. For the Elo comparison, [the reference script](../tools/calibrate.py) sampled 192 positions from the included self-play records. Five Stockfish Lite presets each played a move at 3,500 nodes per position. The 12,000-node engine evaluated their choices. Mean losses from this run are available in [calibration.json](calibration.json). Running `python tools/calibrate.py` after installing the Python and npm dependencies generates a new sample of engine choices. Reduced-strength moves can vary. Check that the resulting means decrease with increasing preset strength before adopting a new reference.
 
 The display interpolates between presets using mean loss outside known openings. It requires eight eligible decisions per player. Below 20 decisions, the displayed range extends 450 points on either side of the rounded estimate. At 20 or more, it extends 300. Extreme values use open-ended bands. These margins are design choices. The ranges describe resemblance to engine settings in one game and cannot establish a player’s FIDE or online rating. Short games, tactical difficulty and shallow engine searches can skew the result significantly.
+
+## Search 4.4 and training 4.5
+
+The 4.4 flag enables first-play urgency relative to the parent estimate, spatial priors for selected opponent replies, tactical move bonuses, a material blend below the first ply, and mean-value weighting in the final tactical ranking. The expansion cache separates halfmove counts. Mate in one ends the search after one root visit. The older networks keep their original search.
+
+4.5 starts with the same search and refits the compact policy and value network. It excludes validation positions by piece placement, turn, castling and en passant. Training favors difficult teacher decisions with a second, lower-rate update when the target logit trails the maximum by more than 1.5 at depth seven or higher. The value target uses tanh of the teacher's centipawn score divided by 400. Spatial weights and opening book stay fixed.
+
+See [the matched trials and checkpoint metrics](v45/README.md). Model selection remains manual for these exploratory trials.
