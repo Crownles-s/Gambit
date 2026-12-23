@@ -29,6 +29,7 @@ jobs:
           python tools/check_ui.py --server http://127.0.0.1:4173/
           python tools/check_lichess.py
           python tools/check_training45.py
+          python tools/check_coaching.py
       - name: Create a private draft for review
         env:
           GH_TOKEN: ${{ github.token }}

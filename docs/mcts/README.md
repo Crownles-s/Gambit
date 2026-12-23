@@ -7,7 +7,7 @@ Jonathan scored **40.5/100 before** and **65.5/100 after** training against Stoc
 | 3.0 | 34 | 13 | 53 | 40.5 | 24.5 | 16 | 1253 | 1185 to 1317 |
 | 3.1 | 61 | 9 | 30 | 65.5 | 32.5 | 33 | 1431 | 1373 to 1497 |
 
-Across the 50 openings the new model scored better on 27, tied on 15 and scored worse on 8. Each result combines one game of each color. The app defaults to **3.1 · Expanded training** on a fresh installation. Change it under **Train → Neural self-play → Active network**. Existing saved training remains available.
+Across the 50 openings the new model scored better on 27, tied on 15 and scored worse on 8. Each result combines one game of each color. The app defaults to **3.1 · Established champion** on a fresh installation. Change it under **Train → Neural self-play → Active network**. Existing saved training remains available.
 
 [Before PGN](before.pgn) · [After PGN](after.pgn) · [Opening list](fixtures.json) · [Scores and weight checksums](results.json) · [Reproduction guide](../SETUP.md#11-repeat-the-31-training-and-matches)
 

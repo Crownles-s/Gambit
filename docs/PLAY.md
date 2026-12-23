@@ -164,3 +164,13 @@ Self-play tunes the compact network locally. The packaged spatial network and op
 Open **Turning points** after a review. Pick White, Black or both. The top three missed chances are ranked by estimated quality loss. Select a move to visit it or practise every qualifying position in order. Book moves, forced moves and losses below three quality points are omitted. A tip describes what to look for on the board.
 
 Only your own reviewed duel mistakes automatically enter your profile’s puzzle collection. Imported games can be practised in the review. Clean solves schedule another attempt in 1, 3, 7, 14 or 30 days. Using a hint, revealing the answer or playing a wrong legal move sets a ten-minute retry and earns no new solve credit on that attempt. A saved position earns solve credit only once.
+
+## Kingdom → The Scout’s Ledger
+
+Filter your last 10 or 30 duels or all duels in the current archive by color. The archive holds up to 100 games across modes. Friendly games, Lichess matches and imported PGNs are excluded from duel statistics. The lifetime counters above the Ledger can be higher.
+
+- Score awards one point per win and half per draw. A change in percentage points appears when two full windows of matching games are available. The streak is the longest run of wins within the selected window.
+- The opening record highlights up to five lowest-scoring families with at least three duels each. The name before the first colon groups variations.
+- Move quality uses 100 minus mean Stockfish quality loss over the player’s unforced, non-book decisions. Named traps still count if the loss reaches three points. The ending begins at 14 or fewer points of combined non-pawn material, excluding kings. Other positions through move ten count as the opening.
+- New completed automatic reviews contribute phase scores and the three most frequent missed themes. Older games still count toward results. Leave Gambit open for Stockfish to finish, or reopen the same profile to resume pending reviews.
+- **Train** beside a theme opens its saved positions. The Academy section covers the profile’s full personal puzzle collection of up to 80 positions regardless of the duel filters. A puzzle counts as mastered after three consecutive clean attempts. A miss or hint resets that streak. The Vault backs up the collection and its schedule.

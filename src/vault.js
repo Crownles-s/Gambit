@@ -58,7 +58,30 @@ export function validate(data) {
         typeof game?.pgn === "string" &&
           ["Win", "Loss", "Draw"].includes(game.outcome),
       );
-    for (const q of p.puzzles) legal(q.fen, q.answer);
+    for (const g of p.archive)
+      if (g.review != null) {
+        const { phases, missed } = g.review;
+        check(phases && typeof phases === "object" && Array.isArray(missed));
+        for (const [name, r] of Object.entries(phases)) {
+          check(
+            ["Opening", "Middle", "Ending"].includes(name) &&
+              Number.isFinite(r.loss) &&
+              r.loss >= 0,
+          );
+          ints(r.count);
+        }
+        for (const r of missed)
+          check(typeof r.fen === "string" && typeof r.theme === "string");
+      }
+    for (const q of p.puzzles) {
+      legal(q.fen, q.answer);
+      ints(q.level ?? 0, q.attempts ?? 0, q.clean ?? 0);
+      check(
+        (q.level ?? 0) <= 5 &&
+          (q.clean ?? 0) <= (q.attempts ?? 0) &&
+          Number.isFinite(q.due ?? 0),
+      );
+    }
     for (const line of p.repertoire || []) {
       const b = new Chess();
       b.loadPgn(line.pgn);

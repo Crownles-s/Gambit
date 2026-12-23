@@ -1,10 +1,14 @@
-# Gambit 4.6.0
+# Gambit 4.7.0
 
 Play Jonathan, review a game or watch him train against Stockfish. Gambit runs chess calculations on your device. The optional Node server connects friends in private rooms.
 
 ![The Gambit home screen with the castle, ivory knight and walnut queen](docs/landing.jpg)
 
-## Coaching
+## 4.7 · Player progression
+
+**Kingdom → The Scout’s Ledger** compares recent results, White and Black scores, opening families and phase quality. Select a recurring mistake to train it. [Read the scoring guide](docs/PLAY.md#kingdom--the-scouts-ledger).
+
+## 4.6 · Coaching
 
 Open **Turning points** in a review to jump to the biggest missed chances and practise the positions. The Academy prioritizes due reviews and new challenges from your duels.
 

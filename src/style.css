@@ -2532,3 +2532,11 @@ h1 {
 #turnList span{color:var(--muted);line-height:1.45}
 #turnList button:hover{background:#f0c28012}
 #academy .tools{flex-wrap:wrap}
+#courtBreakdown,#courtPractice{text-align:left;font-variant-numeric:tabular-nums}
+#courtBreakdown h4,#courtPractice h4{font:21px var(--serif);color:var(--gold);margin:1rem 0 .4rem}
+#kingdom .courtBar{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:3px 12px;margin:.65rem 0;align-items:center;font-size:.85rem;overflow-wrap:anywhere}
+#kingdom .courtBar progress{grid-column:1/-1;height:6px;width:100%;margin:0;accent-color:#e3b467}
+.courtBar b{color:var(--gold);font-size:.78rem}
+.themePractice{display:flex;justify-content:space-between;gap:.5rem;align-items:center;padding:.35rem 0;border-bottom:1px solid #c7985e38}
+.turnControls select{border:1px solid #835c42;background:#24161b;color:var(--paper);padding:.5rem;border-radius:6px;max-width:100%;font:inherit;font-size:.9rem}
+#courtPractice button{margin-top:.5rem}

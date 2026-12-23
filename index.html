@@ -590,6 +590,15 @@
         <div id="formChart"></div>
       </section>
       <section>
+        <h3>The Scout’s Ledger</h3>
+        <div class="turnControls">
+          <select id="courtWindow" aria-label="Duels to include"><option value="10">Last 10 duels</option><option value="30">Last 30 duels</option><option value="100">All archived duels</option></select>
+          <select id="courtSide" aria-label="Player color"><option value="">Both colors</option><option value="w">White</option><option value="b">Black</option></select>
+        </div>
+        <div id="courtBreakdown" aria-live="polite"></div>
+        <div id="courtPractice"></div>
+      </section>
+      <section>
         <h3>The Gauntlet</h3>
         <p>Defeat Jonathan on Gentle, Classic and Deep in order.</p>
         <div class="tools">
@@ -955,7 +964,7 @@
     <dialog id="about">
       <button class="close" aria-label="Close"><i data-lucide="x"></i></button>
       <h2>Knight of the Board</h2>
-      <small class="eyebrow">Gambit · 4.6.0</small>
+      <small class="eyebrow">Gambit · 4.7.0</small>
       <p>
         Jonathan’s spatial policy learned from historical games, engine
         self-play and 21,639

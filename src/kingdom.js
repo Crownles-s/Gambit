@@ -1,3 +1,4 @@
+import { progressPanel } from "./progressPanel.js";
 import { observatory } from "./study.js";
 import { styleLabel } from "./stylePlay.js";
 import {
@@ -25,6 +26,7 @@ function element(tag, text, cls) {
 }
 function stats() {
   observatory(player());
+  progressPanel();
   const p = player(),
     xp = p.played * 5 + p.wins * 15 + p.solved * 10;
   const rank = xp < 20 ? 0 : xp < 60 ? 1 : xp < 120 ? 2 : 3;
@@ -80,6 +82,14 @@ function stats() {
 export function setupKingdom(launch, review) {
   document.body.dataset.theme = player().theme;
   const modal = el("kingdom");
+  el("courtWindow").onchange = el("courtSide").onchange = progressPanel;
+  const refresh = () => {
+    if (modal.open) {
+      stats();
+    }
+  };
+  el("academy").addEventListener("close", refresh);
+  window.addEventListener("gambit-reviewed", refresh);
   function showArchive() {
     const query = el("archiveSearch").value.toLowerCase().trim();
     const games = player().archive.filter((g) =>

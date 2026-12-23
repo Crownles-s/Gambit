@@ -1,3 +1,5 @@
+import { digest } from "./progress.js";
+import { persist as saveProfile } from "./record.js";
 import { diagnosis, turningPoints, phase } from "./mentor.js";
 import { explore } from "./study.js";
 import { lesson, phases } from "./coach.js";
@@ -199,9 +201,16 @@ async function run(j, remember) {
   return j.task;
 }
 let draining = false;
-export async function learnFinished(remember, game, side, start, book) {
+export async function learnFinished(
+  remember,
+  game,
+  side,
+  start,
+  book,
+  archivedAt,
+) {
   if (game && game.history().length > start) {
-    queue.push({ moves: game.history(), side, start, book });
+    queue.push({ moves: game.history(), side, start, book, archivedAt });
     persist(queue);
   }
   if (draining) return;
@@ -228,6 +237,18 @@ export async function learnFinished(remember, game, side, start, book) {
       notify(j);
       await run(j, remember);
       if (!j.done) break;
+      const archived = j.owner.archive.find(
+        (g) =>
+          g.versusBot &&
+          item.archivedAt != null &&
+          g.time === item.archivedAt &&
+          g.side === item.side,
+      );
+      if (archived) {
+        archived.review = digest(j.rows, item.side);
+        saveProfile();
+        window.dispatchEvent(new Event("gambit-reviewed"));
+      }
       queue.shift();
       persist(queue);
     }

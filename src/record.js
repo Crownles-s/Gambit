@@ -85,4 +85,5 @@ export function archiveGame(
     }
   }
   persist();
+  return item.time;
 }

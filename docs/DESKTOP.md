@@ -1,4 +1,4 @@
-# Gambit 4.6.0 · Desktop
+# Gambit 4.7.0 · Desktop
 
 Extract Gambit_Desktop.zip. Both x64 builds include the game, Jonathan and offline Stockfish. No Node.js or Python installation is needed to play. The builds are unsigned. Follow your device's software policies. SHA256SUMS lets you check the extracted files for accidental corruption.
 

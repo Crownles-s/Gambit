@@ -754,7 +754,7 @@ function showEnd() {
   const winColor =
     flag ||
     (resigned ? (side === "w" ? "b" : "w") : game.turn() === "w" ? "b" : "w");
-  archiveGame(game, {
+  const archivedAt=archiveGame(game, {
     mode: level === "elo" ? "Jonathan " + ratingLabel(rating) : level,
     side,
     versusBot: true,
@@ -766,7 +766,7 @@ function showEnd() {
           ? "1-0"
           : "0-1",
   });
-  learnFinished(remember, game, side, startPly, current?.ply || 0);
+  learnFinished(remember, game, side, startPly, current?.ply || 0, archivedAt);
 }
 function commit(move, animate = true) {
   selected = null;

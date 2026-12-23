@@ -104,7 +104,8 @@ export async function judge(engine, board, played, book, nodes) {
     played,
     best,
     after,
-    book,
+    // Named traps can include losing moves. Only exempt sound book moves.
+    book: Boolean(book && row.loss < 3),
     color: played.color,
     actual,
     alternative: other

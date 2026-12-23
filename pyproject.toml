@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "gambit"
-version = "4.6.0"
+version = "4.7.0"
 requires-python = ">=3.10"
 dependencies = ["chess>=1.11,<2", "numpy>=1.24,<3", "zstandard>=0.22,<1", "torch>=2.6,<3"]
 
