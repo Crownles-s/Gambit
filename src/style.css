@@ -2523,3 +2523,12 @@ h1 {
 #lcHistory>div{display:flex;gap:.7rem;align-items:center;flex-wrap:wrap;padding:.7rem 0;border-bottom:1px solid #795042}
 #lcHistory span{width:100%;overflow-wrap:anywhere}
 #lcClear{margin-top:.8rem}
+#turning{margin:.6rem 0;border-block:1px solid #71523b;padding:.55rem 0}
+#turning summary{cursor:pointer;color:var(--gold)}
+.turnControls{display:flex;gap:8px;align-items:center;justify-content:space-between;flex-wrap:wrap;margin:.6rem 0}
+#turnList{max-height:210px;overflow:auto;font-size:.86rem}
+#turnList button{text-align:left;display:grid;gap:4px;padding:.65rem .4rem;border-bottom:1px solid #ffffff1c;width:100%;font:inherit}
+#turnList strong{color:var(--gold)}
+#turnList span{color:var(--muted);line-height:1.45}
+#turnList button:hover{background:#f0c28012}
+#academy .tools{flex-wrap:wrap}

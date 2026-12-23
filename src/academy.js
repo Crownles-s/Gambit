@@ -1,3 +1,4 @@
+import { hint, priority, schedule } from "./mentor.js";
 import { Chess } from "chess.js";
 import { miniBoard, arrow } from "./boardKit.js";
 import { lesson } from "./coach.js";
@@ -24,14 +25,38 @@ const drills = [
   ],
 ].map(([fen, answer, tag, text]) => ({ fen, answer, tag, text }));
 export function exercise(row) {
-  return { fen: row.played.before, answer: row.best.move, ...lesson(row) };
+  return {
+    fen: row.played.before,
+    answer: row.best.move,
+    loss: row.loss,
+    ...lesson(row),
+  };
 }
 export function rememberPuzzle(row, owner) {
   if (row.loss < 3 || row.best.move === row.played.lan || row.book) return;
-  if (owner.puzzles.some((p) => p.fen === row.played.before)) return;
-  owner.puzzles.unshift(exercise(row));
+  const existing = owner.puzzles.find((p) => p.fen === row.played.before);
+  if (existing) {
+    if ((existing.depth || 0) < row.best.depth) {
+      Object.assign(existing, exercise(row), { depth: row.best.depth });
+      persist();
+    }
+    return;
+  }
+  owner.puzzles.unshift({ ...exercise(row), depth: row.best.depth });
   owner.puzzles.length = Math.min(80, owner.puzzles.length);
   persist();
+}
+let assisted, recorded;
+function record(clean) {
+  if (recorded) return;
+  recorded = true;
+  const saved = player().puzzles.find(
+    (t) => t.fen === task.fen && t.answer === task.answer,
+  );
+  if (saved) {
+    schedule(saved, clean);
+    persist();
+  }
 }
 let exercises, index, board, selected, solved, revealed, task;
 function draw(last) {
@@ -63,6 +88,8 @@ function pick(square) {
   const move = moves.find((m) => m.lan === task.answer) || moves[0];
   selected = null;
   if (move.lan !== task.answer && !move.san.endsWith("#")) {
+    assisted = true;
+    record(false);
     el("drillNote").textContent =
       move.san + " is legal. Try to find the engine’s choice.";
     draw();
@@ -70,6 +97,8 @@ function pick(square) {
   }
   board.move(move);
   solved = true;
+  record(!assisted && !revealed);
+  el("drillHint").disabled = true;
   draw(move);
   el("drillNote").textContent =
     move.san +
@@ -78,7 +107,7 @@ function pick(square) {
   const owner = player();
   const id = task.fen.split(" ").slice(0, 4).join(" ");
   owner.completed ??= [];
-  if (!revealed && !owner.completed.includes(id)) {
+  if (!assisted && !revealed && !owner.completed.includes(id)) {
     owner.completed.push(id);
     owner.solved++;
     persist();
@@ -89,7 +118,8 @@ function start() {
   task = exercises[index];
   board = new Chess(task.fen);
   selected = null;
-  solved = revealed = false;
+  solved = revealed = assisted = recorded = false;
+  el("drillHint").disabled = false;
   el("drillNumber").textContent =
     index +
     1 +
@@ -104,16 +134,26 @@ function start() {
   el("drillTheme").textContent = task.tag;
   draw();
 }
-export function practice(row) {
+export function practice(row, custom) {
   const p = player();
-  exercises = row
-    ? [exercise(row), ...p.puzzles.filter((t) => t.fen !== row.played.before)]
-    : [...p.puzzles, ...drills];
+  exercises = custom?.length
+    ? custom
+    : row
+      ? [exercise(row), ...p.puzzles.filter((t) => t.fen !== row.played.before)]
+      : [...priority(p.puzzles), ...drills];
   index = 0;
   start();
   el("academy").showModal();
 }
+el("drillHint").onclick = () => {
+  assisted = true;
+  record(false);
+  el("drillHint").disabled = true;
+  el("drillNote").textContent = hint(task);
+};
 el("revealMove").onclick = () => {
+  record(false);
+  el("drillHint").disabled = true;
   revealed = true;
   selected = null;
   draw();

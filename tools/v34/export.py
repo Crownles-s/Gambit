@@ -10,4 +10,4 @@ for src, name in [("spatial", "spatial34"), ("book", "openings34")]:
     model[name] = hashlib.sha256(path.read_bytes()).hexdigest()
     shutil.copyfile(path, "models/" + name + ".json")
 (run / "candidate.json").write_text(json.dumps(model, separators=(",", ":")) + "\n")
-shutil.copyfile(run / "candidate.json", "models/mcts-v3.4.json")
+# The historical candidate stays in its experiment directory.

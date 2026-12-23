@@ -243,6 +243,13 @@
             aria-label="Positions analyzed"
           ></progress>
           <p id="reviewStatus" role="status"></p>
+          <details id="turning">
+            <summary id="turnCount">Turning points</summary>
+            <div class="turnControls"><select id="turnSide" aria-label="Review side"><option value="">Both sides</option><option value="w">White</option><option value="b">Black</option></select>
+              <button id="turnTrain" class="ink">Practise these moves</button>
+            </div>
+            <div id="turnList"></div>
+          </details>
           <div id="graph" aria-label="White’s advantage after each move"></div>
           <p class="credit" id="key">
             White above the line · Black below · Select a move to study it
@@ -671,7 +678,7 @@
       ></div>
       <p id="drillNote" role="status"></p>
       <div class="tools">
-        <button id="revealMove">Show answer</button
+        <button id="drillHint">Hint</button><button id="revealMove">Show answer</button
         ><button id="nextDrill">Next puzzle</button>
       </div>
     </dialog>
@@ -691,13 +698,9 @@
         <label
           >Active network
           <select id="treeChoice">
+            <option value="trained">3.1 · Established champion</option>
             <option value="student45">4.5 · Stockfish and self-play</option>
-            <option value="search44">4.4 · Tactical search</option>
-            <option value="distilled">3.4 · Stockfish student</option>
-            <option value="residual">3.2 · Residual network</option>
-            <option value="trained">3.1 · Expanded training</option>
-            <option value="baseline">3.0 · Original</option>
-            <option value="local">My local training</option>
+            <option value="local" hidden disabled>My local training</option>
           </select></label
         >
         <p id="treeResult"></p>
@@ -952,7 +955,7 @@
     <dialog id="about">
       <button class="close" aria-label="Close"><i data-lucide="x"></i></button>
       <h2>Knight of the Board</h2>
-      <small class="eyebrow">Gambit · 4.5.0</small>
+      <small class="eyebrow">Gambit · 4.6.0</small>
       <p>
         Jonathan’s spatial policy learned from historical games, engine
         self-play and 21,639

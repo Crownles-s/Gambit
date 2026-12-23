@@ -1,3 +1,4 @@
+import { flags34 } from "./controls.js";
 import { readFileSync, writeFileSync, renameSync, mkdirSync } from "node:fs";
 import { zstdDecompressSync } from "node:zlib";
 import { FastBoard } from "./treeFast.js";
@@ -29,7 +30,7 @@ const rows = Array.from({ length: 8 }, (_, i) =>
 if (rows.length !== 40000) throw Error("Incomplete archive");
 const held = rows.slice(-4000),
   exclude = new Set(held.map(key));
-const base = read("models/mcts-v4.4.json");
+const base = { ...read("src/treeWeights.json"), ...flags34, search44: true };
 let net = structuredClone(base),
   seed = 45117;
 const rng = () =>

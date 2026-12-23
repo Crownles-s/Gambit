@@ -1,4 +1,4 @@
-# Set up Gambit 4.5.0
+# Set up Gambit 4.6.0
 
 [Player’s guide](PLAY.md) · [Build and verify](#3-verify-and-build) · [Multiplayer](#private-rooms) · [GitHub](#4-upload-the-one-repository) · [Python](#6-optional-python-and-notebook-setup) · [Troubleshooting](#troubleshooting)
 
@@ -386,7 +386,7 @@ bash tools/experiment32.sh runs/repeat32 data
 
 The trainer tries CUDA, Apple MPS and CPU in order. For NVIDIA use a CUDA-enabled PyTorch installation matching your driver. To force a device, prefix the final command with `GAMBIT_DEVICE=cuda` or `GAMBIT_DEVICE=cpu`. An unavailable forced accelerator will fail at the fitting stage. Only the tensor fit runs on an accelerator. You can run `python tools/residualFit.py runs/repeat32` on a Mac with the same prepared feature files. Use the release's [selection manifest](residual/selection.json) with the original archive filenames above. The selector reads just the required prefixes and verifies the digest of the ordered sample.
 
-Run in a new directory each time. The script first benchmarks 3.1, plays eight training branches, fits the residual model, reruns the match, then independently replays both PGNs. Expect different results from limited-strength Stockfish and different hardware. The output in `runs/repeat32/report` contains both PGNs, `results.json` and the automatically selected `champion.json`. The candidate is retained separately as `runs/repeat32/candidate.json`. To package a new experiment in a separate checkout, copy that candidate to `models/mcts-v3.2.json` and the matching report files to `docs/residual/`, update the published measurements, then run `npm test` and `npm run portable`. Existing browser preferences take precedence over a changed default.
+Run in a new directory each time. The script first benchmarks 3.1, plays eight training branches, fits the residual model, reruns the match, then independently replays both PGNs. Expect different results from limited-strength Stockfish and different hardware. The output in `runs/repeat32/report` contains both PGNs, `results.json` and the automatically selected `champion.json`. The candidate is retained separately as `runs/repeat32/candidate.json`. Keep archived checkpoints in their experiment folders. Existing browser preferences take precedence over a changed default.
 
 ## 13. Reproduce 3.4 on your own computer
 
@@ -458,8 +458,9 @@ Use Node.js 24, the pinned dependencies from npm ci, and Python with python-ches
 ```bash
 npm ci
 mkdir -p runs/repeat45
-bash tools/league45.sh models/mcts-v3.4.json runs/repeat45/before 2
-bash tools/league45.sh models/mcts-v4.4.json runs/repeat45/control 2
+node tools/controls.js runs/repeat45
+bash tools/league45.sh runs/repeat45/original.json runs/repeat45/before 2
+bash tools/league45.sh runs/repeat45/control.json runs/repeat45/control 2
 node tools/train45.js docs/v45/extra.jsonl runs/repeat45 4
 bash tools/league45.sh runs/repeat45/student.json runs/repeat45/after 2
 python tools/report45.py runs/repeat45 runs/repeat45/report
@@ -468,3 +469,9 @@ python tools/report45.py runs/repeat45 runs/repeat45/report
 For PowerShell run each league with one process using `node tools/match45.js WEIGHTS OUTPUT`, substituting the two paths from the corresponding Bash command. The final 2 in Bash is the process count. A single process takes longer. The match opponent has randomized limited-strength play, so scores will vary.
 
 To generate additional teacher labels use `node tools/teacher45.js docs/selfplay.jsonl runs/repeat45/new.jsonl 1536`. Replace the first argument with a JSONL file containing a starting FEN in `start` and a list of legal UCI moves in `moves` on each line. Use an output path outside the release fixtures. Rerunning skips saved positions. Pass this label file as the first input to train45.js to fit a different candidate. The final training argument sets the number of seeded self-play games. The trainer writes fit.json and student.json to the specified directory and leaves shipped networks untouched.
+
+## Model retention
+
+Ship at most two built-in MCTS networks. Retain the established champion and the strongest supported challenger from comparable trials. Replace a slot instead of adding old entries to the picker. Promotion requires a larger multi-setting comparison with a positive lower confidence bound. Local training and its single undo checkpoint stay under the player’s control.
+
+Historical weights are available in the Git history at v4.5.0. The 3.0 experiment needs that tag. The 3.4 and 4.4 controls are reconstructed from 3.1 parameters on demand. They match the old benchmark inputs byte for byte.

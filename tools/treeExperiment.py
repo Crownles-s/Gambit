@@ -28,7 +28,7 @@ def main():
         )
     root = a.work
     root.mkdir(parents=True, exist_ok=False)
-    shutil.copyfile("models/mcts-v3.0.json", root / "before.json")
+    (root / "before.json").write_bytes(subprocess.check_output(["git","show","v4.5.0:models/mcts-v3.0.json"]))
 
     def parallel(task):
         with ThreadPoolExecutor(max_workers=a.workers) as pool:

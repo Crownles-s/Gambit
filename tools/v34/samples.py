@@ -22,7 +22,7 @@ elif mode == "restore":
         raise ValueError("Teacher checksum mismatch")
     if (
         sha256(files["book.json"].encode()).hexdigest()
-        != json.loads(Path("models/mcts-v3.4.json").read_text())["openings34"]
+        != json.loads(Path("models/mcts-v4.5.json").read_text())["openings34"]
     ):
         raise ValueError("Book checksum mismatch")
     root.mkdir(parents=True, exist_ok=False)

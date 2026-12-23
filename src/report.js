@@ -1,8 +1,9 @@
+import { diagnosis, turningPoints, phase } from "./mentor.js";
 import { explore } from "./study.js";
 import { lesson, phases } from "./coach.js";
 import { arrow } from "./boardKit.js";
 import { player, scope } from "./record.js";
-import { practice, rememberPuzzle } from "./academy.js";
+import { practice, rememberPuzzle, exercise } from "./academy.js";
 import { crest } from "./heraldry.js";
 import { Chess } from "chess.js";
 import { LocalEngine } from "./stockfish.js";
@@ -70,6 +71,49 @@ function jobFor(game, start, side, book, deep = false, imported = false) {
   }
   return cache.get(key);
 }
+function turns() {
+  if (!current) return;
+  const color = el("turnSide").value;
+  const points = turningPoints(current.rows, color);
+  el("turnCount").textContent = "Turning points · " + points.length;
+  const root = el("turnList");
+  root.replaceChildren();
+  el("turnTrain").disabled = !points.length;
+  if (!points.length)
+    root.textContent = current.done
+      ? "No missed chances above the review threshold."
+      : "No major swings found yet.";
+  for (const { row, index } of points.slice(0, 3)) {
+    const button = make("button"),
+      m = row.played;
+    const { theme, advice } = diagnosis(row);
+    button.append(
+      make(
+        "strong",
+        m.before.split(" ")[5] +
+          (row.color === "w" ? ". " : "… ") +
+          m.san +
+          " · " +
+          theme +
+          " · " +
+          phase(row),
+      ),
+      make("span", advice),
+    );
+    button.onclick = () => {
+      pick(index);
+      if (matchMedia("(max-width:900px)").matches)
+        el("reviewBoard").scrollIntoView({ block: "nearest" });
+    };
+    root.append(button);
+  }
+  el("turnTrain").onclick = () =>
+    practice(
+      null,
+      points.map((p) => exercise(p.row)),
+    );
+}
+el("turnSide").onchange = turns;
 function notify(j) {
   const message =
     j.error ||
@@ -81,6 +125,7 @@ function notify(j) {
       (j.done ? " moves reviewed" : " moves") +
       (j.auto ? " · " + j.corrections + " corrections" : "");
   if (current === j) {
+    turns();
     el("reviewProgress").value = j.rows.length;
     el("reviewStatus").textContent = message;
   }
@@ -134,7 +179,7 @@ async function run(j, remember) {
             )
               j.corrections++;
           } else if (!j.imported && !j.auto) remember(board, row.best);
-          if (j.imported || row.color === j.side) rememberPuzzle(row, j.owner);
+          if (!j.imported && row.color === j.side) rememberPuzzle(row, j.owner);
           j.rows.push(row);
           if (current === j) add(row, j.rows.length - 1);
           notify(j);
@@ -374,7 +419,10 @@ el("study").onclick = () => {
   study(ply, { ...row.best, line: row.line }, row.played, row);
 };
 report.onkeydown = (e) => {
-  if (["ArrowLeft", "ArrowRight"].includes(e.key)) {
+  if (
+    e.target.tagName !== "SELECT" &&
+    ["ArrowLeft", "ArrowRight"].includes(e.key)
+  ) {
     e.preventDefault();
     pick(selected + (e.key === "ArrowLeft" ? -1 : 1));
   }
@@ -402,6 +450,8 @@ export function showReport(
   dismiss();
   const j = (current = jobFor(game, start, side || "w", book, deep, !side));
   j.imported = !side;
+  el("turnSide").value = side || "";
+  el("turning").open = false;
   study = callback;
   flipped = side === "b";
   selected = 0;

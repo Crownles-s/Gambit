@@ -23,15 +23,15 @@ Choose **Analyze**, select a reviewed move and press **Explore**. Play moves on 
 
 ## Choosing Jonathan’s MCTS model
 
-Open **Train → Neural self-play → Active network**. Select **3.4 · Stockfish student** for the original spatial model, **3.2 · Residual network** for the earlier experiment, **3.1 · Expanded training** for the previous model or **3.0 · Original** for the baseline. Choose **My local training** to resume a saved browser model. Switching networks preserves local training. Close the dialog and choose **Begin the duel → MCTS** or select MCTS in the Arena. Adaptive also uses this network.
+Open **Train → Neural self-play → Active network**. Choose **3.1 · Established champion** for the default or **4.5 · Stockfish and self-play** for the leading candidate in the latest short trial. **My local training** appears when a saved model exists. Old 3.0 and 3.2 selections move to 3.1. Old 3.4 and 4.4 selections move to 4.5. Switching networks preserves local training. Close the dialog and choose **Begin the duel → MCTS** or select MCTS in the Arena. Adaptive also uses this network.
 
-An existing local model stays available after updating. If you start a training game from a bundled network with local training already present, confirm replacement only if you want the next completed game to take its place. Use **Kingdom → The vault** first to keep a copy. The comparison shown under Train comes from the [release matches](distill/README.md) and stays fixed while you play.
+An existing local model stays available after updating. If you start a training game from a bundled network with local training already present, confirm replacement only if you want the next completed game to take its place. Use **Kingdom → The vault** first to keep a copy. The comparison shown under Train comes from the [release matches](v45/README.md) and stays fixed while you play.
 
 ## Practice and search in 3.4
 
 Choose **Openings → Mate in one**. Find any checkmate for the side shown. **Show move** points to Stockfish’s solution. **Next puzzle** cycles through 22 positions. For perfect endgame practice choose **Openings → Endgames → Bishops**.
 
-During an MCTS duel, the move message reports how many workers contributed. On supported devices the 3.4 student can run its root convolutions through WebGPU. If unavailable, slow or inconsistent with the CPU, the worker calculates them locally on CPU. Clock pressure reduces the search budget. The Arena uses a single search so its measurements can differ from live duels.
+During an MCTS duel, the move message reports how many workers contributed. On supported devices the 4.5 student can run its root convolutions through WebGPU. If unavailable, slow or inconsistent with the CPU, the worker calculates them locally on CPU. Clock pressure reduces the search budget. The Arena uses a single search so its measurements can differ from live duels.
 
 ## New in 3.0
 
@@ -152,9 +152,15 @@ See the [desktop installation, BOT connection and build guide](DESKTOP.md).
 
 ## Tactical search and continuous self-play
 
-1. Open **Train → Neural self-play → Active network**. Choose **4.4 · Tactical search** for the updated search with 3.4 weights or **4.5 · Stockfish and self-play** for the fitted candidate. Switching models does not overwrite training.
+1. Open **Train → Neural self-play → Active network**. Choose **3.1 · Established champion** for the default or **4.5 · Stockfish and self-play** for the fitted candidate. Switching models does not overwrite training.
 2. To play, close the training panel and choose **Begin the duel → MCTS**. A selected local model stays active until you switch again.
 3. To train instead, select one, five or twenty games, or choose continuous training. Start training and keep the panel open. One worker plays both colors. The last completed game is saved on this device. The 160-ply cap allows a policy update without a result target. Choose **Stop** or close the panel to discard only the unfinished game.
 4. **Undo last training session** restores the previous local checkpoint. If this was the first session, it restores a copy of the selected starting network. For long-term backups export the Vault before training.
 
 Self-play tunes the compact network locally. The packaged spatial network and opening data remain fixed. For a reproducible Stockfish training run, see the setup guide.
+
+## Turning points and the Academy
+
+Open **Turning points** after a review. Pick White, Black or both. The top three missed chances are ranked by estimated quality loss. Select a move to visit it or practise every qualifying position in order. Book moves, forced moves and losses below three quality points are omitted. A tip describes what to look for on the board.
+
+Only your own reviewed duel mistakes automatically enter your profile’s puzzle collection. Imported games can be practised in the review. Clean solves schedule another attempt in 1, 3, 7, 14 or 30 days. Using a hint, revealing the answer or playing a wrong legal move sets a ten-minute retry and earns no new solve credit on that attempt. A saved position earns solve credit only once.

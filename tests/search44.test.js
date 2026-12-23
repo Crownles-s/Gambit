@@ -3,8 +3,8 @@ import assert from "node:assert/strict";
 import { Chess } from "chess.js";
 import { FastBoard } from "../tools/treeFast.js";
 import { treeSearch, validNet } from "../src/tree.js";
-import search from "../models/mcts-v4.4.json" with { type: "json" };
-import original from "../models/mcts-v3.4.json" with { type: "json" };
+import { control as search } from "../tools/controls.js";
+import { original34 as original } from "../tools/controls.js";
 test("4.4 isolates search changes from network weights", () => {
   const { search44, ...weights } = search;
   assert.equal(search44, true);

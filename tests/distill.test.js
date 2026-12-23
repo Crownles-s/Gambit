@@ -7,7 +7,7 @@ import { combine, budget } from "../src/parallel.js";
 import { endingMove, probe } from "../src/endings.js";
 import { treeSearch } from "../src/tree.js";
 import parity from "../docs/distill/parity.json" with { type: "json" };
-import student from "../models/mcts-v3.4.json" with { type: "json" };
+import { original34 as student } from "../tools/controls.js";
 import { FastBoard } from "../tools/treeFast.js";
 test("Browser spatial policy and value agree with PyTorch", async () => {
   const b = new Chess(parity.fen),

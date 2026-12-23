@@ -1,27 +1,22 @@
 import student45 from "../models/mcts-v4.5.json";
 import report45 from "../docs/v45/results.json";
-import search44 from "../models/mcts-v4.4.json";
-import distilled from "../models/mcts-v3.4.json";
 import trained from "./treeWeights.json";
-import baseline from "../models/mcts-v3.0.json";
-import results from "../docs/distill/results.json";
-import residual from "../models/mcts-v3.2.json";
 import TreeWorker from "./treeWorker.js?worker&inline";
 import { validNet } from "./tree.js";
 const el = (id) => document.getElementById(id);
 export function treePanel(storage) {
-  const models = {
-    trained,
-    baseline,
-    residual,
-    distilled,
-    search44,
-    student45,
-  };
+  // Ship the incumbent and at most one tested challenger.
+  const models = { trained, student45 };
   const saved = storage.read("tree");
   if (validNet(saved)) models.local = saved;
-  const selected = storage.read("tree-choice");
-  const defaultName = results.change.promoted ? "distilled" : "trained";
+  const oldChoice = storage.read("tree-choice");
+  const selected = ["search44", "distilled"].includes(oldChoice)
+    ? "student45"
+    : ["baseline", "residual"].includes(oldChoice)
+      ? "trained"
+      : oldChoice;
+  if (selected !== oldChoice) storage.write("tree-choice", selected);
+  const defaultName = "trained";
   const picker = el("treeChoice"),
     run = el("treeTrain"),
     note = el("treeNote");
@@ -65,6 +60,7 @@ export function treePanel(storage) {
     job?.terminate();
     job = null;
     picker.disabled = false;
+    picker.querySelector('[value="local"]').hidden = !models.local;
     picker.querySelector('[value="local"]').disabled = !models.local;
     rounds.disabled = false;
     revert.hidden = !previous;
@@ -86,6 +82,10 @@ export function treePanel(storage) {
     el("treeReset").disabled = !models.local;
   }
   function select(value) {
+    if (value === "local" && models.local) {
+      const option = picker.querySelector('[value="local"]');
+      option.hidden = option.disabled = false;
+    }
     picker.value = value;
     storage.write("tree-choice", value);
   }
