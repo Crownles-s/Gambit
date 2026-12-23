@@ -25,10 +25,10 @@ The [MCTS experiment](mcts/README.md) uses the [January 2013 Lichess standard ra
 
 ## Artwork, icons and type
 
-- Pixel art by Varun Agarwal, CC BY 4.0. [Chess pieces, castle and clouds](https://github.com/varunswaika/pixel-assets/tree/b173177ad1d7e869d12719912f960fcc5eaeac35/sprites) · [Bundled license](../public/pieces/LICENSE) · [License summary](https://creativecommons.org/licenses/by/4.0/). Gambit scales and flips sprites, animates the scene and applies color filters to the castle and clouds.
+- Pixel art by Varun Agarwal, CC BY 4.0. The app icons enlarge the light knight on a dark background. [Chess pieces, castle and clouds](https://github.com/varunswaika/pixel-assets/tree/b173177ad1d7e869d12719912f960fcc5eaeac35/sprites) · [Bundled license](../public/pieces/LICENSE) · [License summary](https://creativecommons.org/licenses/by/4.0/). Gambit scales and flips sprites, animates the scene and applies color filters to the castle and clouds.
 - [Lucide 1.94.0](https://github.com/lucide-icons/lucide) by Lucide Icons and Contributors, ISC. Includes [Feather](https://github.com/feathericons/feather) by Cole Bemis, MIT. [Both notices](../public/licenses/lucide.txt)
 - [Fontsource](https://github.com/fontsource/fontsource) distributes the four typefaces, each at package version 5.3.1 under the SIL Open Font License 1.1. [Pirata One](../public/licenses/pirata-one.txt) by Rodrigo Fuenzalida and Nicolas Massi, [Almendra](../public/licenses/almendra.txt) by Ana Sanfelippo, [DM Sans](../public/licenses/dm-sans.txt) by the DM Sans Project Authors and [Pixelify Sans](../public/licenses/pixelify-sans.txt) by the Pixelify Sans Project Authors.
-- The landing page brief referenced [Wix WH-1271](https://www.wix.com/website-template/view/html/wh-1271). [Chess.com Game Review](https://www.chess.com/analysis) inspired the review layout. Gambit implements its own classifications, performance ranges, [move shields](../src/heraldry.js) and learning logic. It uses no Chess.com account or proprietary review data.
+- The landing page brief referenced [Wix WH-1271](https://www.wix.com/website-template/view/html/wh-1271). [Chess.com Game Review](https://www.chess.com/analysis) inspired the review layout. The desktop premove controls also take inspiration from Chess.com. Gambit implements its own classifications, performance ranges, [move shields](../src/heraldry.js) and learning logic. It uses no Chess.com account or proprietary review data.
 
 ## Development and optional training tools
 

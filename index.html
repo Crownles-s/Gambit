@@ -10,8 +10,23 @@
       content="Play Jonathan on a pixel-art board, review your moves or watch him train against Stockfish."
     />
     <link rel="icon" href="./pieces/light-knight.png" />
+    <link rel="manifest" href="./app.webmanifest" />
   </head>
   <body>
+    <dialog id="variationStudy" class="miniDialog">
+      <button class="close" aria-label="Close"><i data-lucide="x"></i></button>
+      <h2>Study a variation</h2>
+      <p id="branchPath"></p>
+      <div id="branchBoard" class="miniBoard"></div>
+      <p id="branchStatus" role="status"></p>
+      <div id="branchChoices" class="bookActions"></div>
+      <div class="bookActions">
+        <button class="ink" id="branchStart">Start</button>
+        <button class="ink" id="branchBack">Back</button>
+        <button class="ink" id="branchEval">Evaluate</button>
+      </div>
+      <label><input id="showAttacks" type="checkbox" /> Threats · gold marks enemy control, red marks attacked pieces</label>
+    </dialog>
     <header>
       <button class="brand" id="home" aria-label="Gambit home">
         <img src="./pieces/light-king.png" alt="" />Gambit
@@ -76,6 +91,7 @@
       <aside>
         <h2 id="status" aria-live="polite">Your move</h2>
         <p id="message" role="status"></p>
+        <button hidden id="clearQueue" title="Clear premoves · right-click or Escape" aria-label="Clear premoves"></button>
         <button id="opening">
           <span id="title"></span><i data-lucide="book-open"></i>
         </button>
@@ -178,6 +194,7 @@
                 ><input type="checkbox" id="replyArrow" checked /> Reply
                 arrow</label
               >
+              <button id="branchOpen">Explore</button>
               <button id="retryMove">Retry move</button>
             </div>
           </div>
@@ -400,6 +417,7 @@
       <button class="close" aria-label="Close"><i data-lucide="x"></i></button>
       <h2>A new duel</h2>
       <form id="options">
+        <label class="preChoice"><input type="checkbox" checked id="premoves" /> Premoves · right-click to clear</label>
         <p id="practiceName" hidden></p>
         <fieldset id="chooseSide">
           <legend>Your army</legend>
@@ -530,6 +548,7 @@
       <section>
         <h3>The Observatory</h3>
         <div id="recent"></div>
+        <div id="formChart"></div>
       </section>
       <section>
         <h3>The Gauntlet</h3>
@@ -815,6 +834,9 @@
     <dialog id="guide">
       <button class="close" aria-label="Close"><i data-lucide="x"></i></button>
       <h2>Rules of the Realm</h2>
+      <p><strong>Premoves</strong> · While Jonathan thinks, click or drag to queue up to ten moves. Right-click the board, press Escape or tap the red strip to clear them. Each costs 0.1 seconds on the clock. Pawns promote to queens. An illegal move clears the rest.</p>
+      <p><strong>Explore</strong> · In a game review, try another line, go Back to branch and Evaluate when ready. Switch on Threats to highlight enemy attacks. Kingdom tracks opening results and suggests practice.</p>
+      <p id="installNote" hidden>Install from your browser menu for offline play with Stockfish Lite.</p>
       <p>
         <strong>Kingdom → The vault</strong> saves all local players, their
         games and shared training in one file. Restore replaces local progress
@@ -885,7 +907,7 @@
     <dialog id="about">
       <button class="close" aria-label="Close"><i data-lucide="x"></i></button>
       <h2>Knight of the Board</h2>
-      <small class="eyebrow">Gambit · 3.4.0</small>
+      <small class="eyebrow">Gambit · 4.0.0</small>
       <p>
         Jonathan’s spatial policy learned from historical games, engine
         self-play and 21,639

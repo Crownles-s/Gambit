@@ -1,12 +1,12 @@
 {
   "name": "gambit",
-  "version": "3.4.0",
+  "version": "4.0.0",
   "private": true,
   "type": "module",
   "scripts": {
     "dev": "vite",
     "portable": "vite build && node tools/portable.js",
-    "build": "vite build",
+    "build": "vite build && node tools/portable.js",
     "preview": "vite preview",
     "test": "node --test tests/*.test.js",
     "benchmark": "node tools/benchmark.js",

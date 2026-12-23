@@ -1,3 +1,4 @@
+import { explore } from "./study.js";
 import { lesson, phases } from "./coach.js";
 import { arrow } from "./boardKit.js";
 import { player, scope } from "./record.js";
@@ -281,6 +282,18 @@ function pick(index, best = false) {
         : "Played line   ") + row.alternative.join("  ")
     : "";
   el("retryMove").disabled = false;
+  el("branchOpen").disabled = false;
+  el("branchOpen").onclick = () => explore(row, flipped);
+  if (!current.imported && m.color === current.side && row.loss >= 3) {
+    const repeat = current.owner.puzzles.filter(
+      (p) => p.tag === info.tag && p.fen !== m.before,
+    ).length;
+    el("coachText").textContent += repeat
+      ? " You have " +
+        repeat +
+        " similar saved positions. Retry this theme in Practice puzzles."
+      : " Retry this move before revealing the best line.";
+  }
   const value = best ? row.best : row.after;
   el("meter").style.height = quality(value.value) + "%";
   el("verdict").replaceChildren(
@@ -394,6 +407,7 @@ export function showReport(
   selected = 0;
   alternative = false;
   el("retryMove").disabled = true;
+  el("branchOpen").disabled = true;
   el("study").hidden = !callback;
   el("deepen").disabled = deep;
   el("deepen").onclick = () =>

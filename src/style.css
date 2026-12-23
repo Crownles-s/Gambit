@@ -2488,3 +2488,23 @@ h1 {
     padding: 7px;
   }
 }
+#board .cell.queued:not(.chosen){background-color:#c55647;box-shadow:inset 0 0 0 2px #792e28}
+#board .cell.dark.queued:not(.chosen){background-color:#9e3934}
+#clearQueue{max-width:100%;padding:.35em .7em;color:#ffe2b5;background:#812f2c;border:1px solid #bb6854;font-size:.83rem;border-radius:6px;overflow-wrap:anywhere}
+#options .preChoice{display:flex;align-items:center;gap:.5rem;cursor:pointer;font-size:.85rem;margin:.45rem 0}
+#options #premoves{appearance:auto;position:static;width:16px;height:16px;opacity:1;accent-color:#803c2c}
+#formChart svg{display:block;width:100%;max-height:104px;background:#241819;border-bottom:1px solid #bb8c54}
+#formChart p,#branchStatus,#branchPath{font-size:.92rem;line-height:1.45;margin:.55rem 0}
+#branchPath{max-height:4em;overflow:auto}
+#variationStudy .bookActions{flex-wrap:wrap;justify-content:center;margin:.5rem auto}
+#variationStudy label{font-size:.8rem;color:var(--gold)}
+#branchBoard .controlled{box-shadow:inset 0 0 0 3px #e8af45}
+#branchBoard .endangered{box-shadow:inset 0 0 0 4px #a91e28}
+#branchBoard{max-width:min(46svh,100%)}
+@media (max-width:640px){
+ .mentor>div,.bookActions{flex-wrap:wrap;gap:8px}
+ #match .actions button,.mentor button,#variationStudy button.ink,#clearQueue{min-height:42px}
+ #branchBoard{max-width:min(100%,50svh)}
+ #board .cell,#branchBoard .cell{touch-action:none;-webkit-touch-callout:none}
+ #match{padding-bottom:calc(26px + env(safe-area-inset-bottom))}
+}

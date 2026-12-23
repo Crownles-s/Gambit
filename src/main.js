@@ -1,3 +1,4 @@
+import { preview, possible, consume } from "./premove.js";
 import { budget as searchBudget, combine } from "./parallel.js";
 import { player } from "./record.js";
 import { vault } from "./vault.js";
@@ -521,9 +522,50 @@ function pieceBar(id, color, log) {
     paintClock();
   }
 }
+const queue = [];
+const preEnabled = el("premoves");
+preEnabled.checked = storage.read("premoves") !== false;
+const planning = () =>
+  preEnabled.checked &&
+  playing() &&
+  !review &&
+  !failed &&
+  !done() &&
+  game.turn() !== side;
+function clearQueue() {
+  resetDrag();
+  select(null);
+  if (queue.length) {
+    queue.length = 0;
+    render();
+  }
+}
+el("clearQueue").onclick = clearQueue;
+preEnabled.onchange = () => {
+  storage.write("premoves", preEnabled.checked);
+  clearQueue();
+};
+board.oncontextmenu = (e) => {
+  e.preventDefault();
+  clearQueue();
+};
+document.addEventListener("keydown", (e) => {
+  if (
+    e.key === "Escape" &&
+    playing() &&
+    !document.querySelector("dialog[open]")
+  )
+    clearQueue();
+});
 function render(move) {
   clearHint();
   const position = displayed();
+  const future = queue.length ? preview(game, queue) : null;
+  const cancel = el("clearQueue");
+  cancel.hidden = !future;
+  cancel.textContent =
+    queue.map((m) => m.from + "–" + m.to + (m.promotion || "")).join(" · ") +
+    "  ×";
   const log = position.history({ verbose: true }),
     last = log.at(-1);
   const focused = document.activeElement?.dataset.square;
@@ -533,10 +575,12 @@ function render(move) {
       col = i % 8;
     const square =
       "abcdefgh"[flipped ? 7 - col : col] + (flipped ? 1 + row : 8 - row);
-    const piece = position.get(square);
+    const piece = future ? future.get(square) : position.get(square);
     const cell = document.createElement("button");
     cell.className = "cell";
     cell.dataset.square = square;
+    if (future && queue.some((m) => m.to === square || m.from === square))
+      cell.classList.add("queued");
     cell.tabIndex = square === (focused || (flipped ? "e7" : "e2")) ? 0 : -1;
     cell.classList.toggle("dark", Boolean((row + col) % 2));
     cell.classList.toggle("last", last?.to === square || last?.from === square);
@@ -680,6 +724,13 @@ function select(square) {
   selected = square;
   if (!square) return;
   squareCell(square).classList.add("chosen");
+  if (planning()) {
+    const map = preview(game, queue);
+    for (const cell of board.querySelectorAll(".cell"))
+      if (possible(map, square, cell.dataset.square, side))
+        cell.classList.add("target");
+    return;
+  }
   for (const move of game.moves({ square, verbose: true })) {
     const cell = squareCell(move.to);
     cell.classList.add("target");
@@ -726,8 +777,18 @@ function commit(move, animate = true) {
     timeout();
     return;
   }
+  resetDrag();
   const played = game.move(move);
   if (clock && !done()) clock.at = Date.now();
+  if (done()) queue.length = 0;
+  if (played.color !== side && queue.length) {
+    const reply = consume(game, queue);
+    if (reply) {
+      if (clock) clock.at = Date.now() - 100;
+      return commit(reply, false);
+    }
+    engineNote = "Premove cancelled · choose another move";
+  }
   render(animate ? played : null);
   chime(played.captured ? 260 : game.inCheck() ? 750 : 490);
   if (done()) {
@@ -737,6 +798,8 @@ function commit(move, animate = true) {
   respond();
 }
 function cancelBot() {
+  queue.length = 0;
+  resetDrag();
   review = null;
   clearHint();
   request++;
@@ -1029,6 +1092,27 @@ async function respond() {
   }
 }
 function activate(square, animate = true) {
+  if (planning()) {
+    const map = preview(game, queue);
+    if (
+      selected &&
+      possible(map, selected, square, side) &&
+      queue.length < 10
+    ) {
+      const piece = map.get(selected).type;
+      queue.push({
+        from: selected,
+        to: square,
+        piece,
+        promotion: piece === "p" && "18".includes(square[1]) ? "q" : undefined,
+      });
+      selected = null;
+      render();
+    } else if (map.get(square)?.color === side && selected !== square)
+      select(square);
+    else clearQueue();
+    return;
+  }
   if (!ourTurn()) return;
   if (selected && squareCell(square).classList.contains("target")) {
     const from = selected;
@@ -1055,7 +1139,7 @@ function activate(square, animate = true) {
     );
 }
 board.onpointerdown = (e) => {
-  if (!ourTurn() || e.button !== 0 || !e.isPrimary) return;
+  if ((!ourTurn() && !planning()) || e.button !== 0 || !e.isPrimary) return;
   const cell = e.target.closest(".cell");
   if (!cell) return;
   const square = cell.dataset.square;
@@ -1659,3 +1743,19 @@ setupKingdom((challenge) => {
   el("options").elements.level.value = challenge;
   updateOptions();
 }, reviewSaved);
+
+if (
+  import.meta.env.PROD &&
+  location.protocol !== "file:" &&
+  "serviceWorker" in navigator
+) {
+  navigator.serviceWorker
+    .register("./offline.js")
+    .then(() => navigator.serviceWorker.ready)
+    .then(() => {
+      el("installNote").hidden = false;
+    })
+    .catch(() => {
+      /* The portable file still works without service workers. */
+    });
+}

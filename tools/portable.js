@@ -30,6 +30,7 @@ const assets = Object.fromEntries(
   paths.map((path) => ["./" + path, embed(path)]),
 );
 let html = read("index.html");
+html = html.replace(/<link rel="manifest"[^>]*>/, "");
 const entry = html.match(
   /<script type="module"[^>]*src="\.\/(assets\/[^"]+\.js)"[^>]*><\/script>/,
 );
@@ -62,3 +63,13 @@ html = html.replace(
   () => '<script type="text/plain" id="licenses">' + text + "</script></body>",
 );
 writeFileSync("dist/Gambit.html", html);
+import { createHash } from "node:crypto";
+const revision = createHash("sha256")
+  .update(html)
+  .update(read("app.webmanifest"))
+  .digest("hex")
+  .slice(0, 16);
+writeFileSync(
+  "dist/offline.js",
+  readFileSync("tools/offline.js", "utf8").replace("__REVISION__", revision),
+);

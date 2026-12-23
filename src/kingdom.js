@@ -1,3 +1,4 @@
+import { observatory } from "./study.js";
 import { styleLabel } from "./stylePlay.js";
 import {
   player,
@@ -23,6 +24,7 @@ function element(tag, text, cls) {
   return node;
 }
 function stats() {
+  observatory(player());
   const p = player(),
     xp = p.played * 5 + p.wins * 15 + p.solved * 10;
   const rank = xp < 20 ? 0 : xp < 60 ? 1 : xp < 120 ? 2 : 3;

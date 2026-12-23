@@ -4,6 +4,23 @@
 
 For a first game choose White and Gentle. For an immediate check of game review, choose **Analyze**, paste `1. f3 e5 2. g4 Qh4#` and choose **Analyze game**. Wait for all four half-moves, select **g4** and try **Retry move**. The puzzle starts before White’s mistake.
 
+## Premoves against Jonathan
+
+Enable **Premoves** in the duel setup. While Jonathan thinks, click a piece and destination or drag and drop it. The red squares show your planned position. The move list and saved game contain only completed moves.
+
+- Queue up to ten moves using the projected pieces. You can plan a capture on an empty square or a recapture on a square a friendly piece occupies now.
+- Right-click the board, press **Escape** or tap the red queue strip to clear the entire plan.
+- Each reply triggers one legality check. The first illegal move clears the rest. A premoved pawn promotes to a queen. For underpromotion, wait for your turn.
+- A successful timed premove uses 0.1 seconds before the clock increment. Leaving the board clears the queue. Premoves only apply to Jonathan duels.
+
+## Review and practice
+
+Choose **Analyze**, select a reviewed move and press **Explore**. Play moves on the study board or select the played or best continuation. Choose **Back** to try another move at the same point. The branches remain available until you close the study. **Start** returns to the first position. Your original game stays intact.
+
+**Threats** marks squares controlled by the opponent in gold and your attacked pieces in red. The colors indicate attacks, including defended squares. **Evaluate** asks Stockfish 19 Lite for a 12,000-node suggestion only when requested. Values use White’s perspective. Return to the branching point to see the scores of evaluated replies.
+
+**Kingdom → The Observatory** plots your rolling score over up to ten duels at a time for the most recent 50. A draw counts as half a point. Opening families appear after three games, with the lowest-scoring families first. Results depend on your opponent settings. Reviews save eligible mistakes as practice puzzles. Repeated puzzle themes trigger a reminder in the review.
+
 ## Choosing Jonathan’s MCTS model
 
 Open **Train → Neural self-play → Active network**. Select **3.4 · Stockfish student** for the new spatial model, **3.2 · Residual network** for the earlier experiment, **3.1 · Expanded training** for the previous model or **3.0 · Original** for the baseline. Choose **My local training** to resume a saved browser model. Switching networks preserves local training. Close the dialog and choose **Begin the duel → MCTS** or select MCTS in the Arena. Adaptive also uses this network.

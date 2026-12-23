@@ -1,4 +1,4 @@
-# Set up Gambit 3.4.0
+# Set up Gambit 4.0.0
 
 [Player’s guide](PLAY.md) · [Build and verify](#3-verify-and-build) · [Multiplayer](#private-rooms) · [GitHub](#4-upload-the-one-repository) · [Python](#6-optional-python-and-notebook-setup) · [Troubleshooting](#troubleshooting)
 
@@ -133,7 +133,7 @@ Stop the development server with **Ctrl+C**, then use the same project directory
 | `npm run preview` | Local Vite preview of the last build. Stop other servers on port 4173 first. |
 | `npm run benchmark` | A dated folder under `runs/` with a puzzle report and games against a capture-first opponent. An asterisk means the game hit the move cap. |
 
-Each build replaces `dist/`. If you need the portable file, make `npm run portable` your final build step. For a standard verification run use the following commands.
+Each build replaces `dist/`. Both production commands generate the portable file. For a standard verification run use the following commands.
 
 ```sh
 npm test
@@ -161,6 +161,21 @@ python tools/check_release.py --extended
 ```
 
 If you already have a compatible Chromium executable, use `--browser` followed by its full path instead of installing another browser.
+
+### Install on desktop or phone
+
+1. Run `npm ci`, `npm run build`, then `npm start` in the extracted project folder with Node.js 24. Keep the terminal open for the initial visit.
+2. Open [the local site](http://127.0.0.1:4173/) in Chrome or Edge. For phones use an HTTPS deployment of the complete `dist/` directory. The development server does not register the offline worker.
+3. Open **Guide** and wait for the offline installation note. Use the browser’s **Install app** action if offered. On iOS use Safari’s **Share → Add to Home Screen**. Browser support varies.
+4. Launch Gambit once, close it and test offline. The installed app opens the bundled Stockfish Lite edition. Use the hosted home page for full Stockfish and private room hosting. Browser storage remains specific to the origin and profile. Use the Kingdom vault to move progress between devices.
+
+The single downloaded HTML also runs directly without installation. Moving between a file and the website can change which saved games are visible. The service worker caches only the portable edition, its manifest and icons. Close open tabs and reopen the hosted page after updating. Clear site data only after exporting your vault.
+
+### Release checks
+
+Run `npm test`, `npm run build` and `node tools/check_size.js`. The size check flags a portable file over 7 MiB or missing embedded assets. For the focused browser checks install Playwright with `python -m pip install playwright` and `python -m playwright install chromium`. Keep `npm start` running in another terminal and run `python tools/check_ui.py --server http://127.0.0.1:4173/`. The test controls Jonathan’s reply timing, exercises the actual board input and checks branch evaluation with Stockfish.
+
+The release workflow runs on a pushed tag beginning with v. After tests pass it prepares a GitHub release draft with the portable HTML. Review the draft before publishing. Pushing a branch alone does not create a release.
 
 ## 4. Upload the one repository
 

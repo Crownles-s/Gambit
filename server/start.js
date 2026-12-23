@@ -17,6 +17,7 @@ const types = {
   ".wasm": "application/wasm",
   ".png": "image/png",
   ".json": "application/json",
+  ".webmanifest": "application/manifest+json",
   ".woff2": "font/woff2",
   ".woff": "font/woff",
   ".txt": "text/plain",
