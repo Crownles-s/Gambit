@@ -185,7 +185,7 @@ Choose **Train White** or **Train Black** to orient the board and save a rehears
 
 Open **Openings → Endgames**. The original queen, rook, pawn and bishop-pair studies stay offline. For a more complex ending, select **Rook and pawn** or paste a FEN, then choose **Load FEN**. Use up to seven pieces including the kings, without castling rights.
 
-**Check Syzygy** sends the loaded FEN to the Lichess tablebase service without your account token. Results and move labels use the current mover’s perspective. Choose a listed move or **Play best move**, then check again for the new position. Use **Undo** to explore another line. Repeated lookups use an in-memory cache. The board remains playable when offline.
+When local lookup fails and online fallback is enabled, **Check Syzygy** sends the loaded FEN to the Lichess tablebase service without your account token. Results and move labels use the current mover’s perspective. Choose a listed move or **Play best move**, then check again for the new position. Use **Undo** to explore another line. Repeated lookups use an in-memory cache. The board remains playable when offline.
 
 DTZ counts half-moves to a pawn move, capture or mate under tablebase play. It can be rounded. DTM counts half-moves to mate when available. A cursed win or blessed loss can become a draw under the fifty-move rule. A FEN does not include repetition history. For analysis only, never use outside assistance in a live human game.
 
@@ -195,7 +195,7 @@ Tab to the board in the Workshop, Academy, endgame study, repertoire drill, vari
 
 ## Jonathan’s endgame lookup
 
-Choose an untimed duel in MCTS, Deep or Adaptive mode. Tick **Let Jonathan consult Syzygy this duel** before starting. Local endings take priority. When there are at most seven pieces and no castling rights, the optional lookup sends the position FEN to the Lichess tablebase service. A timeout after 1.5 seconds, an unavailable service or an invalid reply returns control to local search. Changing games cancels pending requests. The choice resets on a new setup or app reload. It never applies to Lichess games, timed games or strength trials.
+Choose an untimed duel in MCTS, Deep or Adaptive mode. Tick **Allow online Syzygy fallback this duel** before starting. Local endings take priority. When there are at most seven pieces and no castling rights, the optional lookup sends the position FEN to the Lichess tablebase service. A timeout after 1.5 seconds, an unavailable service or an invalid reply returns control to local search. Changing games cancels pending requests. The choice resets on a new setup or app reload. It never applies to Lichess games, timed games or strength trials.
 
 In **Train → Neural self-play**, expand **How strong is Jonathan?** for an estimate on the test opponent’s scale. The two measured search budgets have separate results. Elo mode uses approximate targets and has its own move policy.
 
@@ -219,7 +219,7 @@ In **Kingdom → The Scout’s Ledger**, choose a window and color. The graph or
 
 In a completed review, select a move and choose **Compare lines**. The left board follows the played move or an alternate engine line if the player already found the best move. The right board follows Stockfish’s choice. Use Previous, Next, arrow keys or select a move under either board. A shorter line stops at its last position. If there is no second line, the button stays disabled. Select **Explore** for free-form analysis.
 
-## Train and verify inside Gambit 4.9.4
+## Train and verify inside Gambit 5.0.0
 
 **Train → Coach Jonathan · 5 games** starts a varied, color-alternating MCTS series at 1400. For a custom series use **Arena**. You can watch at normal speed, accelerate, pause or stop. During play, a second unrestricted Stockfish Lite search checks Jonathan’s actual move. Significant corrections are retained separately from neural weights. When a corrected position returns in a non-benchmark MCTS game, Jonathan can recall it. Mate in one and local solved endings take priority.
 
@@ -229,3 +229,11 @@ The **Coach’s ledger** shows the latest 20 coached games for this player. The 
 - **MCTS check** is available with MCTS selected, at least ten distinct non-forced positions and an available local model slot. It sets aside every fifth eligible position. The remaining positions train the compact policy with the coach’s choices. A new local network becomes active only when it improves probability and cross-entropy on the reserved positions without losing first choices. This is a small in-game check, not a strength guarantee. Select **My local training** to keep developing your saved network.
 - **Position corrections** survive stopping mid-game. Neural updates run only at game end or the 200-ply limit. One previous copy of each trained model supports undo. The ledger is a local activity history, not a model backup. Use the Vault before changing devices.
 - **Benchmark** locks learning, excludes position memory and alternates colors over distinct opening pairs. Use the same strengths and game count before and after training. Repeated games can differ because the limited-strength opponent is randomized. Scores at simulated low levels do not give a reliable Elo estimate.
+
+## Offline Syzygy
+
+Open **Openings → Endgames → Check Syzygy**. The Windows desktop app installs all three- and four-piece files automatically, counting both kings. No account or download is required. Standard chess only, without castling rights.
+
+Under **Offline collection**, choose **Download / resume five pieces** only if wanted. Allow 1 GB free. Stop finishes the current file. Resume skips completed files. After a restart, use the same button to check for missing files. To reclaim space, close Gambit and remove only the five folder under %APPDATA%\GambitChess\Syzygy.
+
+For six or seven pieces, put trusted .rtbw and .rtbz pairs and required smaller endings together in one local folder, enter its full path and choose **Apply folder**. Subfolders are not scanned. Clear the field and apply to disconnect. Incomplete sets may produce no result. Online fallback sends the FEN to Lichess only when enabled. Without a result Jonathan continues normal search.

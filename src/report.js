@@ -1,3 +1,4 @@
+import { localTable } from "./syzygy.js";
 import {compareLines} from "./seasonPanel.js";
 import { digest } from "./progress.js";
 import { persist as saveProfile } from "./record.js";
@@ -343,6 +344,10 @@ function pick(index, best = false) {
   if (route && el("replyArrow").checked)
     arrow(el("reviewBoard"), route, flipped);
   el("coachText").textContent = info.tag + " · " + info.text;
+  localTable(new Chess(m.before)).then(tb=>{
+    if(tb && current?.rows[selected]===row)
+      el("coachText").textContent=info.tag+" · "+info.text+" · Offline Syzygy recommends "+tb.san+" ("+tb.label+")";
+  });
   el("alternativeLine").textContent = row.alternative.length
     ? (row.actual.move === row.best.move
         ? "Alternative   "

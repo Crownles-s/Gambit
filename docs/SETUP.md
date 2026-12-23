@@ -1,4 +1,4 @@
-# Set up Gambit 4.9.4
+# Set up Gambit 5.0.0
 
 [Player’s guide](PLAY.md) · [Build and verify](#3-verify-and-build) · [Multiplayer](#private-rooms) · [GitHub](#4-upload-the-one-repository) · [Python](#6-optional-python-and-notebook-setup) · [Troubleshooting](#troubleshooting)
 
@@ -474,3 +474,11 @@ If interrupted, keep the same source, weights, parameters and fixture file. You 
 ## 17. Verify the 4.9.3 interface
 
 After building the app and installing Playwright and Chromium, run `python tools/check_season.py`. The test uses an isolated local profile, completes the tutorial and daily exercises, then checks both phone and desktop layouts in the paired review. Set `GAMBIT_CHROMIUM` to an installed Chromium executable if required. No additional runtime downloads or API keys are needed for the new features.
+
+## Offline Syzygy
+
+Open **Openings → Endgames → Check Syzygy**. The Windows desktop app installs all three- and four-piece files automatically, counting both kings. No account or download is required. Standard chess only, without castling rights.
+
+Under **Offline collection**, choose **Download / resume five pieces** only if wanted. Allow 1 GB free. Stop finishes the current file. Resume skips completed files. After a restart, use the same button to check for missing files. To reclaim space, close Gambit and remove only the five folder under %APPDATA%\GambitChess\Syzygy.
+
+For six or seven pieces, put trusted .rtbw and .rtbz pairs and required smaller endings together in one local folder, enter its full path and choose **Apply folder**. Subfolders are not scanned. Clear the field and apply to disconnect. Incomplete sets may produce no result. Online fallback sends the FEN to Lichess only when enabled. Without a result Jonathan continues normal search.

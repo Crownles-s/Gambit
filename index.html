@@ -372,9 +372,17 @@
         <div class="bookActions">
           <button class="ink" id="tbSample">Rook and pawn</button>
           <button class="ink" id="tbUndo">Undo</button>
-          <button class="ink" id="tbQuery" aria-describedby="tbNotice">Check Syzygy ↗</button>
+          <button class="ink" id="tbQuery" aria-describedby="tbNotice">Check Syzygy</button>
         </div>
-        <small id="tbNotice">Load a FEN with up to seven pieces. Check Syzygy sends only the loaded position to tablebase.lichess.ovh. Offline endings still work without it.</small>
+        <small id="tbNotice">Desktop includes three and four pieces, counting both kings. Load a position without castling rights.</small>
+        <label><input type="checkbox" id="tbNetwork"> Allow Lichess lookup if missing locally (sends FEN)</label>
+        <details id="tableManager" hidden><summary>Offline collection · 3–7 pieces</summary>
+        <p id="tableState" aria-live="polite"></p>
+        <p>Optional five-piece set · allow 1 GB free. Stop after the current file and resume later.</p>
+        <button id="tbInstall" class="ink">Download / resume five pieces</button>
+        <button id="tbStop" disabled>Stop</button>
+        <p>For larger sets, enter a trusted local folder with WDL and DTZ files. Clear to disconnect.</p>
+        <input id="tbPath" aria-label="Tablebase folder" placeholder="D:\Syzygy"><button id="tbApply">Apply folder</button></details>
         <div id="tbOnline" role="status"></div><div id="tbChoices" class="lineChoices"></div>
       </div>
       <div id="repBoard" class="miniBoard" aria-label="Study board. Use arrow keys and Enter to move."></div>
@@ -547,7 +555,7 @@
         ></label>
         <p id="levelinfo"></p>
         <div id="duelTableField" hidden>
-          <label class="preChoice"><input type="checkbox" id="duelTable" /> Let Jonathan consult Syzygy this duel</label>
+          <label class="preChoice"><input type="checkbox" id="duelTable" /> Allow online Syzygy fallback this duel</label>
           <small>Untimed only. Sends eligible positions with up to seven pieces to the Lichess tablebase. Offline play continues if unavailable.</small>
         </div>
         <label id="thinking"
@@ -1044,7 +1052,7 @@
     <dialog id="about">
       <button class="close" aria-label="Close"><i data-lucide="x"></i></button>
       <h2>Knight of the Board</h2>
-      <small class="eyebrow">Gambit · 4.9.4</small>
+      <small class="eyebrow">Gambit · 5.0.0</small>
       <p>
         Jonathan’s spatial policy learned from historical games, engine
         self-play and 21,639

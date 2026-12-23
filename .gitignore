@@ -22,3 +22,4 @@ public/stockfish/
 public/notices.txt
 /desktop/Gambit.html
 models/mcts-supervised.json
+desktop/probe/*.pdb

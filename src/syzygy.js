@@ -141,3 +141,25 @@ export async function probeDuel(board, query, controller, ms = 1500) {
     clearTimeout(timer);
   }
 }
+
+export async function localTable(board) {
+  try {
+    if(typeof globalThis.gambitProbe!=="function") return null;
+    const fen=board.fen();
+    if(fen.split(" ")[0].replace(/[^a-z]/gi,"").length>7) return null;
+    const pos=endPosition(fen);
+    if(pos.isGameOver()) return null;
+    const raw=await globalThis.gambitProbe(fen);
+    if(!raw) return null;
+    const legal=new Map(pos.moves({verbose:true}).map(m=>[m.lan,m.san]));
+    const sq=i=>"abcdefgh"[i%8]+(1+(i>>3));
+    const moves=[];
+    for(const n of raw.trim().split(/\s+/).map(Number)){
+      const uci=sq((n>>>10)&63)+sq((n>>>4)&63)+["","q","r","b","n"][(n>>>16)&7];
+      const label=["Loss","Blessed loss","Draw","Cursed win","Win"][n&15];
+      if(!legal.has(uci)||!label) return null;
+      moves.push({uci,san:legal.get(uci),label,dtz:n>>>20});
+    }
+    return {...moves[0],moves,local:true};
+  } catch { return null; }
+}

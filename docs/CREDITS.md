@@ -54,3 +54,7 @@ The matched games use the bundled Stockfish 19 Lite single-threaded engine, ches
 ## Court music and finishes
 
 Gambit synthesizes its original plucked melody, move sounds and result chimes locally with the Web Audio API. The gold and pewter finishes recolor the existing credited piece artwork at display time.
+
+## Offline reader and tables
+
+Ronald de Man created Syzygy. The 35 WDL/DTZ pairs and source manifests come from the [chess 1.11.2 source distribution](https://pypi.org/project/chess/1.11.2/) test data. Optional files are served by Lichess. The [Fathom](https://github.com/jdart1/Fathom) reader and adapted FEN parser are bundled under the MIT license in desktop/licenses/Fathom.txt. The helper uses Zig's C compiler.

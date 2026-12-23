@@ -1,3 +1,4 @@
+import { localTable } from "./syzygy.js";
 import { studyGame } from "./apprentice.js";
 import {ledger} from "./arenaLedger.js";
 import fixtures from "../docs/v491/fixtures.json";
@@ -375,7 +376,8 @@ export function setupArena({
           const mine = board.turn() === side;
           const correction=mine&&!s.test&&j==="tree"&&lessons.correction(board);
           const forced=correction && board.moves({verbose:true}).find(m=>m.san.endsWith("#"));
-          const move = correction ? (forced?.lan||correction) :
+          const tb=mine&&!s.test&&j==="tree"?await localTable(board):null;
+          const move = tb?tb.uci:correction ? (forced?.lan||correction) :
             mine && j === "tree"
               ? (
                   endingMove(board) ||

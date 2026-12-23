@@ -1,3 +1,5 @@
+import "./tablePanel.js";
+import { localTable } from "./syzygy.js";
 import { adorn } from "./court.js";
 import {preparation} from "./preparation.js";
 import { recover } from "./recovery.js";
@@ -873,6 +875,9 @@ async function respond() {
     failed = true;
     render();
   }
+  const tb=level!=="elo" && level!=="gentle" && await localTable(game);
+  if(id!==request)return;
+  if(tb){pending=false;engineNote="Offline Syzygy · "+tb.label;commit(tb.uci);return}
   const exact = level !== "elo" && level !== "gentle" && endingMove(game);
   if (exact) {
     engineNote =
@@ -1537,7 +1542,9 @@ el("startTrain").onclick = async () => {
       }
       for (let i = 1; i <= 100 && !sample.isGameOver(); i++) {
         if (trainer !== session) return;
-        const result = await session.search(sample, {
+        const tb=await localTable(sample);
+        if(trainer!==session)return;
+        const result = tb?{move:tb.uci,depth:99,nodes:0,full:true}:await session.search(sample, {
           nodes: 8000,
           preferred: lessons.lookup(sample),
         });

@@ -6,3 +6,8 @@
 public/pieces/LICENSE -text
 public/OPENINGS-LICENSE.txt -text
 *.cmd text eol=crlf
+
+*.rtbw binary
+*.rtbz binary
+*.exe binary
+desktop/probe/* -whitespace

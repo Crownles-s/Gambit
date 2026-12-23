@@ -9,6 +9,12 @@ with sync_playwright() as pw:
     p.set_default_timeout(35000)
     errors=[]
     p.on("pageerror",lambda err: errors.append(str(err)))
+    native=os.getenv("GAMBIT_PROBE")
+    if native:
+        import subprocess
+        p.expose_function("gambitProbe",lambda fen: subprocess.check_output([native,"desktop/tables"],input=fen+"\n",text=True).strip())
+        p.expose_function("gambitTables",lambda action,path: dict(folder="",running=False,status=""))
+        p.context.set_offline(True)
     p.goto(Path("dist/Gambit.html").resolve().as_uri())
     p.click("#browse")
     p.wait_for_selector("#results article")
@@ -51,9 +57,11 @@ with sync_playwright() as pw:
     p.click("#tbLoad")
     if not os.getenv("GAMBIT_LIVE_TABLE"):
         p.route("https://tablebase.lichess.ovh/**",lambda route:route.fulfill(json={"category":"win","dtz":11,"dtm":43,"moves":[{"uci":"c1b2","category":"loss"}]},headers={"Access-Control-Allow-Origin":"*"}))
+    if not native: p.check("#tbNetwork")
     p.click("#tbQuery")
     p.wait_for_function('!document.getElementById("tbQuery").disabled')
     print("Table result",p.inner_text("#tbOnline"),flush=True)
+    if native: assert "Offline" in p.inner_text("#tbOnline")
     assert "Win" in p.inner_text("#tbOnline")
     assert "Kb2" in p.inner_text("#tbChoices")
     p.click("#repHint")

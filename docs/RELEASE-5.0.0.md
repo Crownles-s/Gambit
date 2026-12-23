@@ -1,0 +1,11 @@
+# Gambit 5.0.0 · Offline endgames
+
+Install the Windows x64 desktop build to get the native reader. Updating the HTML alone cannot install it.
+
+Open **Openings → Endgames**. With the network disconnected, load `8/8/5k2/8/8/8/2P5/2K5 w - - 0 1` and choose **Check Syzygy**. Expect Offline, White win, Kb2 and DTZ 11. DTZ counts plies to a capture, pawn move or mate under optimal play. It is not a mate countdown.
+
+The 35 material classes include both kings and have paired WDL and DTZ files. Local results guide standard duels, MCTS Arena training games, self-play and review recommendations. Gentle and Elo duels retain their strength limits. Frozen benchmarks retain their previous rules. Stockfish still grades review moves. No new Elo estimate is implied. See the [last matched trials](v491/README.md).
+
+## Developer verification
+
+The repo includes the Windows helper and its C source. To rebuild with Python and ziglang 0.13.0, run the compiler command from desktop/probe/build.sh in desktop/probe. Then follow [desktop packaging](DESKTOP.md). With python-chess installed, run `python tools/check_tables.py desktop/probe/probe.exe` from the repository root. For the offline browser test, set GAMBIT_PROBE to the helper's absolute path and run tools/check_workshop.py with Playwright Chromium. Verify the packaged app on Windows before publication.

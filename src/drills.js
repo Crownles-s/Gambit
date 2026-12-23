@@ -1,3 +1,4 @@
+import { localTable } from "./syzygy.js";
 import { endPosition, tableClient } from "./syzygy.js";
 import examples from "../docs/distill/tactics.json" with { type: "json" };
 import { Chess } from "chess.js";
@@ -295,7 +296,10 @@ export function drills() {
     status.textContent = "Checking Syzygy…";
     el("tbQuery").disabled = true;
     try {
-      const result = await lookup(board, controller.signal);
+      let result=await localTable(board);
+      if(query!==controller)return;
+      if(!result && el("tbNetwork").checked)result=await lookup(board,controller.signal);
+      if(!result)throw Error("No local result. Check the installed files or allow online lookup.");
       if (query !== controller) return;
       answer = result.moves[0].uci;
       const details = [
@@ -304,7 +308,7 @@ export function drills() {
       if (result.dtz) details.push("DTZ " + result.dtz + " plies");
       if (result.dtm) details.push("Mate in " + result.dtm + " plies");
       status.textContent =
-        details.join(" · ") +
+        (result.local?"Offline · ":"Lichess · ")+details.join(" · ") +
         (result.dtz
           ? " · DTZ measures the distance to a pawn move, capture or mate."
           : "");

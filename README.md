@@ -1,6 +1,6 @@
-# Gambit 4.9.4
+# Gambit 5.0.0
 
-**Windows x64 · one app for play, analysis and training.** Extract Gambit_Desktop.zip. Run Gambit-Setup-x64.exe and choose Yes, or open Gambit-Windows-x64.exe directly. Jonathan, Stockfish 19 Lite, openings and training tools are embedded. Windows needs WebView2. [Installation and recovery](docs/DESKTOP.md) · [Release checks](docs/RELEASE-4.9.4.md)
+**Windows x64 · one app for play, analysis and training.** Extract Gambit_Desktop.zip. Run Gambit-Setup-x64.exe and choose Yes, or open Gambit-Windows-x64.exe directly. Jonathan, Stockfish 19 Lite, openings and training tools are embedded. Windows needs WebView2. [Installation and recovery](docs/DESKTOP.md) · [Release checks](docs/RELEASE-5.0.0.md)
 
 ## Coach Jonathan
 
@@ -34,7 +34,7 @@ Study boards keep focus as you play. Tab into a board, use the arrow keys and pr
 
 ## 4.8 · Opening preparation and endgames
 
-**Openings → Prepare a line** lets you explore continuations, check your own results, save a line or play from it. In **Endgames**, load up to seven pieces and choose **Check Syzygy** for an online lookup. Only the FEN goes to the Lichess tablebase service. The built-in endings remain offline. [Study guide](docs/PLAY.md#opening-workshop)
+**Openings → Prepare a line** lets you explore continuations, check your own results, save a line or play from it. In **Endgames**, load up to seven pieces and choose **Check Syzygy** for a local lookup. The Windows app includes all three- and four-piece sets. Five pieces are an optional download. Link a local folder for six or seven. Online fallback requires consent. [Study guide](docs/PLAY.md#opening-workshop)
 
 ## 4.7 · Player progression
 

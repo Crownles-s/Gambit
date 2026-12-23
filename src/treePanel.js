@@ -1,3 +1,4 @@
+import { localTable } from "./syzygy.js";
 import student45 from "../models/mcts-v4.5.json";
 import trial from "../docs/v491/results.json";
 import historic from "../docs/distill/results.json";
@@ -146,7 +147,12 @@ export function treePanel(storage) {
     const worker = (job = new TreeWorker());
     run.textContent = "Stop";
     picker.disabled = el("treeReset").disabled = true;
-    worker.onmessage = ({ data }) => {
+    worker.onmessage = async ({ data }) => {
+      if(data.probe){
+        const tb=await localTable({fen:()=>data.probe});
+        if(job===worker)worker.postMessage({reply:true,move:tb?.uci});
+        return;
+      }
       if (job !== worker) return;
       if (!data.net) {
         note.textContent =

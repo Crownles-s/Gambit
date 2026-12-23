@@ -5,6 +5,7 @@ import (
 	webview "github.com/jchv/go-webview2"
 	"net/url"
 	"os"
+	"os/exec"
 	"path/filepath"
 	"runtime"
 	"strings"
@@ -12,6 +13,7 @@ import (
 	"unsafe"
 )
 
+func hideConsole(c *exec.Cmd) { c.SysProcAttr = &syscall.SysProcAttr{HideWindow: true} }
 func fail(err error) {
 	msg, _ := syscall.UTF16PtrFromString(err.Error())
 	title, _ := syscall.UTF16PtrFromString("Gambit")
@@ -27,6 +29,14 @@ func launch(file, dir string) {
 	}
 	defer w.Destroy()
 	u := url.URL{Scheme: "file", Path: "/" + filepath.ToSlash(file)}
+	lib := &library{root: filepath.Join(dir, "Syzygy")}
+	if err := lib.install(); err == nil {
+		defer lib.close()
+		w.Bind("gambitProbe", lib.query)
+		w.Bind("gambitTables", lib.manage)
+	} else {
+		fail(fmt.Errorf("Offline tables unavailable: %v", err))
+	}
 	w.Navigate(u.String())
 	w.Run()
 }

@@ -1,13 +1,23 @@
 import { FastBoard as Chess } from "./fastBoard.js";
 import { treeSearch, update } from "./tree.js";
-self.onmessage = ({ data: net }) => {
+let answer;
+self.onmessage = async ({ data: net }) => {
+  if(net.reply){answer?.(net.move);return}
   const board = new Chess(),
     trace = [];
   while (!board.isGameOver() && trace.length < 160) {
-    const { move, example } = treeSearch(board, net, {
+    let { move, example, counts } = treeSearch(board, net, {
       simulations: 16,
       explore: trace.length < 32,
     });
+    const fen=board.fen();
+    if(fen.split(" ")[0].replace(/[^a-z]/gi,"").length<=7){
+      const best=await new Promise(resolve=>{answer=resolve;self.postMessage({probe:fen})});
+      if(best && counts.some(([lan])=>lan===best)){
+        move=best;
+        example.target=counts.map(([lan])=>Number(lan===move));
+      }
+    }
     trace.push({ ...example, side: board.turn() });
     board.move(move);
     self.postMessage({ ply: trace.length, san: move });
