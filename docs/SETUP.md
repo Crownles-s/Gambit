@@ -1,4 +1,4 @@
-# Set up Gambit 4.9.2
+# Set up Gambit 4.9.3
 
 [Player’s guide](PLAY.md) · [Build and verify](#3-verify-and-build) · [Multiplayer](#private-rooms) · [GitHub](#4-upload-the-one-repository) · [Python](#6-optional-python-and-notebook-setup) · [Troubleshooting](#troubleshooting)
 
@@ -518,3 +518,7 @@ The directory must be new. The final number is the concurrent game count. Use 1 
 5. Run `npm test` and `npm run build` to use a promoted network. The 4.9.1 trial shown in the app is a fixed release record. Your own results stay in the chosen directory.
 
 If interrupted, keep the same source, weights, parameters and fixture file. You can resume a match using `bash tools/league491.sh runs/trial491/frozen.json runs/trial491/before 2` or substitute `student.json` and `after` for the second arm. Follow the remaining commands in `tools/trial491.sh` with the same root and jobs variables. Never reuse partial games with a different model.
+
+## 17. Verify the 4.9.3 interface
+
+After building the app and installing Playwright and Chromium, run `python tools/check_season.py`. The test uses an isolated local profile, completes the tutorial and daily exercises, then checks both phone and desktop layouts in the paired review. Set `GAMBIT_CHROMIUM` to an installed Chromium executable if required. No additional runtime downloads or API keys are needed for the new features.

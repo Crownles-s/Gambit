@@ -1,3 +1,4 @@
+import {compareLines} from "./seasonPanel.js";
 import { digest } from "./progress.js";
 import { persist as saveProfile } from "./record.js";
 import { diagnosis, turningPoints, phase } from "./mentor.js";
@@ -348,6 +349,8 @@ function pick(index, best = false) {
         : "Played line   ") + row.alternative.join("  ")
     : "";
   el("retryMove").disabled = false;
+  el("sideBySide").disabled = row.best.move===m.lan&&!row.alternative.length;
+  el("sideBySide").onclick=()=>compareLines(row,flipped);
   el("branchOpen").disabled = false;
   el("branchOpen").onclick = () => explore(row, flipped);
   if (!current.imported && m.color === current.side && row.loss >= 3) {
@@ -478,6 +481,7 @@ export function showReport(
   selected = 0;
   alternative = false;
   el("retryMove").disabled = true;
+  el("sideBySide").disabled = true;
   el("branchOpen").disabled = true;
   el("study").hidden = !callback;
   el("deepen").disabled = deep;

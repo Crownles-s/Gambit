@@ -113,7 +113,49 @@ export function lesson(row) {
             : " is the engine reply. ") +
       text;
   }
-  return { tag, text: text + benefit, reply: reply?.lan };
+  let reason = benefit;
+  if (tag === "Fork") {
+    const targets = board
+      .board()
+      .flat()
+      .filter(
+        (t) =>
+          t &&
+          t.color !== best.color &&
+          t.type !== "p" &&
+          board.attackers(t.square, best.color).includes(best.to),
+      );
+    reason =
+      "From " +
+      best.to +
+      ", the " +
+      names[best.piece] +
+      " attacks " +
+      targets
+        .map((t) => "the " + names[t.type] + " on " + t.square)
+        .join(" and ") +
+      ".";
+  } else if (tag === "Check" || tag === "Checkmate") {
+    const replies = board.moves({ verbose: true });
+    if (replies.length === 1)
+      reason = "The only legal answer to the check is " + replies[0].san + ".";
+    else if (replies.length > 1)
+      reason =
+        "The check leaves " +
+        replies.length +
+        " legal replies. " +
+        (replies.some((m) => m.piece === "k")
+          ? "Look at the king’s escape squares."
+          : "The king cannot move, so the defender must block or capture.");
+  } else if (tag === "Capture") {
+    const backs = board
+      .moves({ verbose: true })
+      .filter((m) => m.captured && m.to === best.to);
+    reason += backs.length
+      ? " Test the recapture " + backs[0].san + " before counting your gain."
+      : " No immediate recapture on " + best.to + " is legal.";
+  }
+  return { tag, text: text + reason, reply: reply?.lan };
 }
 export function phases(rows, color) {
   const groups = [[], [], []];

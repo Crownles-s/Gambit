@@ -11,7 +11,12 @@ export function miniBoard(root, board, flip, pick, selected, last) {
   const legal = selected
     ? board.moves({ square: selected, verbose: true })
     : [];
-  const interactive = !["arenaBoard", "lcBoard"].includes(root.id);
+  const interactive = ![
+    "arenaBoard",
+    "lcBoard",
+    "leftLine",
+    "rightLine",
+  ].includes(root.id);
   root.querySelector(".lessonArrow")?.remove();
   const previous = root.querySelector('button[tabindex="0"]')?.dataset.square;
   const active = previous || selected || (flip ? "e7" : "e2");

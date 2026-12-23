@@ -204,3 +204,17 @@ In **Train → Neural self-play**, expand **How strong is Jonathan?** for an est
 On your first visit choose **Learn the first three moves**. Replay it any time from **Guide**. Use the mouse or Tab into the practice board, move with arrow keys and select with Space or Enter. The lesson plays Black’s replies and never affects your rating or archive.
 
 Choose **Kingdom → The Armoury** for the Fjord and Heather boards, piece finishes and optional music. Music pauses in background tabs. The header speaker controls effects independently. Music starts only when requested. The browser’s reduced-motion preference disables travel and victory effects.
+
+## Today’s lesson
+
+Open **Academy → Today’s lesson**. Each local player gets up to five positions. The Academy first selects overdue reviews, then favors new puzzles matching frequent misses in the last 20 duels. When available, starter puzzles fill a short lesson to three. The plan stays fixed through the local calendar day. Resume from the same button after a reload. Solve each position to advance. Free practice remains available.
+
+A first-try solution schedules a saved puzzle after 1, 3, 7, 14 and then 30 days. A wrong legal move, hint or reveal sends it back to the first box with a ten-minute delay. Daily credit records assistance across reloads. Built-in demonstrations do not enter the personal review queue. Leave Gambit open for automatic review after a duel. Your significant non-book mistakes become personal puzzles. Imported PGNs can be studied without changing the daily queue.
+
+## Read your results
+
+In **Kingdom → The Scout’s Ledger**, choose a window and color. The graph orders those archived duels from oldest to newest. Drag the slider or use arrow keys to inspect a result. Each dot covers up to ten games ending at that duel. A win scores one point and a draw scores half. Openings are grouped by family, with separate cells for each color. Fewer than three games stay unshaded. Select a family to search the archive. Gambit retains up to 100 games per player.
+
+## Compare two continuations
+
+In a completed review, select a move and choose **Compare lines**. The left board follows the played move or an alternate engine line if the player already found the best move. The right board follows Stockfish’s choice. Use Previous, Next, arrow keys or select a move under either board. A shorter line stops at its last position. If there is no second line, the button stays disabled. Select **Explore** for free-form analysis.

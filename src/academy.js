@@ -1,3 +1,5 @@
+import { dailyPlan, taskKey } from "./season.js";
+import { diagnosis } from "./mentor.js";
 import { hint, priority, schedule } from "./mentor.js";
 import { Chess } from "chess.js";
 import { miniBoard, arrow } from "./boardKit.js";
@@ -29,12 +31,15 @@ export function exercise(row) {
     fen: row.played.before,
     answer: row.best.move,
     loss: row.loss,
+    theme: diagnosis(row).theme,
     ...lesson(row),
   };
 }
 export function rememberPuzzle(row, owner) {
   if (row.loss < 3 || row.best.move === row.played.lan || row.book) return;
-  const existing = owner.puzzles.find((p) => p.fen === row.played.before);
+  const existing = owner.puzzles.find(
+    (p) => taskKey(p) === taskKey({ fen: row.played.before }),
+  );
   if (existing) {
     if ((existing.depth || 0) < row.best.depth) {
       Object.assign(existing, exercise(row), { depth: row.best.depth });
@@ -46,9 +51,28 @@ export function rememberPuzzle(row, owner) {
   owner.puzzles.length = Math.min(80, owner.puzzles.length);
   persist();
 }
-let assisted, recorded;
+let assisted, recorded, daily;
+function dailyStatus() {
+  el("dailyNote").hidden = !daily;
+  el("dailyStart").textContent = daily ? "Free practice" : "Today’s lesson";
+  el("nextDrill").disabled = !!daily && !solved;
+  el("nextDrill").textContent =
+    daily && daily.index === exercises.length ? "Finish lesson" : "Next puzzle";
+  if (daily)
+    el("dailyNote").textContent =
+      daily.index +
+      " / " +
+      daily.keys.length +
+      " solved today · " +
+      daily.clean +
+      " unaided";
+}
 function record(clean) {
   if (recorded) return;
+  if (daily && !clean) {
+    daily.helped = true;
+    persist();
+  }
   recorded = true;
   const saved = player().puzzles.find(
     (t) => t.fen === task.fen && t.answer === task.answer,
@@ -98,6 +122,13 @@ function pick(square) {
   board.move(move);
   solved = true;
   record(!assisted && !revealed);
+  if (daily) {
+    daily.index++;
+    if (!daily.helped && !assisted && !revealed) daily.clean++;
+    daily.helped = false;
+    persist();
+    dailyStatus();
+  }
   el("drillHint").disabled = true;
   draw(move);
   el("drillNote").textContent =
@@ -119,6 +150,8 @@ function start() {
   board = new Chess(task.fen);
   selected = null;
   solved = revealed = assisted = recorded = false;
+  if (daily?.helped) assisted = recorded = true;
+  dailyStatus();
   el("drillHint").disabled = false;
   el("drillNumber").textContent =
     index +
@@ -134,7 +167,31 @@ function start() {
   el("drillTheme").textContent = task.tag;
   draw();
 }
+el("dailyStart").onclick = () => {
+  if (daily) {
+    practice();
+    return;
+  }
+  const owner = player(),
+    { plan, tasks } = dailyPlan(owner, drills);
+  if (plan.index >= tasks.length) {
+    el("dailyNote").hidden = false;
+    el("dailyNote").textContent =
+      "Lesson complete · " +
+      plan.clean +
+      " of " +
+      tasks.length +
+      " unaided. Return tomorrow for a new set.";
+    return;
+  }
+  daily = owner.daily = plan;
+  persist();
+  exercises = tasks;
+  index = plan.index;
+  start();
+};
 export function practice(row, custom) {
+  daily = null;
   const p = player();
   exercises = custom?.length
     ? custom
@@ -161,6 +218,18 @@ el("revealMove").onclick = () => {
   el("drillNote").textContent = task.text;
 };
 el("nextDrill").onclick = () => {
+  if (daily && daily.index === exercises.length) {
+    const text =
+      "Lesson complete · " +
+      daily.clean +
+      " of " +
+      exercises.length +
+      " unaided. Return tomorrow for a new set.";
+    practice();
+    el("dailyNote").hidden = false;
+    el("dailyNote").textContent = text;
+    return;
+  }
   index = (index + 1) % exercises.length;
   start();
 };

@@ -32,6 +32,8 @@ jobs:
           python tools/check_coaching.py
           python tools/check_workshop.py
           python tools/check_trial491.py
+          python tools/check_season.py
+          python tools/check_motion.py
       - name: Create a private draft for review
         env:
           GH_TOKEN: ${{ github.token }}

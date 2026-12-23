@@ -1,8 +1,16 @@
-# Gambit 4.9.2
+# Gambit 4.9.3
 
 Play Jonathan, review a game or watch him train against Stockfish. Gambit runs chess calculations on your device. The optional Node server connects friends in private rooms.
 
 ![The Gambit home screen with the castle, ivory knight and walnut queen](docs/landing.jpg)
+
+## 4.9.3 · Daily practice and review
+
+**Academy → Today’s lesson** resumes a personal set of due puzzles and recurring mistakes. **Kingdom → The Scout’s Ledger** charts rolling results and opening scores by color. In a review, **Compare lines** plays two variations in step. [Read the guide](docs/PLAY.md#todays-lesson).
+
+## 4.9.2 · The Armoury
+
+Try the interactive first lesson under **Guide**. Choose a board, piece finish or optional music under **Kingdom → The Armoury**. Moves, captures and results respond to the device’s reduced-motion setting.
 
 ## 4.9.1 · Jonathan’s training trial
 

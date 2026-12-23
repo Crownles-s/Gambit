@@ -227,6 +227,7 @@
                 ><input type="checkbox" id="replyArrow" checked /> Reply
                 arrow</label
               >
+              <button id="sideBySide" disabled>Compare lines</button>
               <button id="branchOpen">Explore</button>
               <button id="retryMove">Retry move</button>
             </div>
@@ -625,6 +626,7 @@
           <select id="courtWindow" aria-label="Duels to include"><option value="10">Last 10 duels</option><option value="30">Last 30 duels</option><option value="100">All archived duels</option></select>
           <select id="courtSide" aria-label="Player color"><option value="">Both colors</option><option value="w">White</option><option value="b">Black</option></select>
         </div>
+        <div id="season"></div>
         <div id="courtBreakdown" aria-live="polite"></div>
         <div id="courtPractice"></div>
       </section>
@@ -712,6 +714,8 @@
     <dialog id="academy" class="miniDialog">
       <button class="close" aria-label="Close"><i data-lucide="x"></i></button>
       <small class="eyebrow">The Academy</small>
+      <button class="ink" id="dailyStart">Today’s lesson</button>
+      <p id="dailyNote" role="status" hidden></p>
       <h2 id="drillTheme"></h2>
       <div id="drillNumber"></div>
       <div
@@ -926,6 +930,17 @@
         <button class="link" id="forget">Clear learned moves</button>
       </section>
     </dialog>
+    <dialog id="twins" aria-labelledby="twinsTitle">
+      <button class="close" aria-label="Close"><i data-lucide="x"></i></button>
+      <small class="eyebrow">The analysis board</small>
+      <h2 id="twinsTitle">Compare lines</h2>
+      <div class="twinBoards">
+        <section><h3 id="leftTitle">Played</h3><div id="leftLine" class="miniBoard" aria-label="Played or alternative line"></div><div id="leftSteps"></div></section>
+        <section><h3>Engine choice</h3><div id="rightLine" class="miniBoard" aria-label="Engine line"></div><div id="rightSteps"></div></section>
+      </div>
+      <div class="tools"><button id="twinsPrev">Previous</button><span id="twinsStep" aria-live="polite"></span><button id="twinsNext">Next</button></div>
+      <p id="lineReason"></p>
+    </dialog>
     <dialog id="lessonDialog" class="miniDialog">
       <button class="close" aria-label="Close"><i data-lucide="x"></i></button>
       <small class="eyebrow" id="lessonCount"></small>
@@ -1011,7 +1026,7 @@
     <dialog id="about">
       <button class="close" aria-label="Close"><i data-lucide="x"></i></button>
       <h2>Knight of the Board</h2>
-      <small class="eyebrow">Gambit · 4.9.2</small>
+      <small class="eyebrow">Gambit · 4.9.3</small>
       <p>
         Jonathan’s spatial policy learned from historical games, engine
         self-play and 21,639

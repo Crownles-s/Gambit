@@ -1,3 +1,4 @@
+import { drawSeason } from "./seasonPanel.js";
 import { trends, practiceStats } from "./progress.js";
 import { player } from "./record.js";
 import { practice } from "./academy.js";
@@ -27,6 +28,7 @@ export function progressPanel() {
   const p = player(),
     summary = trends(p, Number(el("courtWindow").value), el("courtSide").value),
     root = el("courtBreakdown");
+  drawSeason(p, Number(el("courtWindow").value), el("courtSide").value);
   root.replaceChildren();
   if (!summary.count)
     root.append(

@@ -2580,3 +2580,38 @@ h1 {
 button:focus-visible,summary:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid #ffd089;outline-offset:3px}
 .cell:focus-visible{outline:3px solid #fff8cd;outline-offset:-4px;box-shadow:inset 0 0 0 6px #351830;z-index:4}
 @media(prefers-reduced-motion:reduce){*::before,*::after,*{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important;scroll-behavior:auto!important}}
+
+/* The Scout’s Ledger and paired analysis */
+#dailyStart{display:block;margin:10px auto}
+#dailyNote,#season output{display:block;color:var(--gold);font:16px/1.4 var(--serif);overflow-wrap:anywhere}
+#season svg{width:100%;display:block;margin:12px 0 0}
+#season input{width:100%;accent-color:var(--gold);margin:6px 0}
+#season h4{margin:20px 0 6px;font:22px var(--serif);color:var(--paper)}
+#season p,#season small{font:13px/1.45 "DM Sans",sans-serif;color:var(--muted)}
+.heat{max-height:285px;overflow:auto;margin:8px 0}
+.heat table{width:100%;table-layout:fixed;border-spacing:4px}
+.heat th{font:17px var(--serif);background:#26191e;position:sticky;top:0;padding:6px}
+.heat th:first-child{width:49%}
+.heat td{text-align:center;background:#39282b;border-radius:4px;color:var(--paper);font-size:15px}
+.heat td small{display:block}
+.heat td.weak{background:#7c3532}
+.heat td.strong{background:#305847}
+.heat td.even{background:#68502f}
+.heat td button{font:16px/1.25 var(--serif);text-align:left;width:100%;padding:8px;overflow-wrap:anywhere;text-decoration:underline;text-underline-offset:3px}
+#twins{width:min(940px,96vw);max-width:96vw}
+.twinBoards{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:22px}
+.twinBoards h3{font:22px var(--serif);color:var(--gold);margin:6px auto;text-align:center}
+.twinBoards .miniBoard{width:100%;margin:12px auto}
+.twinBoards section>div:last-child{height:78px;overflow:auto;position:relative}
+.twinBoards button:not(.cell){padding:6px;font:15px var(--serif);color:var(--muted)}
+.twinBoards button[aria-pressed=true]:not(.cell){color:#251820;background:var(--gold);border-radius:4px}
+#twins .tools{display:flex;justify-content:center;gap:18px;align-items:center}
+#twinsStep{min-width:48px;text-align:center}
+#lineReason{line-height:1.5}
+@media(max-width:560px){
+ #twins{padding:36px 12px 16px}
+ .twinBoards{gap:12px}
+ .twinBoards h3{font-size:17px}
+ #twins .tools{gap:6px}
+ .twinBoards .cell{min-width:0;padding:0}
+}

@@ -73,6 +73,19 @@ export function validate(data) {
         for (const r of missed)
           check(typeof r.fen === "string" && typeof r.theme === "string");
       }
+    if (p.daily != null) {
+      const { day, keys, index, clean, helped } = p.daily;
+      ints(index, clean);
+      check(
+        typeof day === "string" &&
+          Array.isArray(keys) &&
+          keys.length <= 5 &&
+          keys.every((k) => typeof k === "string") &&
+          clean <= index &&
+          index <= keys.length &&
+          typeof helped === "boolean",
+      );
+    }
     for (const q of p.puzzles) {
       legal(q.fen, q.answer);
       ints(q.level ?? 0, q.attempts ?? 0, q.clean ?? 0);
