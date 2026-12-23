@@ -2540,3 +2540,15 @@ h1 {
 .themePractice{display:flex;justify-content:space-between;gap:.5rem;align-items:center;padding:.35rem 0;border-bottom:1px solid #c7985e38}
 .turnControls select{border:1px solid #835c42;background:#24161b;color:var(--paper);padding:.5rem;border-radius:6px;max-width:100%;font:inherit;font-size:.9rem}
 #courtPractice button{margin-top:.5rem}
+#preparation{max-width:min(94vw,900px);width:94vw}
+#prepName{font-size:clamp(21px,3.2vw,32px);padding-inline:16px}
+.prepLayout{display:grid;grid-template-columns:1.1fr 1fr;gap:24px;text-align:left}
+.prepLayout>div{min-width:0}
+#prepMoves{max-height:6em;overflow:auto;line-height:1.5;overflow-wrap:anywhere}
+#prepNotice,#tbOnline{color:var(--gold);font-size:15px;margin:.6rem 0}
+.prepLayout small{color:var(--muted);line-height:1.4}
+.lineChoices{display:flex;flex-wrap:wrap;gap:.4rem;max-height:25svh;overflow:auto;padding:4px;margin-bottom:.6rem}
+.lineChoices:empty{display:none}
+.lineChoices .ink{font-size:14px;padding:.45rem .65rem}
+#tbChoices{max-height:12svh}
+@media(max-width:680px){.prepLayout{display:block}#prepBoard{max-width:40svh}#prepOptions{max-height:17svh}}

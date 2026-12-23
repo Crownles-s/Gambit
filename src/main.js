@@ -1,3 +1,4 @@
+import {preparation} from "./preparation.js";
 import { recover } from "./recovery.js";
 import {lichessPanel} from "./lichessPanel.js";
 import { preview, possible, consume } from "./premove.js";
@@ -401,6 +402,8 @@ function normalize(text) {
     .replace(/[^a-z0-9]+/g, " ")
     .trim();
 }
+const prepare=preparation(()=>({rows,book}),setup);
+el("preparation").addEventListener("close",()=>{if(el("book").open)listOpenings()});
 function listOpenings() {
   count();
   const words = normalize(el("search").value).split(" ");
@@ -429,6 +432,9 @@ function listOpenings() {
         setup({ ...openingGame(pgn), name, eco });
       };
       item.append(heading, line, launch, repertoireButton({ eco, name, pgn }));
+      const study=document.createElement("button");
+      study.className="ink";study.textContent="Prepare";study.onclick=()=>prepare(pgn);
+      item.append(study);
       results.append(item);
     }
     offset += 40;

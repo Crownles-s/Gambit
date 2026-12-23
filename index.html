@@ -310,12 +310,33 @@
             <option value="w">White</option>
             <option value="b">Black</option>
           </select></label
-        ><button id="repOpen" class="ink">Repertoire</button
+        ><button class="ink" id="prepOpen">Prepare a line</button><button id="repOpen" class="ink">Repertoire</button
         ><button id="tbOpen" class="ink">Endgames</button>
         <button id="mateOpen" class="ink">Mate in one</button>
       </div>
       <p id="count" role="status"></p>
       <div id="results"></div>
+    </dialog>
+    <dialog id="preparation" class="miniDialog" aria-labelledby="prepName">
+      <button class="close" aria-label="Close"><i data-lucide="x"></i></button>
+      <small class="eyebrow">The opening workshop</small>
+      <h2 id="prepName">Build a line</h2>
+      <div class="prepLayout">
+        <div>
+          <div id="prepBoard" class="miniBoard" role="group" aria-label="Opening board"></div>
+          <div class="turnControls">
+            <button id="prepUndo" class="ink">Undo</button>
+            <button id="prepReset" class="ink">Reset</button>
+            <select id="prepSide" aria-label="Rehearse as"><option value="w">Train White</option><option value="b">Train Black</option></select>
+          </div>
+        </div>
+        <div>
+          <p id="prepMoves"></p><p id="prepNotice" role="status"></p>
+          <div id="prepOptions" class="lineChoices"></div>
+          <small>Counts show catalogue lines. Points show your results from archived duels that followed this move order.</small>
+          <div class="bookActions"><span id="prepSave"></span><button class="ink" id="prepPlay">Play from here</button></div>
+        </div>
+      </div>
     </dialog>
     <dialog class="miniDialog" id="deck">
       <button class="close" aria-label="Close"><i data-lucide="x"></i></button>
@@ -345,10 +366,13 @@
             Load FEN
           </button>
         </div>
-        <small
-          >Move either side or step through perfect play. One ply is one side’s
-          move.</small
-        >
+        <div class="bookActions">
+          <button class="ink" id="tbSample">Rook and pawn</button>
+          <button class="ink" id="tbUndo">Undo</button>
+          <button class="ink" id="tbQuery" aria-describedby="tbNotice">Check Syzygy ↗</button>
+        </div>
+        <small id="tbNotice">Load a FEN with up to seven pieces. Check Syzygy sends only the loaded position to tablebase.lichess.ovh. Offline endings still work without it.</small>
+        <div id="tbOnline" role="status"></div><div id="tbChoices" class="lineChoices"></div>
       </div>
       <div id="repBoard" class="miniBoard"></div>
       <p role="status" id="drillFeedback"></p>
@@ -964,7 +988,7 @@
     <dialog id="about">
       <button class="close" aria-label="Close"><i data-lucide="x"></i></button>
       <h2>Knight of the Board</h2>
-      <small class="eyebrow">Gambit · 4.7.0</small>
+      <small class="eyebrow">Gambit · 4.8.0</small>
       <p>
         Jonathan’s spatial policy learned from historical games, engine
         self-play and 21,639

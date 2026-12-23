@@ -1,8 +1,9 @@
+import { endPosition, tableClient } from "./syzygy.js";
 import examples from "../docs/distill/tactics.json" with { type: "json" };
 import { Chess } from "chess.js";
 import { player, persist } from "./record.js";
 import { miniBoard, arrow } from "./boardKit.js";
-import { endingMove, probe } from "./endings.js";
+import { endingMove } from "./endings.js";
 const el = (id) => document.getElementById(id);
 const day = 86400000;
 export function schedule(item, clean, now = Date.now()) {
@@ -12,12 +13,12 @@ export function schedule(item, clean, now = Date.now()) {
     [600000, day, 3 * day, 7 * day, 14 * day, 30 * day, 60 * day][item.box];
 }
 const deck = () => (player().repertoire ??= []);
-export function repertoireButton(entry) {
+export function repertoireButton(entry, sideId = "repSide") {
   const btn = document.createElement("button");
   btn.className = "ink";
   function label() {
     const item = deck().find(
-      (r) => r.pgn === entry.pgn && r.side === el("repSide").value,
+      (r) => r.pgn === entry.pgn && r.side === el(sideId).value,
     );
     btn.textContent = item
       ? "✓ Saved as " + (item.side === "w" ? "White" : "Black")
@@ -25,7 +26,7 @@ export function repertoireButton(entry) {
     btn.disabled = !!item;
   }
   btn.onclick = () => {
-    const side = el("repSide").value;
+    const side = el(sideId).value;
     const b = new Chess();
     b.loadPgn(entry.pgn);
     if (!b.history({ verbose: true }).some((m) => m.color === side)) {
@@ -236,25 +237,97 @@ export function drills() {
       showEnd();
     }
   }
+  const lookup = tableClient();
+  let query, answer;
+  function clearTable() {
+    query?.abort();
+    query = null;
+    answer = null;
+    el("tbChoices").replaceChildren();
+    el("tbOnline").textContent = "";
+  }
+  dialog.addEventListener("close", clearTable);
   function showEnd() {
+    clearTable();
     draw();
     const r = endingMove(board);
-    finished = !r;
-    el("repHint").disabled = finished;
-    note.textContent = r
-      ? (board.turn() === "w" ? "White" : "Black") +
-        " to move · " +
-        (r.winner
-          ? (r.winner === "w" ? "White" : "Black") +
-            (r.pawn ? " wins · next pawn move in " : " mates in ") +
-            r.plies +
-            " plies"
-          : "Draw with best play")
-      : board.isCheckmate()
+    finished = board.isGameOver();
+    el("repHint").disabled = !r;
+    el("tbQuery").disabled = finished;
+    el("tbUndo").disabled = board.history().length === 0;
+    const side = board.turn() === "w" ? "White" : "Black";
+    note.textContent = finished
+      ? board.isCheckmate()
         ? "Checkmate"
-        : "Draw";
+        : "Draw"
+      : side +
+        " to move · " +
+        (r
+          ? r.winner
+            ? (r.winner === "w" ? "White" : "Black") +
+              (r.pawn ? " wins · next pawn move in " : " mates in ") +
+              r.plies +
+              " plies"
+            : "Draw with best play"
+          : "Move a piece or check Syzygy for the best line.");
     el("tbFen").value = board.fen();
   }
+  function step(uci) {
+    last = board.move(uci);
+    selected = null;
+    showEnd();
+  }
+  el("tbUndo").onclick = () => {
+    board.undo();
+    selected = null;
+    last = board.history({ verbose: true }).at(-1);
+    showEnd();
+  };
+  el("tbQuery").onclick = async () => {
+    if (el("tbFen").value.trim() !== board.fen()) {
+      note.textContent = "Choose Load FEN before checking a new position.";
+      return;
+    }
+    clearTable();
+    const controller = (query = new AbortController());
+    const timeout = setTimeout(() => controller.abort(), 12000);
+    const status = el("tbOnline");
+    status.textContent = "Checking Syzygy…";
+    el("tbQuery").disabled = true;
+    try {
+      const result = await lookup(board, controller.signal);
+      if (query !== controller) return;
+      answer = result.moves[0].uci;
+      const details = [
+        (board.turn() === "w" ? "White" : "Black") + " · " + result.label,
+      ];
+      if (result.dtz) details.push("DTZ " + result.dtz + " plies");
+      if (result.dtm) details.push("Mate in " + result.dtm + " plies");
+      status.textContent =
+        details.join(" · ") +
+        (result.dtz
+          ? " · DTZ measures the distance to a pawn move, capture or mate."
+          : "");
+      for (const m of result.moves) {
+        const btn = document.createElement("button");
+        btn.className = "ink";
+        btn.textContent = m.san + " · " + m.label;
+        btn.onclick = () => step(m.uci);
+        el("tbChoices").append(btn);
+      }
+      el("repHint").disabled = false;
+      arrow(root, answer, false);
+    } catch (error) {
+      if (query === controller)
+        status.textContent = controller.signal.aborted
+          ? "Lookup timed out. Try again."
+          : error.message;
+    } finally {
+      clearTimeout(timeout);
+      if (query === controller) el("tbQuery").disabled = false;
+    }
+  };
+  el("tbSample").onclick = () => load("8/8/5k2/8/8/2R5/2P3r1/2K5 w - - 0 1");
   el("repHint").onclick = () => {
     if (finished) return;
     if (item) {
@@ -262,21 +335,18 @@ export function drills() {
       arrow(root, line[index].lan, item.side === "b");
       note.textContent = "Play " + line[index].san;
     } else {
-      last = board.move(endingMove(board).move);
-      selected = null;
-      showEnd();
+      const best = answer || endingMove(board)?.move;
+      if (best) step(best);
     }
   };
   function load(fen) {
     try {
-      const b = new Chess(fen);
-      if (!probe(b)) throw Error();
+      const b = endPosition(fen);
       board = b;
       item = selected = last = null;
       showEnd();
-    } catch {
-      note.textContent =
-        "Use two kings with a pawn, rook, queen or opposite-square bishop pair. Remove castling rights.";
+    } catch (error) {
+      note.textContent = error.message;
     }
   }
   el("tbLoad").onclick = () => load(el("tbFen").value);

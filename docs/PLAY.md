@@ -174,3 +174,17 @@ Filter your last 10 or 30 duels or all duels in the current archive by color. Th
 - Move quality uses 100 minus mean Stockfish quality loss over the player’s unforced, non-book decisions. Named traps still count if the loss reaches three points. The ending begins at 14 or fewer points of combined non-pawn material, excluding kings. Other positions through move ten count as the opening.
 - New completed automatic reviews contribute phase scores and the three most frequent missed themes. Older games still count toward results. Leave Gambit open for Stockfish to finish, or reopen the same profile to resume pending reviews.
 - **Train** beside a theme opens its saved positions. The Academy section covers the profile’s full personal puzzle collection of up to 80 positions regardless of the duel filters. A puzzle counts as mastered after three consecutive clean attempts. A miss or hint resets that streak. The Vault backs up the collection and its schedule.
+
+## Opening workshop
+
+Open **Openings → Prepare a line** to start from the initial position or choose **Prepare** beside a catalogue entry. Move either side on the board or choose a continuation. The heading identifies the current position or the last named opening, including transpositions. Continuations count catalogue lines that follow this exact move order. Points come from your archived duels and give half credit for a draw. Neither figure is a population win rate.
+
+Choose **Train White** or **Train Black** to orient the board and save a rehearsal for that side. The line must include a move by that side. Find saved lines in Repertoire. **Play from here** gives you the side to move, independent of your rehearsal color. Use Undo if the line ends in mate or a draw.
+
+## Syzygy study
+
+Open **Openings → Endgames**. The original queen, rook, pawn and bishop-pair studies stay offline. For a more complex ending, select **Rook and pawn** or paste a FEN, then choose **Load FEN**. Use up to seven pieces including the kings, without castling rights.
+
+**Check Syzygy** sends the loaded FEN to the Lichess tablebase service without your account token. Results and move labels use the current mover’s perspective. Choose a listed move or **Play best move**, then check again for the new position. Use **Undo** to explore another line. Repeated lookups use an in-memory cache. The board remains playable when offline.
+
+DTZ counts half-moves to a pawn move, capture or mate under tablebase play. It can be rounded. DTM counts half-moves to mate when available. A cursed win or blessed loss can become a draw under the fifty-move rule. A FEN does not include repetition history. For analysis only, never use outside assistance in a live human game.

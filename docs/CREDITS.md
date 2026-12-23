@@ -42,3 +42,7 @@ Gambit is independent of Lichess. The optional connection uses the [Lichess Bot 
 ## Jonathan 4.4 and 4.5
 
 The 4.5 policy and value training run reuses the 3.4 Lichess and Stockfish samples and adds fresh Stockfish 19 Lite targets from Gambit’s saved Stockfish self-play traces. Stockfish 19 Lite also serves as the benchmark opponent. The headless search adapter uses chess.js 1.4.0. python-chess independently replays each reported game. See docs/v45 for the training record and match protocol.
+
+## Syzygy and opening preparation
+
+Online endgame study uses the [Lichess tablebase server](https://github.com/lichess-org/lila-tablebase) operated by Lichess. Credit to Ronald de Man for Syzygy and Bojun Guo for the seven-piece tables. The server and table files are external. The opening workshop uses the existing Lichess opening catalogue and your local archive.
