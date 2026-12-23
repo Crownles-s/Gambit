@@ -111,6 +111,7 @@
           <button id="openFriends">Friends</button>
           <button id="openLichess" data-open="lichess">Lichess</button>
         </div>
+        <button id="firstLesson" hidden>Learn the first three moves ›</button>
         <button id="lastDuel" hidden>Review last duel</button>
       </div>
     </main>
@@ -638,6 +639,11 @@
       <section>
         <h3>The Armoury</h3>
         <div id="palette"></div>
+        <div class="armour">
+          <label>Piece finish <select id="pieceFinish"><option value="walnut">Walnut &amp; cream</option><option value="amber">Burnished gold</option><option value="slate">Pewter</option></select></label>
+          <label><input type="checkbox" id="minstrel"> Minstrel music</label>
+          <label>Music volume <input type="range" id="minstrelVolume" min="0" max="100" step="1"></label>
+        </div>
       </section>
       <section>
         <h3>The Archives</h3>
@@ -920,9 +926,18 @@
         <button class="link" id="forget">Clear learned moves</button>
       </section>
     </dialog>
+    <dialog id="lessonDialog" class="miniDialog">
+      <button class="close" aria-label="Close"><i data-lucide="x"></i></button>
+      <small class="eyebrow" id="lessonCount"></small>
+      <h2>A knight’s first lesson</h2>
+      <p id="lessonInstruction" role="status"></p>
+      <div id="lessonBoard" class="miniBoard" role="group" aria-label="Practice board"></div>
+      <button id="lessonFinish" class="ink" hidden>Finish lesson</button>
+    </dialog>
     <dialog id="guide">
       <button class="close" aria-label="Close"><i data-lucide="x"></i></button>
       <h2>Rules of the Realm</h2>
+      <button class="ink" id="guideLesson">Learn the first three moves</button>
       <p><strong>Premoves</strong> · While Jonathan thinks, click or drag to queue up to ten moves. Right-click the board, press Escape or tap the red strip to clear them. Each costs 0.1 seconds on the clock. Pawns promote to queens. An illegal move clears the rest.</p>
       <p><strong>Explore</strong> · In a game review, try another line, go Back to branch and Evaluate when ready. Switch on Threats to highlight enemy attacks. Kingdom tracks opening results and suggests practice.</p>
       <p id="installNote" hidden>Install from your browser menu for offline play with Stockfish Lite.</p>
@@ -996,7 +1011,7 @@
     <dialog id="about">
       <button class="close" aria-label="Close"><i data-lucide="x"></i></button>
       <h2>Knight of the Board</h2>
-      <small class="eyebrow">Gambit · 4.9.1</small>
+      <small class="eyebrow">Gambit · 4.9.2</small>
       <p>
         Jonathan’s spatial policy learned from historical games, engine
         self-play and 21,639

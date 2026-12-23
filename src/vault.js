@@ -50,7 +50,7 @@ export function validate(data) {
       typeof p.name === "string" &&
         Array.isArray(p.archive) &&
         Array.isArray(p.puzzles) &&
-        ["oak", "night", "grove", "ruby"].includes(p.theme),
+        ["oak", "night", "grove", "ruby", "tide", "heath"].includes(p.theme),
     );
     ints(p.wins, p.played, p.solved, p.stage ?? 0);
     for (const game of p.archive)

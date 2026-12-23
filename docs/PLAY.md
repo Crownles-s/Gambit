@@ -198,3 +198,9 @@ Tab to the board in the Workshop, Academy, endgame study, repertoire drill, vari
 Choose an untimed duel in MCTS, Deep or Adaptive mode. Tick **Let Jonathan consult Syzygy this duel** before starting. Local endings take priority. When there are at most seven pieces and no castling rights, the optional lookup sends the position FEN to the Lichess tablebase service. A timeout after 1.5 seconds, an unavailable service or an invalid reply returns control to local search. Changing games cancels pending requests. The choice resets on a new setup or app reload. It never applies to Lichess games, timed games or strength trials.
 
 In **Train → Neural self-play**, expand **How strong is Jonathan?** for an estimate on the test opponent’s scale. The two measured search budgets have separate results. Elo mode uses approximate targets and has its own move policy.
+
+## The Armoury and first lesson
+
+On your first visit choose **Learn the first three moves**. Replay it any time from **Guide**. Use the mouse or Tab into the practice board, move with arrow keys and select with Space or Enter. The lesson plays Black’s replies and never affects your rating or archive.
+
+Choose **Kingdom → The Armoury** for the Fjord and Heather boards, piece finishes and optional music. Music pauses in background tabs. The header speaker controls effects independently. Music starts only when requested. The browser’s reduced-motion preference disables travel and victory effects.

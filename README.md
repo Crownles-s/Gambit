@@ -1,4 +1,4 @@
-# Gambit 4.9.1
+# Gambit 4.9.2
 
 Play Jonathan, review a game or watch him train against Stockfish. Gambit runs chess calculations on your device. The optional Node server connects friends in private rooms.
 

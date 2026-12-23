@@ -17,6 +17,8 @@ const uniforms = [
   ["grove", "Sherwood", 20],
   ["night", "Moonstone", 60],
   ["ruby", "Crimson", 120],
+  ["tide", "Fjord", 0],
+  ["heath", "Heather", 0],
 ];
 function element(tag, text, cls) {
   const node = document.createElement(tag);
@@ -37,7 +39,7 @@ function stats() {
       ? "All boards unlocked"
       : uniforms[rank + 1][2] - xp + " XP to " + titles[rank + 1];
   el("rankMeter").value = xp;
-  el("rankMeter").max = uniforms[rank + 1]?.[2] || xp;
+  el("rankMeter").max = rank === 3 ? xp : uniforms[rank + 1][2];
   for (const [id, v] of [
     ["courtPlayed", p.played],
     ["courtWins", p.wins],

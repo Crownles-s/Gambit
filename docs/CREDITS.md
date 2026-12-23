@@ -50,3 +50,7 @@ Online endgame study uses the [Lichess tablebase server](https://github.com/lich
 ## 4.9.1 trial
 
 The matched games use the bundled Stockfish 19 Lite single-threaded engine, chess.js and the Lichess chess-openings catalogue. Teacher labels come from the archived 3.4 and 4.5 datasets credited above. Python-chess provides independent game replay. The optional duel lookup uses the same Lichess Syzygy service as the endgame workshop.
+
+## Court music and finishes
+
+Gambit synthesizes its original plucked melody, move sounds and result chimes locally with the Web Audio API. The gold and pewter finishes recolor the existing credited piece artwork at display time.

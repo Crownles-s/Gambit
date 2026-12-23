@@ -2558,3 +2558,25 @@ h1 {
 #prepBoard .cell,#repBoard .cell{touch-action:manipulation}
 #preparation,#book,#drills{overscroll-behavior:contain}
 @media(max-width:500px){#tbTools .bookActions{gap:6px}#tbTools .ink,.lineChoices .ink{min-height:38px}#prepMoves{max-height:4.6em}}
+
+/* The Armoury */
+#palette{display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}
+[data-theme="tide"],[data-swatch="tide"]{--a:#d9e8de;--b:#477477}
+[data-theme="heath"],[data-swatch="heath"]{--a:#f1d9c4;--b:#8b6479}
+[data-finish="amber"] :is(.cell,.pieceBar) img{filter:sepia(.76) saturate(1.85) contrast(1.12) drop-shadow(0 3px 0 #32152242)}
+[data-finish="slate"] :is(.cell,.pieceBar) img{filter:grayscale(1) contrast(1.22) drop-shadow(0 3px 0 #17162954)}
+.armour{display:grid;gap:12px;margin-top:16px;accent-color:var(--gold)}
+.armour label{display:flex;align-items:center;gap:10px;flex-wrap:wrap;color:var(--paper);font:18px var(--serif)}
+.armour :is(select,input[type=range]){max-width:60%;margin-left:auto}
+.armour input[type=checkbox]{width:18px;height:18px}
+#firstLesson{font:17px var(--serif);color:var(--muted);margin:10px auto 0;text-decoration:underline;text-underline-offset:4px;min-height:32px}
+#lessonInstruction{min-height:3em;line-height:1.45}
+#lessonBoard{margin:12px auto;max-width:360px}
+#over.crowned{border-color:var(--gold);box-shadow:0 0 65px #e9a64d36,inset 0 0 38px #ecb55a20}
+#over.crowned h2{color:var(--gold)}
+.laurel{pointer-events:none;position:absolute;top:3%;opacity:0;color:#ffd783;font:20px var(--serif)}
+.cell img.takenGhost{z-index:0;pointer-events:none}
+.cell:has(.takenGhost) img:not(.takenGhost){z-index:1}
+button:focus-visible,summary:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid #ffd089;outline-offset:3px}
+.cell:focus-visible{outline:3px solid #fff8cd;outline-offset:-4px;box-shadow:inset 0 0 0 6px #351830;z-index:4}
+@media(prefers-reduced-motion:reduce){*::before,*::after,*{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important;scroll-behavior:auto!important}}

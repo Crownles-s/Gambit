@@ -1,3 +1,4 @@
+import { adorn } from "./court.js";
 import {preparation} from "./preparation.js";
 import { recover } from "./recovery.js";
 import {lichessPanel} from "./lichessPanel.js";
@@ -146,6 +147,7 @@ const storage = {
     }
   },
 };
+adorn(storage);
 let sound = storage.read("sound") !== false,
   audio;
 function enableAudio() {
@@ -156,17 +158,23 @@ function enableAudio() {
 }
 function chime(tone = 480) {
   if (!sound || !audio) return;
-  const osc = audio.createOscillator(),
-    gain = audio.createGain(),
-    t = audio.currentTime;
-  osc.type = "triangle";
-  osc.frequency.setValueAtTime(tone, t);
-  osc.frequency.exponentialRampToValueAtTime(tone * 0.6, t + 0.11);
-  gain.gain.setValueAtTime(0.095, t);
-  gain.gain.exponentialRampToValueAtTime(0.0001, t + 0.15);
-  osc.connect(gain).connect(audio.destination);
-  osc.start(t);
-  osc.stop(t + 0.16);
+  const start=audio.currentTime;
+  const motif=tone==="crown"?[294,370,440,587]:tone==="draw"?[330,294]:tone==="loss"?[294,220,196]:[tone];
+  motif.forEach((freq,i)=>{
+    const t=start+i*.135;
+    const bell=motif.length>1||freq===750;
+    const duration=bell ? .72 : freq===260 ? .25 : .15;
+    for(const [n,amp] of [[1,.074],[bell?2.01:1.54,.026],[3.03,.012]]){
+      const osc=audio.createOscillator(), gain=audio.createGain();
+      osc.type=n===1?"triangle":"sine";
+      osc.frequency.setValueAtTime(freq*n,t);
+      if(!bell)osc.frequency.exponentialRampToValueAtTime(freq*n*.54,t+.09);
+      gain.gain.setValueAtTime(.0001,t);
+      gain.gain.linearRampToValueAtTime(amp,t+.006);
+      gain.gain.exponentialRampToValueAtTime(.0001,t+duration);
+      osc.connect(gain).connect(audio.destination);osc.start(t);osc.stop(t+duration+.01);
+    }
+  });
 }
 function soundLabel() {
   el("sound").innerHTML =
@@ -628,6 +636,13 @@ function render(move) {
   }
   if (focused) squareCell(focused)?.focus({ preventScroll: true });
   if (move && !reduced.matches) {
+    if(move.captured){
+      const victim=sprite({type:move.captured,color:position.turn()});
+      victim.className="takenGhost";
+      squareCell(move.isEnPassant()?move.to[0]+move.from[1]:move.to).append(victim);
+      const fade=victim.animate([{opacity:1},{opacity:0,transform:"translateY(-12%) scale(.6)"}],{duration:180,fill:"forwards"});
+      fade.onfinish=()=>victim.remove();
+    }
     travel(move.from, move.to);
     if (move.isKingsideCastle()) travel("h" + move.to[1], "f" + move.to[1]);
     if (move.isQueensideCastle()) travel("a" + move.to[1], "d" + move.to[1]);
@@ -720,7 +735,7 @@ const squareCell = (s) => board.querySelector('[data-square="' + s + '"]');
 function travel(from, to) {
   const start = squareCell(from),
     dest = squareCell(to),
-    img = dest.querySelector("img");
+    img = dest.querySelector("img:not(.takenGhost)");
   if (!img) return;
   dest.style.zIndex = 3;
   const dx = start.offsetLeft - dest.offsetLeft,
@@ -728,9 +743,10 @@ function travel(from, to) {
   const motion = img.animate(
     [
       { transform: "translate(" + dx + "px," + dy + "px)" },
+      { transform: "translate(" + dx*.4 + "px," + (dy*.4-img.clientHeight*.06) + "px) scale(1.045)", offset:.6 },
       { transform: "translate(0,0)" },
     ],
-    { duration: 290, easing: "cubic-bezier(.23,.8,.25,1)" },
+    { duration: Math.min(330,170+Math.hypot(dx,dy)*.4), easing: "cubic-bezier(.24,.62,.29,1)" },
   );
   motion.onfinish = () => (dest.style.zIndex = "");
 }
@@ -762,7 +778,19 @@ function showEnd() {
   dialog.querySelector("h2").textContent = result[0];
   dialog.querySelector("p").textContent = result[1];
   el("endReview").hidden = game.history().length <= startPly;
+  const won=result[0]==="You win!";
+  dialog.classList.toggle("crowned",won);
   dialog.showModal();
+  chime(won?"crown":result[0]==="Draw"?"draw":"loss");
+  if(won&&!reduced.matches){
+    for(let i=0;i<18;i++){
+      const star=document.createElement("span");
+      star.className="laurel"; star.textContent=i%2?"✦":"✧";star.setAttribute("aria-hidden","true");
+      star.style.left=(4+i*5.3)+"%";dialog.append(star);
+      const fall=star.animate([{opacity:0},{opacity:1,offset:.16},{opacity:0,transform:"translateY(180px) rotate(135deg)"}],{duration:1250,delay:(7*i%17)*34});
+      fall.onfinish=()=>star.remove();
+    }
+  }
   engine?.close();
   engine = null;
   el("learning").textContent = "";
