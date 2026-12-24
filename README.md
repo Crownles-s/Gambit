@@ -1,5 +1,7 @@
 # Gambit 5.6.0
 
+![The Gambit home screen with the castle, ivory knight and walnut queen](docs/landing.jpg)
+
 **Windows x64 · one app for play, analysis and training.** Extract Gambit_Desktop.zip. Run Gambit-Setup-x64.exe and choose Yes, or open Gambit-Windows-x64.exe directly. Jonathan, Stockfish 19 Lite, openings and training tools are embedded. Windows needs WebView2. [Installation and recovery](docs/DESKTOP.md) · [Release checks](docs/RELEASE-5.6.0.md)
 
 ## Game controls
@@ -27,8 +29,6 @@ Open **Train → Coach Jonathan · 5 games**. Watch MCTS play Stockfish 1400 wit
 - **Kingdom → The Vault** backs up local progress and models.
 
 No terminal, Python or external engine is needed for these features. Source-only research tools, private multiplayer hosting and the optional notebook remain in the developer repository.
-
-![The Gambit home screen with the castle, ivory knight and walnut queen](docs/landing.jpg)
 
 ## 4.9.3 · Daily practice and review
 
