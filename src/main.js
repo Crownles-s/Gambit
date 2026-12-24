@@ -197,21 +197,64 @@ el("sound").onclick = () => {
   enableAudio();
   chime();
 };
-el("full").hidden = !document.fullscreenEnabled;
-el("full").onclick = () =>
-  document.fullscreenElement
-    ? document.exitFullscreen()
-    : document.documentElement.requestFullscreen();
-document.onfullscreenchange = () => {
-  const active = Boolean(document.fullscreenElement);
-  el("full").innerHTML =
-    '<i data-lucide="' + (active ? "minimize" : "maximize") + '"></i>';
-  el("full").setAttribute(
-    "aria-label",
-    active ? "Exit fullscreen" : "Enter fullscreen",
-  );
+const nativeScreen = typeof window.gambitFullscreen === "function";
+const screenButton = el("full");
+let borderless = false, switching = false;
+screenButton.hidden = !nativeScreen && !document.fullscreenEnabled;
+function screenLabel() {
+  const active = nativeScreen ? borderless : Boolean(document.fullscreenElement);
+  const label = active ? "Exit fullscreen" : "Enter fullscreen";
+  screenButton.innerHTML = '<i data-lucide="' + (active ? "minimize" : "maximize") + '"></i>';
+  screenButton.setAttribute("aria-label", label);
+  screenButton.title = label + (nativeScreen ? " (F11)" : "");
   createIcons({ icons });
-};
+}
+async function setScreen(want) {
+  if (switching) return;
+  switching = true;
+  try {
+    if (nativeScreen) {
+      borderless = await window.gambitFullscreen(want);
+      if (borderless === want) storage.write("borderless",borderless);
+    } else if (document.fullscreenElement) await document.exitFullscreen();
+    else await document.documentElement.requestFullscreen();
+    screenLabel();
+  } catch {
+    screenButton.title = "Fullscreen unavailable. Click to retry.";
+  } finally { switching = false; }
+}
+document.onfullscreenchange = screenLabel;
+screenButton.onclick = () => setScreen(!borderless);
+if (nativeScreen) {
+  screenLabel();
+  if (storage.read("borderless") !== false) setScreen(true);
+  document.addEventListener("keydown", e => {
+    if (e.key === "F11" || (e.key === "Escape" && borderless &&
+        !document.querySelector("dialog[open]") && !playing())) {
+      e.preventDefault();
+      if (!e.repeat) setScreen(!borderless);
+    }
+  });
+}
+
+// Each square lands on a whole number of display pixels. The piece sprites
+// have a 16px source grid, so prefer integer multiples on desktop.
+function sizeBoard() {
+  const ratio = window.devicePixelRatio || 1;
+  const target = Math.min(innerHeight * .68,innerWidth * .55,704);
+  const side = Math.floor(target * ratio / 8);
+  const sprite = Math.max(16,Math.min(Math.round(side*.87/16),Math.floor(side*.96/16))*16);
+  const style = document.documentElement.style;
+  style.setProperty("--board-edge",8*side/ratio+"px");
+  style.setProperty("--sprite-edge",sprite/ratio+"px");
+  style.setProperty("--sprite-inset",Math.floor((side-sprite)/2)/ratio+"px");
+}
+window.addEventListener("resize",sizeBoard);
+function watchScale(){
+  sizeBoard();
+  matchMedia("(resolution: "+devicePixelRatio+"dppx)").addEventListener("change",watchScale,{once:true});
+}
+watchScale();
 document
   .querySelectorAll("[data-open]")
   .forEach((btn) => (btn.onclick = () => el(btn.dataset.open).showModal()));

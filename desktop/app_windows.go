@@ -28,6 +28,7 @@ func launch(file, dir string) {
 		return
 	}
 	defer w.Destroy()
+	w.Bind("gambitFullscreen", displayMode(uintptr(w.Window())))
 	u := url.URL{Scheme: "file", Path: "/" + filepath.ToSlash(file)}
 	lib := &library{root: filepath.Join(dir, "Syzygy")}
 	if err := lib.install(); err == nil {
@@ -90,6 +91,7 @@ func setup() bool {
 }
 
 func main() {
+	enableDPI()
 	dir, err := os.UserConfigDir()
 	if err != nil {
 		fail(err)

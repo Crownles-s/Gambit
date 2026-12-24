@@ -2733,3 +2733,14 @@ dialog .choices label:has(:checked){background:#483025;border-color:#ebaf68;box-
 @media(prefers-reduced-motion:reduce){
   #play svg,.courtLinks img,button:active,.cta:active {transform:none!important}
 }
+
+/* Render board sprites on the physical display grid. */
+@media (min-width:961px) and (min-height:480px) {
+  #match {grid-template-columns:var(--board-edge) minmax(260px,315px)}
+  #board .cell img {inset:var(--sprite-inset);width:var(--sprite-edge);height:var(--sprite-edge)}
+}
+dialog::backdrop {backdrop-filter:none}
+@media (min-width:961px) {
+  .player > img,.courtLinks img {width:32px}
+  #match .player small,#message {font-size:16px}
+}
