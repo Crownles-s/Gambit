@@ -1,3 +1,5 @@
+import { citadel } from "./citadel.js";
+import { startCourt, portrait, prefs, quiet, syncAudio } from "./gameShell.js";
 import "./tablePanel.js";
 import { localTable } from "./syzygy.js";
 import { adorn } from "./court.js";
@@ -48,7 +50,7 @@ import "./scene.js";
 import { Chess } from "chess.js";
 import {
   createIcons,
-  Volume2,
+  Settings, Pause, Scan, Volume2,
   VolumeX,
   Maximize,
   Minimize,
@@ -73,7 +75,7 @@ import { replay } from "./engine.js";
 import { identify, indexBook, openingGame } from "./openings.js";
 
 const icons = {
-  Volume2,
+  Settings, Pause, Scan, Volume2,
   VolumeX,
   Maximize,
   Minimize,
@@ -122,7 +124,7 @@ const levels = {
 const colorName = (color) => (color === "w" ? "White" : "Black");
 function sprite(piece) {
   const img = new Image();
-  img.src = asset(
+  img.src = prefs.pieces==="Citadel" && player().played ? citadel(piece) : asset(
     "./pieces/" +
       (piece.color === "w" ? "light" : "dark") +
       "-" +
@@ -159,7 +161,7 @@ function enableAudio() {
   }
 }
 function chime(tone = 480) {
-  if (!sound || !audio) return;
+  if (!sound || !audio || !prefs.effects) return;
   const start=audio.currentTime;
   const motif=tone==="crown"?[294,370,440,587]:tone==="draw"?[330,294]:tone==="loss"?[294,220,196]:[tone];
   motif.forEach((freq,i)=>{
@@ -172,7 +174,7 @@ function chime(tone = 480) {
       osc.frequency.setValueAtTime(freq*n,t);
       if(!bell)osc.frequency.exponentialRampToValueAtTime(freq*n*.54,t+.09);
       gain.gain.setValueAtTime(.0001,t);
-      gain.gain.linearRampToValueAtTime(amp,t+.006);
+      gain.gain.linearRampToValueAtTime(amp*prefs.effects/100,t+.006);
       gain.gain.exponentialRampToValueAtTime(.0001,t+duration);
       osc.connect(gain).connect(audio.destination);osc.start(t);osc.stop(t+duration+.01);
     }
@@ -192,6 +194,7 @@ function soundLabel() {
 soundLabel();
 el("sound").onclick = () => {
   sound = !sound;
+  syncAudio(sound);
   storage.write("sound", sound);
   soundLabel();
   enableAudio();
@@ -241,7 +244,8 @@ if (nativeScreen) {
 // have a 16px source grid, so prefer integer multiples on desktop.
 function sizeBoard() {
   const ratio = window.devicePixelRatio || 1;
-  const target = Math.min(innerHeight * .68,innerWidth * .55,704);
+  const target = document.body.classList.contains("focused") && innerWidth>960 && innerHeight>=480
+    ? Math.min(innerHeight-176,innerWidth*.84,1104) : Math.min(innerHeight * .68,innerWidth * .55,704);
   const side = Math.floor(target * ratio / 8);
   const sprite = Math.max(16,Math.min(Math.round(side*.87/16),Math.floor(side*.96/16))*16);
   const style = document.documentElement.style;
@@ -250,6 +254,7 @@ function sizeBoard() {
   style.setProperty("--sprite-inset",Math.floor((side-sprite)/2)/ratio+"px");
 }
 window.addEventListener("resize",sizeBoard);
+new MutationObserver(sizeBoard).observe(document.body,{attributes:true,attributeFilter:["class"]});
 function watchScale(){
   sizeBoard();
   matchMedia("(resolution: "+devicePixelRatio+"dppx)").addEventListener("change",watchScale,{once:true});
@@ -374,7 +379,7 @@ if (window.gambitFiles)
   };
 const history = () => game.history({ verbose: true }).map((m) => m.lan);
 const done = () => !!flag || resigned || game.isGameOver();
-const playing = () => !el("match").hidden;
+const playing = () => !el("match").hidden && !el("rest").open;
 const ourTurn = () => !review && playing() && !done() && game.turn() === side;
 function save(moves=history()) {
   const snapshot = {
@@ -577,8 +582,10 @@ function pieceBar(id, color, log) {
       taken.append(
         sprite({ type: m.captured, color: color === "b" ? "w" : "b" }),
       );
+  const active = color===game.turn() && !done() && !review;
+  el(id).classList.toggle("onTurn",active);
   el(id).replaceChildren(
-    sprite({ type: you ? "k" : "n", color }),
+    portrait(you,active,game.inCheck(),level) || sprite({ type: you ? "k" : "n", color }),
     you ? "You" : "Jonathan",
     label,
     taken,
@@ -680,7 +687,7 @@ function render(move) {
     board.append(cell);
   }
   if (focused) squareCell(focused)?.focus({ preventScroll: true });
-  if (move && !reduced.matches) {
+  if (move && !quiet()) {
     if(move.captured){
       const victim=sprite({type:move.captured,color:position.turn()});
       victim.className="takenGhost";
@@ -689,12 +696,14 @@ function render(move) {
       fade.onfinish=()=>victim.remove();
     }
     travel(move.from, move.to);
+    if(move.promotion && prefs.flourish) squareCell(move.to).animate([{boxShadow:"inset 0 0 0 6px #ffe5a0"},{boxShadow:"inset 0 0 0 0 transparent"}],{duration:520});
     if (move.isKingsideCastle()) travel("h" + move.to[1], "f" + move.to[1]);
     if (move.isQueensideCastle()) travel("a" + move.to[1], "d" + move.to[1]);
   }
   pieceBar("above", flipped ? "w" : "b", log);
   pieceBar("below", flipped ? "b" : "w", log);
   const end = conclusion();
+  el("pauseDuel").disabled=!!end;
   el("status").textContent =
     end?.[0] ??
     (failed
@@ -791,7 +800,7 @@ function travel(from, to) {
       { transform: "translate(" + dx*.4 + "px," + (dy*.4-img.clientHeight*.025) + "px) scale(1.018)", offset:.6 },
       { transform: "translate(0,0)" },
     ],
-    { duration: Math.min(245,135+Math.hypot(dx,dy)*.29), easing: "cubic-bezier(.24,.62,.29,1)" },
+    { duration: Math.min(245,135+Math.hypot(dx,dy)*.29)*100/prefs.speed, easing: "cubic-bezier(.24,.62,.29,1)" },
   );
   motion.onfinish = () => (dest.style.zIndex = "");
 }
@@ -825,9 +834,11 @@ function showEnd() {
   el("endReview").hidden = game.history().length <= startPly;
   const won=result[0]==="You win!";
   dialog.classList.toggle("crowned",won);
+  dialog.dataset.outcome=won?"win":result[0]==="Draw"?"draw":"loss";
+  el("jonEnd").textContent=prefs.dialogue?(won?"Jonathan — Well played. I yield the field.":result[0]==="Draw"?"Jonathan — An even field. Shall we try again?":"Jonathan — Shall we study the turning point?"):"";
   dialog.showModal();
   chime(won?"crown":result[0]==="Draw"?"draw":"loss");
-  if(won&&!reduced.matches){
+  if(won&&prefs.flourish&&!quiet()){
     for(let i=0;i<18;i++){
       const star=document.createElement("span");
       star.className="laurel"; star.textContent=i%2?"✦":"✧";star.setAttribute("aria-hidden","true");
@@ -1362,6 +1373,11 @@ function updateOptions() {
   el("levelinfo").textContent =
     levels[selectedLevel] +
     (selectedLevel === "adaptive" ? " " + styleLabel(player().style) : "");
+  const pic=portrait(false,true,false,selectedLevel)||sprite({type:"n",color:"b"});
+  el("rivalPortrait").replaceChildren(pic);
+  el("rivalMode").textContent=el("options").querySelector('input[name="level"]:checked').parentNode.textContent.trim();
+  el("rivalNote").textContent=el("levelinfo").textContent;
+  el("duelRecord").textContent=player().played?player().wins+" wins in "+player().played+" duels":"Your first duel";
   el("duelTableField").hidden = !!clockPick.value || !["tree","adaptive","deep"].includes(selectedLevel);
   el("timeHelp").hidden = !clockPick.value;
   el("thinking").hidden = selectedLevel !== "deep";
@@ -1905,3 +1921,10 @@ document.addEventListener("keydown", event => {
   else if (i === 1 && step === -2) next = 0;
   items[(next + items.length) % items.length].focus();
 });
+
+startCourt({storage, sound, refresh:()=>{ if(playing())render() },pause:()=>{
+  if(!playing()||done()||timeout())return;
+  if(clock)stopClock(clock,game.turn());
+  cancelBot();selected=null;save();render();
+  el("rest").showModal();
+},resume:()=>{if(!el("match").hidden)showBoard()}});

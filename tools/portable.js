@@ -3,6 +3,7 @@ import { extname } from "node:path";
 
 const read = (path) => readFileSync("dist/" + path, "utf8");
 const types = {
+  ".mp3": "audio/mpeg",
   ".js": "text/javascript",
   ".wasm": "application/wasm",
   ".png": "image/png",
@@ -16,6 +17,7 @@ function embed(path) {
   return "data:" + types[extname(path)] + ";base64," + data;
 }
 const paths = [
+  "audio/0.mp3", "audio/1.mp3",
   "openings.json",
   "policy.bin",
   "stockfish/stockfish-19-lite-single.js",

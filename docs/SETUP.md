@@ -1,4 +1,4 @@
-# Set up Gambit 5.0.2
+# Set up Gambit 5.6.0
 
 [Player’s guide](PLAY.md) · [Build and verify](#3-verify-and-build) · [Multiplayer](#private-rooms) · [GitHub](#4-upload-the-one-repository) · [Python](#6-optional-python-and-notebook-setup) · [Troubleshooting](#troubleshooting)
 

@@ -35,10 +35,10 @@ func TestUpdates(t *testing.T) {
 		t.Fatal("default")
 	}
 	os.WriteFile(filepath.Join(dir, "updates.txt"), []byte("user/project"), 0600)
-	payload := []byte("Gambit · 5.1.0< window.gambitFiles=")
+	payload := []byte("Gambit · 5.7.0< window.gambitFiles=")
 	get := func(url string, _ int64) ([]byte, error) {
 		if strings.Contains(url, "api.github.com") {
-			return []byte(fmt.Sprintf(`{"tag_name":"v5.1.0","assets":[{"name":"Gambit.gambit","digest":"sha256:%x"}]}`, sha256.Sum256(payload))), nil
+			return []byte(fmt.Sprintf(`{"tag_name":"v5.7.0","assets":[{"name":"Gambit.gambit","digest":"sha256:%x"}]}`, sha256.Sum256(payload))), nil
 		}
 		return payload, nil
 	}
@@ -49,7 +49,7 @@ func TestUpdates(t *testing.T) {
 	if !bytes.Equal(updated(dir, offline), page) {
 		t.Fatal("rollback")
 	}
-	if newer("4.3.0", "5.1.0") || newer("4.5.0-rc", "4.3.0") {
+	if newer("4.3.0", "5.7.0") || newer("4.5.0-rc", "4.3.0") {
 		t.Fatal("version")
 	}
 }

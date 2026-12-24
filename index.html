@@ -58,6 +58,24 @@
       </div>
       <label><input id="showAttacks" type="checkbox" /> Threats · gold marks enemy control, red marks attacked pieces</label>
     </dialog>
+    <dialog id="rest" aria-labelledby="restTitle">
+      <small class="eyebrow">Time out</small>
+      <h2 id="restTitle">Duel paused</h2>
+      <button class="cta" id="resumeDuel">Resume</button>
+      <button id="restOptions">Settings</button>
+      <button id="leaveDuel">Save and return to title</button>
+    </dialog>
+    <dialog id="preferences" aria-labelledby="prefTitle">
+      <button class="close" aria-label="Close"><i data-lucide="x"></i></button>
+      <h2 id="prefTitle">Settings</h2>
+      <div id="prefTabs" role="group" aria-label="Settings categories">
+        <button>Display</button><button>Board</button><button>Jonathan</button><button>Audio</button>
+      </div>
+      <div id="prefPages"></div>
+      <small id="prefHelp">F11 fullscreen · P pause · F focus · S settings</small>
+    </dialog>
+    <output hidden id="frameRate"></output>
+    <button hidden id="intro" aria-label="Skip introduction"><img src="./pieces/light-king.png" alt="">Gambit</button>
     <header>
       <button class="brand" id="home" aria-label="Gambit home">
         <img src="./pieces/light-king.png" alt="" />Gambit
@@ -69,6 +87,9 @@
         ><button data-open="about">About</button>
       </nav>
       <div class="utilities">
+        <button hidden id="pauseDuel" title="Pause (P)" aria-label="Pause duel"><i data-lucide="pause"></i></button>
+        <button hidden id="focusDuel" title="Focus (F)" aria-label="Focus mode"><i data-lucide="scan"></i></button>
+        <button id="optionsGame" title="Settings (S)" aria-label="Settings"><i data-lucide="settings"></i></button>
         <button id="sound" aria-label="Sound" aria-pressed="true">
           <i data-lucide="volume-2"></i><span>Sound on</span></button
         ><button id="full" aria-label="Enter fullscreen" title="Fullscreen">
@@ -118,7 +139,7 @@
     </main>
     <main id="match" hidden>
       <section class="table">
-        <div id="above" class="player"></div>
+        <button hidden id="exitFocus">Exit focus · F</button><div id="above" class="player"></div>
         <div id="board" aria-label="Chessboard" role="group"></div>
         <div id="below" class="player"></div>
       </section>
@@ -204,7 +225,7 @@
     </dialog>
     <dialog id="report" aria-labelledby="reportTitle">
       <button class="close" aria-label="Close"><i data-lucide="x"></i></button>
-      <h2 id="reportTitle">The King’s Chronicle</h2>
+      <h2 id="reportTitle">The War Room · Analysis</h2>
       <div class="reviewLayout">
         <section class="reviewLeft">
           <div class="studyBoard">
@@ -222,7 +243,7 @@
           <div id="line"></div>
           <div id="alternativeLine"></div>
           <div class="mentor">
-            <p id="coachText"></p>
+            <p id="jonReview" hidden></p><p id="coachText"></p>
             <div>
               <label
                 ><input type="checkbox" id="replyArrow" checked /> Reply
@@ -299,7 +320,7 @@
     </dialog>
     <dialog id="book">
       <button class="close" aria-label="Close"><i data-lucide="x"></i></button>
-      <h2>Book of Openings</h2>
+      <h2>The Archives · Openings</h2>
       <input
         id="search" aria-controls="results"
         type="search"
@@ -411,7 +432,7 @@
         </section>
         <section class="arenaPanel">
           <small class="eyebrow">Watch &amp; train</small>
-          <h2 id="arenaTitle">The Arena</h2>
+          <h2 id="arenaTitle">The Colosseum · Arena</h2>
           <div class="arenaScores">
             <span>Jonathan<b id="arenaWins">0</b></span
             ><span>Draws<b id="arenaDraws">0</b></span
@@ -497,7 +518,15 @@
     </dialog>
     <dialog id="setup">
       <button class="close" aria-label="Close"><i data-lucide="x"></i></button>
-      <h2>New duel</h2>
+      <h2>The Duel</h2>
+      <div id="duelLayout">
+        <section id="challenger">
+          <div id="rivalPortrait"></div>
+          <h3>Jonathan</h3>
+          <strong id="rivalMode"></strong>
+          <p id="rivalNote"></p>
+          <small id="duelRecord"></small>
+        </section>
       <form id="options">
 
         <p id="practiceName" hidden></p>
@@ -593,6 +622,7 @@
           Begin the duel <i data-lucide="arrow-right"></i>
         </button>
       </form>
+      </div>
     </dialog>
     <dialog id="kingdom" class="miniDialog">
       <button class="close" aria-label="Close"><i data-lucide="x"></i></button>
@@ -750,9 +780,9 @@
     <dialog id="training">
       <button class="close" aria-label="Close"><i data-lucide="x"></i></button>
       <img width="64" alt="" src="./pieces/light-knight.png" />
-      <h2>Train Jonathan</h2>
+      <h2>The Forge</h2>
       <section class="school">
-        <small class="eyebrow">The training hall</small>
+        <small class="eyebrow">Train Jonathan</small>
         <p id="trainingRecord"></p>
         <button class="cta" id="quickCoach">Coach Jonathan · 5 games</button>
         <p>MCTS vs Stockfish 1400 · alternating colors. Watch each move, pause or stop. Corrections help future duels. To keep training an existing local network, select it below.</p>
@@ -1054,7 +1084,7 @@
     <dialog id="about">
       <button class="close" aria-label="Close"><i data-lucide="x"></i></button>
       <h2>Knight of the Board</h2>
-      <small class="eyebrow">Gambit · 5.0.2</small>
+      <small class="eyebrow">Gambit · 5.6.0</small>
       <p>
         Jonathan’s spatial policy learned from historical games, engine
         self-play and 21,639
@@ -1158,7 +1188,7 @@
       ><img src="./pieces/light-king.png" alt="" />
       <h2></h2>
       <p></p>
-      <p id="learning" role="status"></p>
+      <p id="jonEnd"></p><p id="learning" role="status"></p>
       <button class="cta" id="endReview">Analyze game</button>
       <button id="again">Rematch</button
       ><button class="close link">Review the game</button>

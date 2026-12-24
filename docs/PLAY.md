@@ -2,6 +2,12 @@
 
 [Back to Gambit](../README.md) · [Setup](SETUP.md) · [Engine and evaluation](MODEL.md)
 
+## Game controls
+
+Press **P** to pause a local duel. This stops both clocks and cancels the current search and queued premoves. Resume starts a fresh search if it is Jonathan’s turn. Press **F** for a board-only view. Press **S** for settings. Press **F11** to switch between borderless and windowed play.
+
+Use **Settings → Display** for menu size, motion, scenery and battery mode. **Board** includes high contrast and patterned markers. Complete one duel to unlock the Citadel pieces and ivory finish. **Jonathan** controls portraits, your crest and comments. **Audio** has separate sliders. Music and ambience start at zero. The speaker mutes every channel.
+
 For a first game choose White and Gentle. For an immediate check of game review, choose **Analyze**, paste `1. f3 e5 2. g4 Qh4#` and choose **Analyze game**. Wait for all four half-moves, select **g4** and try **Retry move**. The puzzle starts before White’s mistake.
 
 ## Premoves against Jonathan
@@ -203,7 +209,7 @@ In **Train → Neural self-play**, expand **How strong is Jonathan?** for an est
 
 On your first visit choose **Learn the first three moves**. Replay it any time from **Guide**. Use the mouse or Tab into the practice board, move with arrow keys and select with Space or Enter. The lesson plays Black’s replies and never affects your rating or archive.
 
-Choose **Kingdom → The Armoury** for the Fjord and Heather boards, piece finishes and optional music. Music pauses in background tabs. The header speaker controls effects independently. Music starts only when requested. The browser’s reduced-motion preference disables travel and victory effects.
+Choose **Kingdom → The Armoury** for the Fjord and Heather boards, piece finishes and optional music. Music pauses in background tabs. The header speaker mutes all three audio channels. Music starts only when requested. The browser’s reduced-motion preference disables travel and victory effects.
 
 ## Today’s lesson
 

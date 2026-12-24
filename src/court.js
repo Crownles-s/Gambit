@@ -57,61 +57,6 @@ export function welcome(storage) {
   el("lessonFinish").onclick = () => el("lessonDialog").close();
   el("play").addEventListener("click", seen);
 }
-export function music(storage) {
-  let context,
-    timer,
-    index = 0;
-  const volume = el("minstrelVolume"),
-    button = el("minstrel");
-  volume.value = storage.read("musicLevel") ?? 25;
-  const melody = [
-    50, 57, 62, 65, 64, 62, 57, 0, 48, 55, 60, 64, 62, 60, 55, 0, 46, 53, 58,
-    62, 65, 62, 58, 53, 45, 52, 57, 61, 64, 61, 57, 0,
-  ];
-  function note() {
-    const pitch = melody[index++ % melody.length];
-    if (!pitch) return;
-    const t = context.currentTime;
-    for (const [partial, level] of [
-      [1, 1],
-      [2, 0.28],
-      [3, 0.12],
-    ]) {
-      const oscillator = context.createOscillator(),
-        gain = context.createGain();
-      oscillator.frequency.value = 440 * 2 ** ((pitch - 69) / 12) * partial;
-      gain.gain.setValueAtTime(0, t);
-      gain.gain.linearRampToValueAtTime(
-        0.00085 * volume.value * level,
-        t + 0.014,
-      );
-      gain.gain.exponentialRampToValueAtTime(0.00001, t + 1.28 / partial);
-      oscillator.connect(gain).connect(context.destination);
-      oscillator.start(t);
-      oscillator.stop(t + 1.3);
-    }
-  }
-  function pause() {
-    clearInterval(timer);
-    timer = null;
-    context?.suspend();
-  }
-  function play() {
-    if (document.hidden || !button.checked || timer) return;
-    context ??= new AudioContext();
-    context.resume();
-    note();
-    timer = setInterval(note, 440);
-  }
-  button.disabled = !window.AudioContext;
-  button.onchange = () => (button.checked ? play() : pause());
-  volume.oninput = () => storage.write("musicLevel", Number(volume.value));
-  document.addEventListener("visibilitychange", () =>
-    document.hidden ? pause() : play(),
-  );
-  window.addEventListener("pagehide", pause);
-  window.addEventListener("pageshow", play);
-}
 export function adorn(storage) {
   const choice = el("pieceFinish");
   const set = () => (document.body.dataset.finish = choice.value);
@@ -121,7 +66,6 @@ export function adorn(storage) {
     set();
     storage.write("finish", choice.value);
   };
-  music(storage);
   welcome(storage);
   for (const dialog of document.querySelectorAll("dialog")) {
     const title = dialog.querySelector("h2,h3");

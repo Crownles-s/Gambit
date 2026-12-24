@@ -1,3 +1,4 @@
+import { prefs } from "./gameShell.js";
 import { localTable } from "./syzygy.js";
 import {compareLines} from "./seasonPanel.js";
 import { digest } from "./progress.js";
@@ -340,6 +341,9 @@ function pick(index, best = false) {
     move = board.move(best ? row.best.move : m.lan);
   drawBoard(board, move, best ? "Best" : row.verdict);
   const info = lesson(row);
+  const reaction=({Brilliant:"What a sacrifice!",Great:"A fine find.",Blunder:"Look again at the reply.",Miss:"One chance slipped by."})[row.verdict];
+  el("jonReview").hidden=!(prefs.reactions && reaction);
+  el("jonReview").textContent=reaction?"Jonathan — "+reaction:"";
   const route = best ? row.best.variation?.[1] : info.reply;
   if (route && el("replyArrow").checked)
     arrow(el("reviewBoard"), route, flipped);

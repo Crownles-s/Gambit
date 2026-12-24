@@ -53,7 +53,7 @@ The matched games use the bundled Stockfish 19 Lite single-threaded engine, ches
 
 ## Court music and finishes
 
-Gambit synthesizes its original plucked melody, move sounds and result chimes locally with the Web Audio API. The gold and pewter finishes recolor the existing credited piece artwork at display time.
+The optional lute track and courtyard ambience were generated with OpenAI Sound for Gambit. They are bundled as MP3 loops. Move and result effects use the Web Audio API. Citadel tiles and knight portraits are original Gambit pixel art. The gold and pewter finishes recolor the existing credited piece artwork at display time.
 
 ## Offline reader and tables
 
