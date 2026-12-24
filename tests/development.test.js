@@ -184,8 +184,8 @@ test("mate and large centipawn corrections survive backup and prioritize costly 
 
 import { networkChoice } from "../src/tree.js";
 test("The current network is the default without overriding local training or saved choices", () => {
-  assert.equal(networkChoice(null, false), "student45");
-  assert.equal(networkChoice("local", false), "student45");
+  assert.equal(networkChoice(null, false), "search50");
+  assert.equal(networkChoice("local", false), "search50");
   assert.equal(networkChoice(null, true), "local");
   assert.equal(networkChoice("local", true), "local");
   for (const id of ["trained", "baseline", "residual"])
@@ -357,4 +357,82 @@ test("web, desktop updater and package metadata share a version", () => {
   assert.ok(read("index.html").includes("Gambit \u00b7 " + version + "<"));
   assert.ok(read("desktop/update.go").includes('var version = "' + version + '"'));
   assert.ok(read("pyproject.toml").includes('version = "' + version + '"'));
+});
+
+import { FastBoard } from "../src/fastBoard.js";
+
+import candidate50 from "../models/mcts-v5.0.json" with { type: "json" };
+const smothered = "5r1k/6pp/7N/3Q4/8/8/8/K7 w - - 0 1";
+
+test("5.0 proves Qg8+ Rxg8 Nf7# in both play and training", () => {
+  assert.equal(networkChoice("search50", true), "search50");
+  for (const Board of [Chess, FastBoard]) {
+    const board = new Board(smothered);
+    const hash = board.hash();
+    const win = treeSearch(board, candidate50, { simulations: 1, explore: true });
+    assert.equal(win.mateIn, 2);
+    assert.equal(win.move, "d5g8");
+    assert.deepEqual(win.example.target, win.counts.map(([m]) => Number(m === win.move)));
+    assert.equal(board.hash(), hash);
+    assert.equal(board.fen(), smothered);
+    assert.deepEqual(board.history(), []);
+    const merged = combine([{ visits: 99, counts: [["h6f7", 99]] }, win]);
+    assert.equal(merged.move, win.move);
+    assert.equal(merged.mateIn, 2);
+    board.move(win.move);
+    assert.deepEqual(board.moves(), ["Rxg8"]);
+    board.move("Rxg8");
+    board.move("Nf7#");
+    assert.ok(board.isCheckmate());
+  }
+});
+
+test("5.0 requires proof before overriding search", () => {
+  for (const [fen, ms] of [
+    [smothered.replace("7N", "6bN"), Infinity],
+    [smothered.replace("0 1", "99 1"), Infinity],
+    [smothered, 0],
+  ]) {
+    const board = new Chess(fen);
+    const result = treeSearch(board, candidate50, { simulations: 1, ms });
+    assert.equal(result.mate, undefined);
+    assert.equal(result.visits, 1);
+    assert.equal(board.fen(), fen);
+  }
+});
+
+import { phasePriors } from "../src/distilled.js";
+import previous45 from "../models/mcts-v4.5.json" with { type: "json" };
+
+test("5.0 has distinct weights and symmetric opening and passed-pawn priorities", () => {
+  assert.equal(candidate50.replay50, 4096);
+  assert.notDeepEqual(candidate50.policy, previous45.policy);
+  assert.notDeepEqual(candidate50.value, previous45.value);
+  const priority = (board, lan) => {
+    const moves = board.moves({ verbose: true });
+    return phasePriors(board, moves)[moves.findIndex(m => m.lan === lan)];
+  };
+  const start = new Chess();
+  assert.ok(priority(start, "g1f3") > priority(start, "h2h3"));
+  const white = new Chess("7k/8/8/P7/8/8/8/K7 w - - 0 1");
+  const black = new Chess("k7/8/8/8/p7/8/8/7K b - - 0 1");
+  const opposed = new Chess("7k/1p6/8/P7/8/8/8/K7 w - - 0 1");
+  assert.equal(priority(white, "a5a6"), priority(black, "a4a3"));
+  assert.ok(priority(white, "a5a6") > priority(opposed, "a5a6"));
+});
+
+test("5.0 reinforces teacher corrections in a recurring weak phase only", () => {
+  const net = { ...newNet(() => 0.5), search50: true, search44: true };
+  const rows = Array.from({ length: 5 }, (_, i) => ({
+    position: String(i), phase: "Ending",
+    target: i === 4 ? [1, 0] : [0, 1],
+    teacher: [1, 0], x: Array(16).fill(0),
+    features: [Array(15).fill(1), Array(15).fill(0)],
+  }));
+  const ordinary = fitSelfPlay(net, rows);
+  assert.deepEqual(fitSelfPlay(net, rows, "Opening"), ordinary);
+  const focused = fitSelfPlay(net, rows, "Ending");
+  assert.equal(focused.report.checked, 1);
+  assert.ok(focused.report.after < ordinary.report.after);
+  assert.equal(net.games, 0);
 });

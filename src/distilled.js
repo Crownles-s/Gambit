@@ -55,7 +55,7 @@ export function spatial(board) {
   }
   return finish(h);
 }
-export function guide(board, moves, pred) {
+export function guide(board, moves, pred, search50 = false) {
   const row = book[board.fen().split(" ").slice(0, 4).join(" ")];
   const turn = board.turn();
   return moves.map(
@@ -63,7 +63,7 @@ export function guide(board, moves, pred) {
       0.26 *
         (pred.logits[square(m.from, turn)] +
           pred.logits[64 + square(m.to, turn)]) +
-      0.34 * Math.log1p(row?.[m.lan] || 0),
+      (search50 ? 0.48 : 0.34) * Math.log1p(row?.[m.lan] || 0),
   );
 }
 const cost = { p: 1, n: 3.15, b: 3.25, r: 5, q: 9, k: 0 };
@@ -78,7 +78,7 @@ export function quiet(
   beta = 100,
   budget = { left: 36 },
 ) {
-  if (!depth || --budget.left < 0) return 0;
+  if (!depth || --budget.left < 0 || (budget.end != null && performance.now() >= budget.end)) return 0;
   const check = b.inCheck(),
     moves = b._moves();
   if (!moves.length) return check ? -90 : 0;
@@ -106,7 +106,7 @@ export function quiet(
 
 // Reconsider forcing moves even when the initial policy gave them no visits.
 // Rank only the candidates that hold material, allowing a small positional sacrifice.
-export function tacticalVotes(board, edges, end, enhanced = false) {
+export function tacticalVotes(board, edges, end, enhanced = false, search50 = false) {
   if (enhanced && edges.some((e) => e.move.san.endsWith("#")))
     return edges.map((e) => (e.move.san.endsWith("#") ? 1 : 0));
   const candidates = edges.filter((c) => c.n || gain(c.move) > 0);
@@ -125,7 +125,7 @@ export function tacticalVotes(board, edges, end, enhanced = false) {
     else {
       board.move(c.move);
       try {
-        c.balance = gain(c.move) - quiet(board);
+        c.balance = gain(c.move) - (search50 ? exchange(board, end) : quiet(board));
         if (board.isDraw()) c.balance = 0;
       } finally {
         board.undo();
@@ -143,4 +143,35 @@ export function tacticalVotes(board, edges, end, enhanced = false) {
     );
   });
   return votes;
+}
+
+export function exchange(board, end) {
+  return quiet(board, 5, -100, 100, { left: 72, end });
+}
+
+// Relative ranks keep the same move incentives for either side.
+export function phasePriors(board, moves) {
+  const side = board.turn();
+  const rank = square => side === "w" ? +square[1] : 9 - square[1];
+  const men = board.board().flat().filter(Boolean);
+  const force = men.reduce((s, p) => s + (p.type === "p" ? 0 : cost[p.type]), 0);
+  if (force > 14) {
+    if (board.moveNumber() > 10) return null;
+    return moves.map(m => {
+      if (m.san.startsWith("O")) return 0.55;
+      if (m.captured || m.san.endsWith("+")) return 0;
+      if ("nb".includes(m.piece) && rank(m.from) === 1) return 0.32;
+      if (m.piece === "p" && "de".includes(m.to[0]) && rank(m.to) === 4) return 0.28;
+      return m.piece === "q" ? -0.35 : 0;
+    });
+  }
+  const pawns = men.filter(p => p.color !== side && p.type === "p");
+  const center = s => Math.abs(s.charCodeAt(0) - 100.5) + Math.abs(rank(s) - 4.5);
+  return moves.map(m => {
+    if (m.piece === "k") return 0.22 * (center(m.from) - center(m.to));
+    if (m.piece !== "p") return 0;
+    const blocked = pawns.some(p => rank(p.square) > rank(m.to) &&
+      Math.abs(p.square.charCodeAt(0) - m.to.charCodeAt(0)) <= 1);
+    return blocked ? 0 : 0.22 * (rank(m.to) - 2);
+  });
 }

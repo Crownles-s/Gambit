@@ -130,6 +130,7 @@ export function validate(data) {
           "local",
           "search44",
           "student45",
+          "search50",
           "distilled",
           "residual",
           "trained",

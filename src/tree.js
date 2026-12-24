@@ -1,4 +1,4 @@
-import { tacticalVotes, spatial, guide, quiet, gain } from "./distilled.js";
+import { tacticalVotes, spatial, guide, quiet, gain, exchange, phasePriors } from "./distilled.js";
 // Shared board trunk, scalar value head and position-dependent move weights.
 // All features and rewards are relative to the player about to move.
 const H = 16,
@@ -12,11 +12,11 @@ function dot(a, b) {
   return total;
 }
 const vector = (n, f) => Array.from({ length: n }, (_, i) => f(i));
-export const defaultNetwork = "student45";
+export const defaultNetwork = "search50";
 const generations = [];
 
 export function networkChoice(saved, hasLocal) {
-  if ([].includes(saved)) return saved;
+  if (["search50"].includes(saved)) return saved;
   if (["trained", "baseline", "residual"].includes(saved)) return "trained";
   if (["student45", "search44", "distilled"].includes(saved)) return "student45";
   return hasLocal ? "local" : defaultNetwork;
@@ -158,6 +158,44 @@ function forcingBonus(move) {
     Math.min(1.2, Math.max(0, delta) * 0.24)
   );
 }
+// Only claim a win after every legal defense has a mating reply.
+// Use normal moves for the first two plies so repetition and draws count.
+function checkingMateInTwo(board, edges, deadline) {
+  let remaining = 512;
+  const checks = edges.filter(e => e.move.san.endsWith("+"))
+    .sort((a, b) => b.prior - a.prior);
+  for (const edge of checks) {
+    if (performance.now() >= deadline) break;
+    board.move(edge.move);
+    try {
+      if (board.isDraw()) continue;
+      const replies = board.moves({ verbose: true });
+      if (replies.length && replies.every(reply => {
+        if (performance.now() >= deadline || remaining <= 0) return false;
+        board.move(reply);
+        try {
+          if (board.isDraw()) return false;
+          for (const finish of board._moves()) {
+            if (--remaining < 0 || performance.now() >= deadline) return false;
+            board._makeMove(finish);
+            try {
+              if (board.isCheckmate()) return true;
+            } finally {
+              board._undoMove();
+            }
+          }
+          return false;
+        } finally {
+          board.undo();
+        }
+      })) return edge;
+    } finally {
+      board.undo();
+    }
+    if (remaining <= 0) break;
+  }
+}
+
 export function treeSearch(
   board,
   net,
@@ -225,7 +263,7 @@ export function treeSearch(
       }
       const bonus =
         pred && (!depth || enhanced) ? guide(board, moves, pred, net.search50) : null;
-      const positional = null;
+      const positional = net.search50 && depth <= 1 ? phasePriors(board, moves) : null;
       if (enhanced && depth > 1) {
         const material = Math.tanh((input.x[13] * 10) / 4);
         out.value = 0.78 * out.value + 0.22 * material;
@@ -241,7 +279,7 @@ export function treeSearch(
         ),
       );
       if (net.distilled && depth === 1) {
-        const reply = quiet(board);
+        const reply = net.search50 ? exchange(board, end) : quiet(board);
         node.swing = gain(node.move) - reply;
         out.value =
           0.45 * out.value +
@@ -299,6 +337,20 @@ export function treeSearch(
   visit(root, 0);
   if (!root.children) return null;
   const reused = 0;
+  if (net.search50 && !root.mate) {
+    const win = checkingMateInTwo(board, root.children,
+      Math.min(end, performance.now() + ms * 0.15));
+    if (win) {
+      const target = root.children.map(e => Number(e === win));
+      return {
+        move: win.move.lan, mate: win.move.lan, mateIn: 2,
+        visits: 0, hits, refuted: [],
+        counts: root.children.map(e => [e.move.lan, 0]),
+        ranking: root.children.map((e, i) => [e.move.lan, target[i]]),
+        example: { ...root.input, target },
+      };
+    }
+  }
   const reserve = 0;
   const searchEnd = end - reserve;
   for (let i = 0; i < simulations && (!i || performance.now() < searchEnd); i++) {

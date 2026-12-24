@@ -9,11 +9,11 @@ test("release has twenty engine choices, no retired MCTS snapshots", () => {
     .split("</select>")[0];
   assert.deepEqual(
     [...html.matchAll(/option value="([^"]+)"/g)].map((m) => m[1]),
-    ["trained", "student45", "local"],
+    ["trained", "student45", "search50", "local"],
   );
   assert.equal(
     readdirSync("models").filter((f) => /^mcts-v/.test(f)).length,
-    1,
+    2,
   );
 });
 test("form includes draws, comparable windows and opening families only for duels", () => {

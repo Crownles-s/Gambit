@@ -5,6 +5,7 @@ import { LocalEngine } from "./stockfish.js";
 import { historyRows, summary, teacherValue, phaseStats } from "./autopilot.js";
 import { prefs } from "./gameShell.js";
 import { localTable } from "./syzygy.js";
+import search50 from "../models/mcts-v5.0.json";
 import student45 from "../models/mcts-v4.5.json";
 import localMatch from "../docs/local60/results.json";
 import trial from "../docs/v491/results.json";
@@ -16,7 +17,7 @@ import { defaultNetwork, networkChoice, validNet } from "./tree.js";
 const el = (id) => document.getElementById(id);
 export function treePanel(storage) {
   // Keep model IDs stable for existing profiles and backups.
-  const models = { trained, student45 };
+  const models = { trained, student45, search50 };
   function persistNetwork(candidate, fallback, choice) {
     try {
       return saveNetwork(localStorage,candidate,fallback,choice);
@@ -251,6 +252,7 @@ export function treePanel(storage) {
     const model = current();
     let description = "";
     el("treeStyleField").hidden = !model.search592;
+    if (model.search50) description = "5.0 search and fine-tuned network";
     note.textContent =
       (description ? description + " \u00b7 " : "") +
       (model.extra45
