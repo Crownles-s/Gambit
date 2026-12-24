@@ -13,8 +13,9 @@ with sync_playwright() as runner:
     page.goto(Path("dist/Gambit.html").resolve().as_uri())
     def panel():
         page.click("#train")
-        page.click("#treePanel summary")
+        page.click("#treePanel > summary")
     panel()
+    assert page.input_value("#treeChoice") == "student45"
     page.select_option("#treeChoice", "student45")
     assert "additional Stockfish" in page.inner_text("#treeNote")
     page.select_option("#treeRounds", "0")
@@ -23,11 +24,13 @@ with sync_playwright() as runner:
     page.click("#treeTrain")
     assert page.is_enabled("#treeChoice")
     print(page.inner_text("#treeProgress"),flush=True)
+    original = page.evaluate('JSON.parse(localStorage["vg-tree-revert"])')
     page.reload()
     panel()
     assert page.input_value("#treeChoice")=="local"
     page.click("#treeRevert")
-    assert page.evaluate('localStorage["vg-tree-revert"]==="null"')
+    assert page.evaluate('JSON.parse(localStorage.getItem("vg-tree-revert"))') is None
+    assert page.evaluate('JSON.parse(localStorage["vg-tree"])') == original
     assert page.evaluate('JSON.parse(localStorage["vg-tree"]).extra45>0')
     assert not errors, errors
     print("Restored",page.inner_text("#treeNote"),flush=True)

@@ -176,6 +176,9 @@ export function startCourt({
       ["turn", "Turn indicator", true, true],
     ],
     [
+      ["workers", "MCTS worker limit", ["Auto", "1", "2", "3"], "Auto"],
+      ["gpu", "Allow WebGPU", true, true],
+      ["gentleTraining", "Quiet neural self-play", true, true],
       ["faces", "Knight portraits", true, true],
       ["expressions", "Expressions", true, true],
       ["regalia", "Difficulty colours", true, true],

@@ -1,4 +1,4 @@
-"""Smoke-test Gambit 3 in an isolated Playwright profile."""
+"""Smoke-test Gambit in an isolated Playwright profile."""
 from pathlib import Path
 import argparse
 import json
@@ -42,9 +42,9 @@ def check(page, url, extended):
     click("#studyDone")
     click("#book .close")
     click("#train")
-    click("#treePanel summary")
+    click("#treePanel > summary")
     page.select_option("#treeChoice", "student45")
-    click("#treePanel summary")
+    click("#treePanel > summary")
     click("#training .close")
     click("#play")
     click('#options label:has(input[value="tree"])')
@@ -75,8 +75,8 @@ def check(page, url, extended):
     print(page.inner_text("#message"), flush=True)
     click("#home")
     click("#train")
-    click("#treePanel summary")
-    assert page.locator("#treeChoice option:not([hidden])").count()==2
+    click("#treePanel > summary")
+    assert page.locator("#treeChoice option:not([hidden])").count()==20
     page.select_option("#treeChoice", "trained")
     assert "30,000 rated games" in page.inner_text("#treeNote")
     page.select_option("#treeChoice", "student45")
@@ -84,13 +84,19 @@ def check(page, url, extended):
     click("#treeTrain")
     page.wait_for_function("document.querySelector('#treeNote').textContent.includes('Playing')")
     if extended:
-        page.wait_for_function("localStorage['vg-tree']!==undefined", timeout=110000)
-        assert page.evaluate("JSON.parse(localStorage['vg-tree']).games===1053")
+        page.wait_for_function("!document.querySelector('#treeRounds').disabled", timeout=110000)
+        decision = page.evaluate("JSON.parse(localStorage['vg-tree-history'])[0]")
+        assert decision["n"] or not decision["saved"]
+        if decision["saved"]:
+            assert decision["after"] < decision["before"]
+            assert page.evaluate("JSON.parse(localStorage['vg-tree']).games === JSON.parse(localStorage['vg-tree-revert']).games + 1")
+        else:
+            assert page.evaluate("localStorage.getItem('vg-tree')") is None
     else:
         click("#treeTrain")
     click("#training .close")
     click("#openKingdom")
-    click(".vaultBox summary")
+    click("#kingdom .vaultBox > summary")
     with page.expect_download() as dl:
         click("#vaultSave")
     file = dl.value.path()

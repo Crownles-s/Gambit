@@ -87,6 +87,7 @@
         ><button data-open="about">About</button>
       </nav>
       <div class="utilities">
+        <small hidden role="alert" id="saveWarning">Duel backup incomplete. Check available storage.</small>
         <button hidden id="pauseDuel" title="Pause (P)" aria-label="Pause duel"><i data-lucide="pause"></i></button>
         <button hidden id="focusDuel" title="Focus (F)" aria-label="Focus mode"><i data-lucide="scan"></i></button>
         <button id="optionsGame" title="Settings (S)" aria-label="Settings"><i data-lucide="settings"></i></button>
@@ -798,22 +799,26 @@
       <details id="treePanel" class="vaultBox">
         <summary>Neural self-play · MCTS</summary>
         <p>
-          Train the MCTS policy and value heads locally. Only complete rounds
-          are saved. This shared model is separate from Forge.
+          Train Jonathan on this device. Local training is shared across players.
+          You can undo the last session.
         </p>
         <label
-          >Active network
+          >Jonathan engine
           <select id="treeChoice">
-            <option value="trained">3.1 · Established champion</option>
-            <option value="student45">4.5 · Stockfish and self-play</option>
+            <option value="trained">3.1 · Classic network</option>
+            <option value="student45" selected>4.5 · Previous network (default)</option>
             <option value="local" hidden disabled>My local training</option>
           </select></label
         >
-        <p id="treeResult"></p>
-        <details><summary>How strong is Jonathan?</summary>
-          <p id="treeCalibration"></p>
-        </details>
-        <p id="treeNote" role="status"></p>
+        <p id="treeNote" aria-live="off"></p>
+        <label id="treeStyleField" hidden>Duel style
+          <select id="treeStyle">
+            <option value="balanced">Balanced</option>
+            <option value="attacking">Attacking</option>
+            <option value="positional">Positional</option>
+          </select>
+          <small>For MCTS and Adaptive duels. Arena and training use balanced play.</small>
+        </label>
         <label>Training length
           <select id="treeRounds">
             <option value="1">One game</option>
@@ -822,11 +827,29 @@
             <option value="0">Continuous until stopped</option>
           </select>
         </label>
-        <small>One worker. Saves after each game. Stop or close this panel to end the session.</small>
+        <small>Every fifth distinct position is reserved for evaluation. Pause keeps the current game. Stop discards it and keeps completed games.</small>
+        <label><input type="checkbox" id="treeCoach"> Autopilot · ask Stockfish Lite about uncertain moves</label>
+        <small>Only updates with lower search loss are saved.</small>
+        <div class="treeActions" role="group" aria-label="Neural training controls">
+          <button id="treeTrain" class="ink">Train one game</button>
+          <button class="ink" id="treeContinue" hidden>Continue series</button>
+          <button class="ink" id="treePause" hidden>Pause training</button>
+          <button class="ink" id="treeRevert" hidden>Undo last training session</button>
+          <button class="ink" id="treeReset">Delete local model</button>
+        </div>
+        <p id="treeDecision"></p>
         <p id="treeProgress" role="status"></p>
-        <button id="treeTrain" class="ink">Train one game</button>
-        <button class="ink" id="treeRevert" hidden>Undo last training session</button>
-        <button class="ink" id="treeReset">Delete local model</button>
+        <p id="treeFocus"></p>
+        <details id="treeHistory"><summary>Training history · last 50 games</summary>
+          <p id="treeSummary"></p>
+          <small>Search disagreements with Stockfish on teaching positions</small>
+          <ul id="treePhases"></ul>
+          <ol id="treeLog" tabindex="0" aria-label="Recent training decisions"></ol>
+        </details>
+        <p id="treeResult"></p>
+        <details><summary>How strong is Jonathan?</summary>
+          <p id="treeCalibration"></p>
+        </details>
       </details>
       <div class="trainingModes" role="group" aria-label="Training mode">
         <button id="selfTab" aria-pressed="true" aria-controls="selfPanel">
@@ -1084,7 +1107,7 @@
     <dialog id="about">
       <button class="close" aria-label="Close"><i data-lucide="x"></i></button>
       <h2>Knight of the Board</h2>
-      <small class="eyebrow">Gambit · 5.6.0</small>
+      <small class="eyebrow">Gambit · 5.7.0</small>
       <p>
         Jonathan’s spatial policy learned from historical games, engine
         self-play and 21,639

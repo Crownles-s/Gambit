@@ -2,6 +2,7 @@ import { gpuRoot } from "./gpu34.js";
 import { treeSearch } from "./tree.js";
 import { adapt } from "./stylePlay.js";
 import { Chess } from "chess.js";
+import { FastBoard } from "./fastBoard.js";
 import { loadPolicy } from "./policy.js";
 import { choose, replay } from "./engine.js";
 
@@ -21,7 +22,7 @@ self.onmessage = async ({ data }) => {
       profile = data.profile;
       trained = null;
     }
-    const game = replay(moves);
+    const game = replay(moves, data.net?.search56 ? FastBoard : Chess);
     const signature = JSON.stringify(data.examples);
     if (policy && trained !== signature) {
       policy.reset(profile?.rows);
@@ -35,37 +36,47 @@ self.onmessage = async ({ data }) => {
       }
       trained = signature;
     }
-    const legal = game.moves({ verbose: true });
-    const known =
-      (level !== "gentle" || data.corrected) &&
-      legal.find((m) => m.lan === data.preferred);
     if (data.net) {
+      const started = performance.now();
+      const budget = level === "adaptive" ? Math.min(800, data.budget ?? 800) : (data.budget ?? 1600);
+      const cached=false;
+      const accelerated=false;
       const neural =
-        data.net.distilled && !data.branch && data.budget > 300
-          ? await gpuRoot(game)
+        !cached && data.gpu !== false && data.net.distilled && !data.branch && data.budget > 300
+          ? await gpuRoot(game, data.net.search592 ? Math.min(40, budget * 0.05) : 80)
           : undefined;
+      const context = {
+        policy: adapt(policy, level === "adaptive" ? data.style : null,
+          data.net.search592 ? data.personality : "balanced", data.net.search592),
+      };
       const result = treeSearch(game, data.net, {
-        policy: level === "adaptive" ? adapt(policy, data.style) : policy,
+        ...context, line:moves,
         style: data.style,
         neural,
         branch: data.branch,
         simulations: level === "adaptive" ? 100 : 220,
-        ms:
-          level === "adaptive"
-            ? Math.min(800, data.budget ?? 800)
-            : (data.budget ?? 1600),
+        ms: data.net.search592 ? Math.max(0, budget - (performance.now() - started)) : budget,
       });
       self.postMessage({
         id,
         move: result.move,
         visits: result.visits,
+        depth: result.depth,
         counts: result.counts,
+        refuted:result.refuted,
+        mate:result.mate,
+        mateIn: result.mateIn,
         ranking: result.ranking,
-        gpu: !!neural,
+        normalize: !!data.net.search592,
+        gpu: !!(neural || accelerated),
         offline: !policy,
       });
       return;
     }
+    const legal = game.moves({ verbose: true });
+    const known =
+      (level !== "gentle" || data.corrected) &&
+      legal.find((m) => m.lan === data.preferred);
     const move =
       legal.find((m) => m.san.endsWith("#")) ||
       known ||

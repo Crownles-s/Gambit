@@ -243,7 +243,7 @@ export function setupArena({
     const best = await s.coach.search(board, { nodes: 16000 });
     if (!(await active(s))) return;
     const legal = board.moves({ verbose: true });
-    let correction = false;
+    let correction = false, lossCp=0, mateError=false;
     if (best.move !== choice) {
       const actual = await s.coach.search(board, {
         nodes: 11000,
@@ -251,6 +251,10 @@ export function setupArena({
       });
       if (!(await active(s))) return;
       correction = shouldOverride(best.score, actual.score);
+      if (correction) {
+        mateError=best.score.type==="mate" || actual.score.type==="mate";
+        if(!mateError)lossCp=Math.max(0,best.score.value-actual.score.value);
+      }
     }
     const target = legal.find((m) => m.lan === best.move);
     if (!target || best.depth < 4) return;
@@ -260,10 +264,11 @@ export function setupArena({
       s.metrics.learned++;
       recordPoint(s.metrics);
     }
-    s.examples.push({fen:board.fen(),target:best.move});
+    s.examples.push({fen:board.fen(),target:best.move,score:best.score});
     const retained = remember(board, {
       ...best,
       correction,
+      lossCp, mateError,
       replaces: correction ? choice : undefined,
     });
     s.taught++;
@@ -291,7 +296,7 @@ export function setupArena({
       unfinished: 0,
       taught: 0,
       corrections: 0,
-      learn: el("arenaLearn").checked,
+      learn: !testing() && el("arenaLearn").checked,
       paused: false,
     });
     const j = el("arenaJ").value,
@@ -374,19 +379,21 @@ export function setupArena({
           if (!(await active(s))) return;
           status.textContent = title + name(board.turn()) + " thinking";
           const mine = board.turn() === side;
-          const correction=mine&&!s.test&&j==="tree"&&lessons.correction(board);
-          const forced=correction && board.moves({verbose:true}).find(m=>m.san.endsWith("#"));
-          const tb=mine&&!s.test&&j==="tree"?await localTable(board):null;
-          const move = tb?tb.uci:correction ? (forced?.lan||correction) :
+          const useLessons = mine && !s.test && j === "tree";
+          const tb = useLessons ? await localTable(board) : null;
+          if (session !== s) return;
+          const net = mine && j === "tree" ? (s.test ? s.fixedNet : currentNet()) : null;
+          const search = () => endingMove(board) || treeSearch(board, net, {
+            policy: s.policy,
+            simulations: 90,
+            ms: 400,
+          });
+          const verified = !tb && net?.search50 ? search() : null;
+          const correction = useLessons && !tb && !verified?.mate &&
+            lessons.correction(board, verified?.refuted);
+          const move = tb ? tb.uci : correction ? correction :
             mine && j === "tree"
-              ? (
-                  endingMove(board) ||
-                  treeSearch(board, s.test?s.fixedNet:currentNet(), {
-                    policy: s.policy,
-                    simulations: 90,
-                    ms: 400,
-                  })
-                ).move
+              ? (verified || search()).move
               : mine
                 ? await jonathanMove(
                     board,

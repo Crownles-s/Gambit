@@ -1,31 +1,159 @@
+import { saveNetwork } from "./storage.js";
+import { resumableRun } from "./autopilot.js";
+import { Chess } from "chess.js";
+import { LocalEngine } from "./stockfish.js";
+import { historyRows, summary, teacherValue, phaseStats } from "./autopilot.js";
+import { prefs } from "./gameShell.js";
 import { localTable } from "./syzygy.js";
 import student45 from "../models/mcts-v4.5.json";
+import localMatch from "../docs/local60/results.json";
 import trial from "../docs/v491/results.json";
 import historic from "../docs/distill/results.json";
 import { fitRating } from "./benchmark.js";
 import trained from "./treeWeights.json";
 import TreeWorker from "./treeWorker.js?worker&inline";
-import { validNet } from "./tree.js";
+import { defaultNetwork, networkChoice, validNet } from "./tree.js";
 const el = (id) => document.getElementById(id);
 export function treePanel(storage) {
-  // Ship the incumbent and at most one tested challenger.
+  // Keep model IDs stable for existing profiles and backups.
   const models = { trained, student45 };
+  function persistNetwork(candidate, fallback, choice) {
+    try {
+      return saveNetwork(localStorage,candidate,fallback,choice);
+    } catch {
+      return false;
+    }
+  }
   const saved = storage.read("tree");
   if (validNet(saved)) models.local = saved;
   const oldChoice = storage.read("tree-choice");
-  const selected = ["search44", "distilled"].includes(oldChoice)
-    ? "student45"
-    : ["baseline", "residual"].includes(oldChoice)
-      ? "trained"
-      : oldChoice;
-  if (selected !== oldChoice) storage.write("tree-choice", selected);
-  const defaultName = "trained";
+  const selected = networkChoice(oldChoice, !!models.local);
+  if (oldChoice && selected !== oldChoice)
+    storage.write("tree-choice", selected);
   const picker = el("treeChoice"),
     run = el("treeTrain"),
     note = el("treeNote");
   const rounds = el("treeRounds"),
     revert = el("treeRevert"),
     progress = el("treeProgress");
+  const decision = el("treeDecision");
+  const last = storage.read("tree-decision");
+  decision.textContent =
+    typeof last === "string" ? last : "No self-play checks yet.";
+  const coach = el("treeCoach");
+  coach.checked = storage.read("tree-coach") === true;
+  coach.onchange = () => storage.write("tree-coach", coach.checked);
+  let teacher, resume, paused;
+  const pause = el("treePause");
+  function unpause() {
+    resume?.();
+    resume = paused = null;
+    pause.textContent = "Pause training";
+  }
+  pause.onclick = () => {
+    if (!job) return;
+    if (paused) {
+      unpause();
+      job.postMessage({ pause: false });
+      note.textContent = "Resuming training…";
+      storage.write("tree-state", "running");
+    } else {
+      paused = new Promise((resolve) => {
+        resume = resolve;
+      });
+      job.postMessage({ pause: true });
+      pause.textContent = "Resume training";
+      note.textContent = "Paused by you · current game held in memory";
+      storage.write(
+        "tree-state",
+        "Paused by you · unfinished game discarded on reload",
+      );
+    }
+  };
+  let history = historyRows(storage.read("tree-history"));
+  function drawHistory() {
+    el("treeSummary").textContent = summary(history);
+    const { rows, focus } = phaseStats(history);
+    el("treeFocus").textContent = focus
+      ? "Next training focus · " + focus
+      : "Autopilot prioritizes uncertain moves until mistakes repeat.";
+    el("treePhases").replaceChildren(
+      ...rows.map(({ phase, n, misses }) => {
+        const item = document.createElement("li");
+        item.textContent =
+          phase +
+          " · " +
+          (n ? misses + " / " + n + " disagreed" : "No samples");
+        return item;
+      }),
+    );
+    el("treeLog").replaceChildren(
+      ...history.map((row) => {
+        const li = document.createElement("li");
+        li.textContent = row.reason;
+        return li;
+      }),
+    );
+  }
+  drawHistory();
+  const state = storage.read("tree-state");
+  if (typeof state === "string")
+    progress.textContent =
+      state === "running"
+        ? "Interrupted · start again from the saved model"
+        : state;
+  function recordDecision(report, outcome, saved = false) {
+    const metrics = report.n
+      ? report.trained +
+        " trained · " +
+        report.n +
+        " held out · policy loss " +
+        report.before.toFixed(5) +
+        " → " +
+        report.after.toFixed(5)
+      : "Too few distinct positions";
+    const extra = report.checked
+      ? " · Stockfish loss (" +
+        report.checked +
+        ") " +
+        report.teacherBefore.toFixed(5) +
+        " → " +
+        report.teacherAfter.toFixed(5)
+      : "";
+    const value = report.value;
+    const evaluation = value
+      ? " · Value error (" +
+        value.n +
+        ") " +
+        value.before.toFixed(5) +
+        " → " +
+        value.after.toFixed(5)
+      : "";
+    const comparison = report.compared
+      ? " \u00b7 " + report.compared + " candidates compared" +
+        (saved ? " \u00b7 " + report.step + "\u00d7 learning rate" : "")
+      : "";
+    const match = report.match;
+    const challenge = match
+      ? ` · Challenger: ${match.wins} wins, ${match.draws} draws, ${match.losses} losses, ${match.capped} unfinished`
+      : "";
+    const replay = report.replayed === undefined ? "" :
+      " · " + report.replayed + " lessons replayed" +
+      (saved ? " · " + report.retained + " retained" : "");
+    const guard = "";
+    decision.textContent = metrics + extra + evaluation + comparison + challenge + replay + guard + " · " + outcome;
+    const reason =
+      new Date().toLocaleString() +
+      " · " +
+      (coach.checked ? "Autopilot" : "Self-play") +
+      " · " +
+      decision.textContent;
+    history = historyRows([{ ...report, saved, reason }, ...history]);
+    drawHistory();
+    if (!storage.write("tree-history", history))
+      decision.textContent += " · History unavailable";
+    storage.write("tree-decision", decision.textContent);
+  }
   let job,
     completed = 0,
     previous = storage.read("tree-revert");
@@ -39,12 +167,24 @@ export function treePanel(storage) {
           : "Train " + rounds.value + " games";
   }
   rounds.onchange = buttonText;
-  picker.value = Object.hasOwn(models, selected)
-    ? selected
-    : models.local
-      ? "local"
-      : defaultName;
+  picker.value = selected;
   const current = () => models[picker.value];
+  const style = el("treeStyle");
+  const savedStyle = storage.read("tree-style");
+  if (["balanced", "attacking", "positional"].includes(savedStyle)) style.value = savedStyle;
+  style.onchange = () => storage.write("tree-style", style.value);
+  current.personality = () => current().search592 ? style.value : "balanced";
+  const continueRun = el("treeContinue");
+  function pendingRun() {
+    const record = storage.read("tree-run");
+    return resumableRun(record, picker.value, current(), !!previous)
+      ? record
+      : null;
+  }
+  function discardRun() {
+    storage.write("tree-run", null);
+    continueRun.hidden = true;
+  }
   const delta = trial.training;
   const sign = (n) => (n > 0 ? "+" + n : String(n));
   const calibrate = (score) =>
@@ -52,7 +192,14 @@ export function treePanel(storage) {
   const historicalBands = Object.entries(historic.before.levels).map(
     ([rating, score]) => ({ rating: +rating, score, n: 100 }),
   );
+  const { champion, student } = localMatch.models;
   el("treeResult").textContent =
+    "Local benchmark · 3.1 scored " +
+    champion.points +
+    "/500 and 4.5 scored " +
+    student.points +
+    "/500 against Stockfish Lite 1400. Each played both colors from 250 openings at 8 simulations vs 500 nodes. Search and weights both differ.";
+  const earlierTrial =
     "3.1 → 4.9.1 trial · 500 games each · " +
     trial.before.points +
     " → " +
@@ -64,7 +211,8 @@ export function treePanel(storage) {
     "). " +
     (trial.passed ? "Passed the first comparison." : "No promotion.");
   el("treeCalibration").textContent =
-    "Stockfish 19 Lite at 1400 · 8 simulations vs 500 nodes per move. Estimated performance " +
+    earlierTrial +
+    " Stockfish 19 Lite at 1400 · 8 simulations vs 500 nodes per move. Estimated performance " +
     calibrate(trial.before.points) +
     " → " +
     calibrate(trial.after.points) +
@@ -74,6 +222,14 @@ export function treePanel(storage) {
     fitRating(historicalBands) +
     ". Search budgets differ. These figures do not predict an online rating or rate your local model.";
   function stop(msg = "") {
+    if (job) {
+      storage.write("tree-state", msg);
+      teacher?.close();
+      teacher = null;
+    }
+    unpause();
+    pause.hidden = true;
+    coach.disabled = false;
     job?.terminate();
     job = null;
     picker.disabled = false;
@@ -82,8 +238,21 @@ export function treePanel(storage) {
     rounds.disabled = false;
     revert.hidden = !previous;
     buttonText();
+    const pending = pendingRun();
+    continueRun.hidden = !pending;
+    if (pending)
+      continueRun.textContent =
+        "Continue " +
+        (pending.autopilot ? "Autopilot" : "self-play") +
+        " · " +
+        pending.completed +
+        (pending.total ? " / " + pending.total : "") +
+        " complete";
     const model = current();
+    let description = "";
+    el("treeStyleField").hidden = !model.search592;
     note.textContent =
+      (description ? description + " \u00b7 " : "") +
       (model.extra45
         ? model.extra45 + " additional Stockfish positions · "
         : "") +
@@ -119,106 +288,204 @@ export function treePanel(storage) {
       !confirm("Restore the model from before your last training session?")
     )
       return;
+    if (!persistNetwork(previous, null))
+      return stop("Restore failed · check available storage");
     models.local = previous;
-    storage.write("tree", previous);
     previous = null;
-    storage.write("tree-revert", null);
     select("local");
     progress.textContent = "";
+    discardRun();
     stop("Restored previous session");
   };
   stop();
-  run.onclick = () => {
-    if (job) return stop("Stopped · unfinished game discarded");
+  run.onclick = () => start(null);
+  continueRun.onclick = () => {
+    const pending = pendingRun();
+    if (pending && !job) start(pending);
+  };
+  function start(pending) {
+    if (job) return stop("Stopped by you · unfinished game discarded");
     if (
       models.local &&
       picker.value !== "local" &&
       !confirm(
-        "Completing this game will replace the existing local MCTS model. Back up your vault first if you want to keep it. Continue?",
+        "An accepted update will replace the existing local MCTS model. Back up your vault first if you want to keep it. Continue?",
       )
     )
       return;
+    if (pending) {
+      rounds.value = String(pending.total);
+      coach.checked = pending.autopilot;
+      storage.write("tree-coach", coach.checked);
+    } else discardRun();
+    continueRun.hidden = true;
     const total = Number(rounds.value);
     const fallback = models.local ?? current();
-    completed = 0;
+    let promoted = pending?.promoted ?? false;
+    completed = pending?.completed ?? 0;
     progress.textContent = "";
     rounds.disabled = true;
     revert.hidden = true;
     const worker = (job = new TreeWorker());
+    pause.hidden = false;
+    coach.disabled = true;
+    storage.write("tree-state", "running");
+    worker.postMessage({
+      autopilot: coach.checked,
+      quietTraining:
+        prefs.gentleTraining !== false || prefs.power === "Battery",
+    });
+    const startGame = () => {
+      worker.postMessage({
+        model: current(),
+        focus: phaseStats(history).focus,
+      });
+    };
     run.textContent = "Stop";
     picker.disabled = el("treeReset").disabled = true;
     worker.onmessage = async ({ data }) => {
-      if(data.probe){
-        const tb=await localTable({fen:()=>data.probe});
-        if(job===worker)worker.postMessage({reply:true,move:tb?.uci});
+      if (paused) await paused;
+      if (job !== worker) return;
+      if (data.teach) {
+        note.textContent =
+          "Stockfish Lite · checking " + data.index + " / " + data.total;
+        try {
+          if (!teacher) {
+            teacher = new LocalEngine(true);
+            await teacher.init();
+          }
+          if (paused) await paused;
+          if (job !== worker) return;
+          const reply = await teacher.search(new Chess(data.teach), {
+            nodes: 8000,
+            fresh: true,
+          });
+          if (paused) await paused;
+          if (job !== worker) return;
+          if (reply.depth < 4 || teacherValue(reply.score) === null)
+            throw Error("Shallow teacher search");
+          worker.postMessage({
+            reply: true,
+            move: reply.move,
+            score: reply.score,
+          });
+        } catch {
+          if (job === worker)
+            stop(
+              "Autopilot stopped · Stockfish check failed. Model unchanged.",
+            );
+        }
+        return;
+      }
+      if (data.probe) {
+        const tb = await localTable({ fen: () => data.probe });
+        if (job === worker) worker.postMessage({ reply: true, move: tb?.uci });
         return;
       }
       if (job !== worker) return;
-      if (!data.net) {
+      if (data.challenge) {
+        note.textContent = "Checking new model · game " + data.challenge + " / 4";
+        return;
+      }
+      if (!data.report) {
         note.textContent =
           "Playing · " + data.ply + " / 160 plies · " + data.san;
         return;
       }
-      if (!validNet(data.net)) return stop("Update invalid");
-      if (completed === 0) {
-        previous = fallback;
-        storage.write("tree-revert", previous);
-      }
+      if (data.report.accepted && !validNet(data.net))
+        return stop("Update invalid");
       completed++;
-      models.local = data.net;
-      storage.write("tree", data.net);
-      select("local");
-      const saved =
-        JSON.stringify(storage.read("tree")) === JSON.stringify(data.net);
+      if (data.report.accepted) {
+        if (!persistNetwork(data.net, promoted ? undefined : fallback)) {
+          recordDecision(data.report, "Save failed · model unchanged");
+          return stop("Storage unavailable · training stopped");
+        }
+        if (!promoted) previous = fallback;
+        models.local = data.net;
+        promoted = true;
+        select("local");
+        recordDecision(data.report, "Lower loss · model saved", true);
+      } else {
+        recordDecision(
+          data.report,
+          data.report.match?.losses > data.report.match?.wins
+            ? "Challenger lost · model unchanged"
+            : data.report.insufficient
+            ? "Too few teacher checks · model unchanged"
+            : data.report.teacherAfter > data.report.teacherBefore
+              ? "Stockfish loss increased · model unchanged"
+              : data.report.value?.after > data.report.value?.before
+                ? "Value error increased · model unchanged"
+                : data.report.n
+                  ? "No improvement · model unchanged"
+                  : "Model unchanged",
+        );
+      }
       progress.textContent =
         completed +
         (total ? " / " + total : "") +
         " completed · " +
-        data.result +
-        (saved ? " · saved" : " · session only");
-      if (!saved || (total && completed >= total))
-        return stop(
-          saved ? "Training complete" : "Storage unavailable · session paused",
-        );
-      setTimeout(() => {
-        if (job === worker) worker.postMessage(current());
+        data.result;
+      if (total && completed >= total) {
+        discardRun();
+        return stop("Training complete");
+      }
+      if (
+        !storage.write("tree-run", {
+          completed,
+          total,
+          promoted,
+          choice: picker.value,
+          games: current().games,
+          coached: current().coached ?? 0,
+          autopilot: coach.checked,
+        })
+      ) {
+        discardRun();
+        return stop("Series stopped · cannot save progress");
+      }
+      setTimeout(async () => {
+        if (paused) await paused;
+        if (job === worker) startGame();
       }, 750);
     };
-    worker.onerror = () => stop("Worker unavailable");
-    worker.postMessage(current());
-  };
+    worker.onerror = () => {
+      if (job === worker) stop("Worker unavailable");
+    };
+    startGame();
+  }
   el("treeReset").onclick = () => {
     if (
       !confirm(
-        "Delete your local MCTS training and switch to the default model?",
+        "Delete local MCTS training and its checkpoints and switch to the default model?",
       )
     )
       return;
-    select(defaultName);
+    if (!persistNetwork(null, null, defaultNetwork)) {
+      return stop("Cannot delete local model · check storage");
+    }
+    discardRun();
+    select(defaultNetwork);
     delete models.local;
     previous = null;
-    storage.write("tree-revert", null);
     progress.textContent = "";
-    try {
-      localStorage.removeItem("vg-tree");
-    } catch {}
     stop();
   };
   el("training").addEventListener("close", () => {
-    if (job) stop("Stopped");
+    if (job) stop("Forge closed · unfinished game discarded");
   });
-  current.mayTrain=()=>!job&&(!models.local||picker.value==="local");
-  current.promote=(candidate)=>{
-    if(!current.mayTrain()||!validNet(candidate))return false;
-    const fallback=current();
-    storage.write("tree",candidate);
-    if(JSON.stringify(storage.read("tree"))!==JSON.stringify(candidate))return false;
-    previous=fallback;
-    storage.write("tree-revert",previous);
-    models.local=candidate;
-    select("local");stop("Arena update active");
+  current.mayTrain = () => !job && (!models.local || picker.value === "local");
+  current.promote = (candidate) => {
+    if (!current.mayTrain() || !validNet(candidate)) return false;
+    const fallback = current();
+    if (!persistNetwork(candidate, fallback)) return false;
+    previous = fallback;
+    models.local = candidate;
+    select("local");
+    discardRun();
+    stop("Arena update active");
     return true;
   };
-  current.busy=()=>!!job;
+  current.busy = () => !!job;
   return current;
 }

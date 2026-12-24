@@ -1,13 +1,15 @@
+import { replaceEntries } from "./storage.js";
 import { connect, access } from "./databasePanel.js";
 import { decodeProfile, encodeProfile } from "./forge.js";
 import { player, profiles } from "./record.js";
 import { Chess } from "chess.js";
+import { historyRows, validCoachGame } from "./autopilot.js";
 import { validNet } from "./tree.js";
 
 const court = "gambit-court-v1";
 const allowed = (k) =>
   k === court ||
-  /^vg-(sound|premoves|budget|tree|tree-revert|tree-choice|clock|(?:game|lessons-v1|pending-reviews)(?:-[1-9]\d*)?)$/.test(
+  /^vg-(sound|premoves|budget|tree|tree-revert|tree-choice|tree-style|tree-history|tree-decision|tree-coach|clock|(?:game|lessons-v1|pending-reviews|arena-ledger)(?:-[1-9]\d*)?)$/.test(
     k,
   );
 const keys = () => Object.keys(localStorage).filter(allowed);
@@ -113,7 +115,15 @@ export function validate(data) {
   }
   for (const [k, v] of Object.entries(data.local)) {
     check(allowed(k));
+    if (k.startsWith("vg-arena-ledger"))
+      check(Array.isArray(v) && v.length <= 20 && v.every(validCoachGame));
+    if (k === "vg-tree-history")
+      check(Array.isArray(v) && historyRows(v).length === v.length);
+    if (k === "vg-tree-coach") check(typeof v === "boolean");
+    if (k === "vg-tree-decision")
+      check(typeof v === "string" && v.length < 1000);
     if (k === "vg-premoves") check(typeof v === "boolean");
+    if (k === "vg-tree-style") check(["balanced", "attacking", "positional"].includes(v));
     if (k === "vg-tree-choice")
       check(
         [
@@ -166,11 +176,6 @@ export function validate(data) {
   return data;
 }
 const el = (id) => document.getElementById(id);
-function replaceLocal(entries) {
-  keys().forEach((k) => localStorage.removeItem(k));
-  for (const [k, v] of Object.entries(entries))
-    localStorage.setItem(k, JSON.stringify(v));
-}
 export function vault(busy) {
   const note = el("vaultNote"),
     pick = el("vaultFile");
@@ -238,12 +243,25 @@ export function vault(busy) {
         note.textContent = "Restore cancelled.";
         return;
       }
-      const before = local();
+      // Recovery points belong to the previous profile numbers. Include
+      // them in rollback until IndexedDB has committed the Forge model.
+      const updates = new Map();
+      for (const key of Object.keys(localStorage)) {
+        if (
+          allowed(key) ||
+          key === "vg-tree-state" ||
+          key === "vg-tree-run" ||
+          /^vg-(recovery|checkpoints)(-\d+)?$/.test(key)
+        )
+          updates.set(key, null);
+      }
+      for (const [key, value] of Object.entries(data.local))
+        updates.set(key, JSON.stringify(value));
+      const undo = replaceEntries(localStorage, updates);
       try {
-        replaceLocal(data.local);
         await access(db, data.forge);
-      } catch (e) {
-        replaceLocal(before);
+      } catch {
+        undo();
         throw Error(
           "Restore failed. Previous data retained. Check storage space.",
         );

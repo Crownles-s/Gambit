@@ -12,6 +12,16 @@ function dot(a, b) {
   return total;
 }
 const vector = (n, f) => Array.from({ length: n }, (_, i) => f(i));
+export const defaultNetwork = "student45";
+const generations = [];
+
+export function networkChoice(saved, hasLocal) {
+  if ([].includes(saved)) return saved;
+  if (["trained", "baseline", "residual"].includes(saved)) return "trained";
+  if (["student45", "search44", "distilled"].includes(saved)) return "student45";
+  return hasLocal ? "local" : defaultNetwork;
+}
+
 export function newNet(rng = Math.random) {
   const row = (n) => vector(n, () => 0.18 * (rng() - 0.5));
   return {
@@ -48,7 +58,7 @@ export function validNet(n) {
     n.policy.every((a) => row(a, H + 1))
   );
 }
-export function sample(board, moves) {
+export function sample(board, moves, net, accumulator, depth = 0) {
   const side = board.turn(),
     x = Array(F).fill(0);
   x[0] = 1;
@@ -86,16 +96,23 @@ export function sample(board, moves) {
   });
   return { x, features };
 }
-function forward(net, { x, features }) {
+function forward(net, { x, features, positional, cnn }) {
   let h = net.trunk.map((row) => Math.tanh(dot(row, x)));
   for (const block of net.blocks ?? [])
     h = block.map((row, i) => h[i] + 0.5 * Math.tanh(dot(row, h)));
   const hidden = [1, ...h];
   const weights = net.policy.map((row) => dot(row, hidden));
+  const onlineShare = !Number.isFinite(positional) ? 1 : net.hybrid60 ? 0.25 : net.search56 ? 0.45 : 1;
+  const policyShare = net.hybrid60 && cnn ? 0.55 : 1;
+  const online = dot(net.value, hidden);
+  const value = Math.tanh(onlineShare === 1 ? online : onlineShare * online + (1 - onlineShare) * positional);
   return {
     hidden,
-    logits: features.map((row) => dot(row, weights)),
-    value: Math.tanh(dot(net.value, hidden)),
+    logits: features.map((row, i) => policyShare === 1 ? dot(row, weights) :
+      policyShare * dot(row, weights) + (1 - policyShare) * cnn[i]),
+    onlineShare,
+    policyShare,
+    value,
   };
 }
 function softmax(arr) {
@@ -105,11 +122,11 @@ function softmax(arr) {
   return weights.map((w) => w / s);
 }
 export function update(net, example, rate = 0.015) {
-  const { hidden, logits, value } = forward(net, example);
+  const { hidden, logits, value, onlineShare, policyShare } = forward(net, example);
   const prob = softmax(logits);
   const grad = vector(M, () => 0);
   for (let i = 0; i < prob.length; i++) {
-    const diff = example.target[i] - prob[i];
+    const diff = (example.target[i] - prob[i]) * policyShare;
     for (let j = 0; j < M; j++) grad[j] += diff * example.features[i][j];
   }
   const back = Array(H + 1).fill(0);
@@ -121,7 +138,7 @@ export function update(net, example, rate = 0.015) {
   }
   apply(
     net.value,
-    example.reward == null ? 0 : (example.reward - value) * (1 - value * value),
+    example.reward == null ? 0 : onlineShare * (example.reward - value) * (1 - value * value),
     hidden,
     true,
   );
@@ -158,19 +175,30 @@ export function treeSearch(
   const root = { n: 0, sum: 0 },
     end = performance.now() + ms;
   const enhanced = net.search44 === true;
+  const accumulator = null;
+  let consultations = 0;
   const table = new Map();
   let hits = 0,
     predictions = 0;
   function visit(node, depth) {
     node.n++;
-    if (board.isCheckmate()) return -1;
-    if (board.isDraw()) return 0;
+    if (!net.search56) {
+      if (board.isCheckmate()) return -1;
+      if (board.isDraw()) return 0;
+    } else if (node.terminal !== undefined) return node.terminal;
     if (!node.children) {
       // Account for the fifty-move rule when reusing evaluations.
       const key = enhanced
         ? board.hash() + ":" + board._halfMoves
         : board.hash();
-      const entry = table.get(key);
+      const entry = net.search56 && depth < 2 ? null : table.get(key);
+      // A node has one fixed history. Never cache a repetition across paths.
+      const moves = entry ? null : board.moves({ verbose: true });
+      if (net.search56) {
+        if (!entry && !moves.length) return (node.terminal = board.inCheck() ? -1 : 0);
+        if (board.isDrawByFiftyMoves() || board.isThreefoldRepetition() ||
+            board.isInsufficientMaterial()) return (node.terminal = 0);
+      }
       if (entry) {
         hits++;
         node.children = entry.edges.map((e) => ({ ...e, n: 0, sum: 0 }));
@@ -178,8 +206,7 @@ export function treeSearch(
         if (enhanced) node.initial = entry.value;
         return entry.value;
       }
-      const moves = board.moves({ verbose: true }),
-        input = sample(board, moves);
+      const input = sample(board, moves, net, accumulator, depth);
       const out = forward(net, input);
       const base = policy && depth === 0 ? policy(board, moves) : null;
       if (style && depth % 2) {
@@ -190,12 +217,15 @@ export function treeSearch(
             if (i >= 0) out.logits[i] += Math.min(3, Math.log1p(r.n) * 1.5);
           }
       }
-      const pred =
-        net.distilled && (!depth || (depth === 1 && predictions < 5))
-          ? (predictions++, !depth && neural ? neural : spatial(board))
-          : null;
+      let pred = null;
+      if (net.distilled && (!depth || (depth === 1 && predictions < 5))) {
+        predictions++;
+        const compute = () => !depth && neural ? neural : spatial(board);
+        pred = compute();
+      }
       const bonus =
-        pred && (!depth || enhanced) ? guide(board, moves, pred) : null;
+        pred && (!depth || enhanced) ? guide(board, moves, pred, net.search50) : null;
+      const positional = null;
       if (enhanced && depth > 1) {
         const material = Math.tanh((input.x[13] * 10) / 4);
         out.value = 0.78 * out.value + 0.22 * material;
@@ -206,7 +236,8 @@ export function treeSearch(
             (base ? v * 0.45 + base[i] * 0.85 : v) +
             (bonus?.[i] || 0) * (depth ? 0.55 : 1) +
             (enhanced ? forcingBonus(moves[i]) : 0) +
-            (!depth && branch ? 0.14 * Math.sin((i + 1) * branch * 9) : 0),
+            (positional?.[i] ?? 0) +
+            (!depth && branch && !net.parallel79 ? 0.14 * Math.sin((i + 1) * branch * 9) : 0),
         ),
       );
       if (net.distilled && depth === 1) {
@@ -242,18 +273,22 @@ export function treeSearch(
     if (!next) {
       let best = -Infinity;
       for (const edge of node.children) {
+        if (net.search50 && edge.mate) continue;
         const s = score(edge);
         if (s > best) {
           best = s;
           next = edge;
         }
       }
+      if (!next) return -1;
     }
     board.move(next.move);
+    accumulator?.push(board._history.at(-1).move);
     let v;
     try {
       v = -visit(next, depth + 1);
     } finally {
+      accumulator?.pop();
       board.undo();
     }
     if (net.distilled && !depth && next.swing < -0.5 && v < 1)
@@ -263,25 +298,50 @@ export function treeSearch(
   }
   visit(root, 0);
   if (!root.children) return null;
-  for (let i = 0; i < simulations && (!i || performance.now() < end); i++) {
+  const reused = 0;
+  const reserve = 0;
+  const searchEnd = end - reserve;
+  for (let i = 0; i < simulations && (!i || performance.now() < searchEnd); i++) {
     if (enhanced && root.mate && i > 0) break;
     visit(root, 0);
   }
   const edges = root.children;
+  const tacticalEnd = net.search57 ? end - reserve * 0.6 : end;
   const weights =
-    net.safety && !explore ? tacticalVotes(board, edges, end, enhanced) : null;
-  const votes = weights ?? edges.map((e) => e.n);
-  const best = edges[votes.indexOf(Math.max(...votes))];
-  const target = edges.map((c) => c.n / (root.n - 1));
+    net.safety && !explore ? tacticalVotes(board, edges, tacticalEnd, enhanced, net.search50) : null;
+  const original = weights ?? edges.map(e => e.n);
+  const analysis = null;
+  const verified = null;
+  const votes = verified ?? original;
+  // A visited child with mate gives the opponent an immediate win.
+  // Keep raw visit counts for diagnostics, but never train on that blunder.
+  const refuted = edges.filter(e=>e.mate).map(e=>e.move.lan);
+  const viable = edges.some(e=>!e.mate);
+  const allowed = e => root.mate ? e===root.mate : !viable || !e.mate;
+  const eligible = edges.filter(allowed);
+  let best = eligible[0], high = -Infinity;
+  edges.forEach((edge,i)=>{
+    if(allowed(edge) && votes[i]>high){best=edge;high=votes[i];}
+  });
+  const visits = eligible.reduce((sum,e)=>sum+e.n,0);
+  const target = edges.map(e=>!allowed(e)?0:visits?e.n/visits:1/eligible.length);
+  if (verified) {
+    const total = verified.reduce((sum, v, i) => sum + (allowed(edges[i]) ? v : 0), 0);
+    for (let i = 0; i < target.length; i++) target[i] = allowed(edges[i]) ? verified[i] / total : 0;
+  }
   let draw = rng();
   const played = explore
-    ? edges.find((c, i) => (draw -= target[i]) <= 0) || best
+    ? edges.find((c, i) => target[i]>0 && (draw -= target[i]) <= 0) || best
     : best;
   return {
     move: played.move.lan,
-    visits: root.n - 1,
-    hits,
-    ranking: weights ? edges.map((c, i) => [c.move.lan, votes[i]]) : undefined,
+    refuted,
+    mate: root.mate?.move.lan,
+    visits: root.n - 1 - reused,
+    reused,
+    hits: hits + (analysis?.hits ?? 0),
+    depth: analysis?.depth,
+    ranking: (verified || weights) ? edges.map((c, i) => [c.move.lan, votes[i]]) : undefined,
     counts: edges.map((c) => [c.move.lan, c.n]),
     example: { ...root.input, target },
   };

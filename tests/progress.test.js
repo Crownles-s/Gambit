@@ -3,7 +3,7 @@ import test from "node:test";
 import { Chess } from "chess.js";
 import { digest, practiceStats, trends } from "../src/progress.js";
 import { readFileSync, readdirSync } from "node:fs";
-test("release has two bundled choices, no retired MCTS snapshots", () => {
+test("release has twenty engine choices, no retired MCTS snapshots", () => {
   const html = readFileSync("index.html", "utf8")
     .split('id="treeChoice"')[1]
     .split("</select>")[0];

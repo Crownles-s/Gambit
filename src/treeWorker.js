@@ -1,24 +1,68 @@
+import { positionPhase } from "./phase.js";
 import { FastBoard as Chess } from "./fastBoard.js";
-import { treeSearch, update } from "./tree.js";
-let answer;
+import { fitSelfPlay } from "./selfPlay.js";
+import { treeSearch } from "./tree.js";
+import { teacherPlan, applyTeacher } from "./autopilot.js";
+let paused,
+  resume,
+  answer,
+  autopilot,
+  quietTraining = true;
 self.onmessage = async ({ data: net }) => {
-  if(net.reply){answer?.(net.move);return}
+  if (typeof net.pause === "boolean") {
+    if (net.pause && !paused)
+      paused = new Promise((resolve) => {
+        resume = resolve;
+      });
+    if (!net.pause) {
+      resume?.();
+      paused = resume = null;
+    }
+    return;
+  }
+  if (typeof net.quietTraining === "boolean") {
+    quietTraining = net.quietTraining;
+    autopilot = net.autopilot;
+    return;
+  }
+  if (net.reply) {
+    answer?.(net);
+    answer = undefined;
+    return;
+  }
+  const { model, focus } = net;
   const board = new Chess(),
     trace = [];
   while (!board.isGameOver() && trace.length < 160) {
-    let { move, example, counts } = treeSearch(board, net, {
+    await new Promise((resolve) => setTimeout(resolve, quietTraining ? 30 : 0));
+    if (paused) await paused;
+    let { move, example, counts, mate } = treeSearch(board, model, {
       simulations: 16,
       explore: trace.length < 32,
     });
-    const fen=board.fen();
-    if(fen.split(" ")[0].replace(/[^a-z]/gi,"").length<=7){
-      const best=await new Promise(resolve=>{answer=resolve;self.postMessage({probe:fen})});
-      if(best && counts.some(([lan])=>lan===best)){
-        move=best;
-        example.target=counts.map(([lan])=>Number(lan===move));
+    const fen = board.fen();
+    let solved = !!mate;
+    if (fen.split(" ")[0].replace(/[^a-z]/gi, "").length <= 7) {
+      const { move: best } = await new Promise((resolve) => {
+        answer = resolve;
+        self.postMessage({ probe: fen });
+      });
+      if (best && counts.some(([lan]) => lan === best)) {
+        move = best;
+        solved = true;
+        example.target = counts.map(([lan]) => Number(lan === move));
       }
     }
-    trace.push({ ...example, side: board.turn() });
+    trace.push({
+      ...example,
+      fen,
+      phase: positionPhase(fen),
+      moves: counts.map(([move]) => move),
+      played: move,
+      exact: solved || (!model.hybrid65 && fen.split(" ")[0].replace(/[^a-z]/gi, "").length <= 7),
+      position: fen.split(" ").slice(0, 4).join(" "),
+      side: board.turn(),
+    });
     board.move(move);
     self.postMessage({ ply: trace.length, san: move });
   }
@@ -27,7 +71,7 @@ self.onmessage = async ({ data: net }) => {
       ? "b"
       : "w"
     : null;
-  for (const row of trace.reverse()) {
+  for (const row of trace) {
     row.reward = winner
       ? row.side === winner
         ? 1
@@ -35,11 +79,26 @@ self.onmessage = async ({ data: net }) => {
       : board.isDraw()
         ? 0
         : null;
-    update(net, row, net.search44 ? 0.0003 : 0.007);
   }
-  net.games++;
+  if (autopilot) {
+    const plan = teacherPlan(trace, focus, model.search592, model.hybrid65, model.learn74);
+    for (const [i, row] of plan.entries()) {
+      if (paused) await paused;
+      const { move, score } = await new Promise((resolve) => {
+        answer = resolve;
+        self.postMessage({ teach: row.fen, index: i + 1, total: plan.length });
+      });
+      applyTeacher(row, move, score);
+    }
+  }
+  const result = fitSelfPlay(model, trace, focus, net.round);
+  if (autopilot && (!result.report.checked || !result.report.taught)) {
+    result.report.accepted = false;
+    result.report.insufficient = true;
+    delete result.net;
+  }
   self.postMessage({
-    net,
+    ...result,
     result: winner
       ? winner === "w"
         ? "White wins"

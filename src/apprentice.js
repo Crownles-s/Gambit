@@ -1,4 +1,6 @@
 // Small per-game candidates. The live players never see a candidate while it is being fitted.
+import {teacherValue} from "./autopilot.js";
+import {compareValues} from "./selfPlay.js";
 import {FastBoard} from "./fastBoard.js";
 import {sample,update,predictTree,validNet} from "./tree.js";
 
@@ -60,13 +62,22 @@ export async function studyGame(rows,policy,network,active){
  }
  if(network&&examples.length>=10){
   const copy=structuredClone(network);
-  const data=examples.map(({b,moves,index})=>({...sample(b,moves),index,target:moves.map((_,k)=>+(k===index)),reward:null}));
+  const data=examples.map(({b,moves,index,r})=>{
+   const reward=teacherValue(r.score);
+   return {...sample(b,moves,network),index,target:moves.map((_,k)=>+(k===index)),reward,teacherValue:reward};
+  });
   const check=data.filter((_,i)=>i%5===4);
   const score=net=>check.map(ex=>evaluate(predictTree(net,ex).logits,ex.index));
   const before=score(network);
   for(const [i,ex] of data.entries())if(i%5!==4)update(copy,ex,.00035);
   result.tree=assessment(before,score(copy));
-  if(result.tree.accepted&&validNet(copy)){
+  const value=compareValues(network,copy,check);
+  if(value){
+   result.tree.value=value;
+   result.tree.accepted &&= value.after<=value.before;
+  }
+  result.tree.accepted &&=validNet(copy);
+  if(result.tree.accepted){
    copy.coached=(network.coached||0)+data.length-check.length;
    result.network=copy;
   }

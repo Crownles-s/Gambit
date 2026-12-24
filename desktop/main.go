@@ -29,6 +29,9 @@ func atomicWrite(dst string, data []byte) error {
 	}
 	defer os.Remove(tmp.Name())
 	_, err = tmp.Write(data)
+	if err == nil {
+		err = tmp.Sync()
+	}
 	closed := tmp.Close()
 	if err != nil {
 		return err
@@ -37,4 +40,22 @@ func atomicWrite(dst string, data []byte) error {
 		return closed
 	}
 	return os.Rename(tmp.Name(), dst)
+}
+
+func writeDiagnostic(dir, line string) {
+	if os.MkdirAll(dir, 0700) != nil {
+		return
+	}
+	path := filepath.Join(dir, "diagnostics.log")
+	if info, err := os.Stat(path); err == nil && info.Size()+int64(len(line)) > 256*1024 {
+		if os.Rename(path, path+".1") != nil {
+			return
+		}
+	}
+	f, err := os.OpenFile(path, os.O_CREATE|os.O_APPEND|os.O_WRONLY, 0600)
+	if err != nil {
+		return
+	}
+	defer f.Close()
+	_, _ = f.WriteString(line)
 }

@@ -4,7 +4,8 @@ import "./tablePanel.js";
 import { localTable } from "./syzygy.js";
 import { adorn } from "./court.js";
 import {preparation} from "./preparation.js";
-import { recover } from "./recovery.js";
+import { workerCount } from "./parallel.js";
+import { recover, saveDuel, duelRows } from "./recovery.js";
 import {lichessPanel} from "./lichessPanel.js";
 import { preview, possible, consume } from "./premove.js";
 import { budget as searchBudget, combine } from "./parallel.js";
@@ -111,7 +112,7 @@ const pieces = {
 const levels = {
   tree: "Experimental · A policy and value network guides Monte Carlo tree search. Train it under Train → Neural self-play.",
   adaptive:
-    "Jonathan adjusts move priorities to your opening replies, checks and captures. Stockfish Lite checks his tactics.",
+    "Jonathan adapts to your opening replies, checks and captures. Versions 7.0 and later check tactics independently. Earlier versions use Stockfish Lite.",
   elo: "Estimated strength. Lower levels use the learned policy. Higher levels add Stockfish assistance. Max removes the strength limit.",
   gentle:
     "Jonathan follows the neural network and takes any immediate checkmate.",
@@ -146,6 +147,7 @@ const storage = {
   write(key, value) {
     try {
       localStorage.setItem("vg-" + key, JSON.stringify(value));
+      return true;
     } catch {
       /* Private browsing can disable storage. */
     }
@@ -394,12 +396,11 @@ function save(moves=history()) {
     resigned,
     startPly,
   };
-  storage.write(scope("game"),snapshot);
-  storage.write(scope("recovery"),snapshot);
+  el("saveWarning").hidden = saveDuel(storage, scope, snapshot);
 }
 setInterval(()=>{if(playing() && clock?.at!=null && !done())save()},5000);
 window.addEventListener("pagehide",()=>{if(playing()&&started)save()});
-const restored = recover([storage.read(scope("game")),storage.read(scope("recovery"))],levels);
+const restored = recover(duelRows(storage, scope),levels);
 if(restored){
     const {previous}=restored;
     game = restored.game;
@@ -696,7 +697,7 @@ function render(move) {
       fade.onfinish=()=>victim.remove();
     }
     travel(move.from, move.to);
-    if(move.promotion && prefs.flourish) squareCell(move.to).animate([{boxShadow:"inset 0 0 0 6px #ffe5a0"},{boxShadow:"inset 0 0 0 0 transparent"}],{duration:520});
+    if(move.promotion && prefs.flourish && !quiet()) squareCell(move.to).animate([{boxShadow:"inset 0 0 0 6px #ffe5a0"},{boxShadow:"inset 0 0 0 0 transparent"}],{duration:520});
     if (move.isKingsideCastle()) travel("h" + move.to[1], "f" + move.to[1]);
     if (move.isQueensideCastle()) travel("a" + move.to[1], "d" + move.to[1]);
   }
@@ -1082,20 +1083,18 @@ async function respond() {
       game.inCheck(),
       history().length,
     );
-    const threads =
-      level === "tree" && limit > 350
-        ? Math.min(
-            3,
-            Math.max(1, Math.floor((navigator.hardwareConcurrency || 2) / 2)),
-          )
-        : 1;
+    const threads = workerCount(level, limit, navigator.hardwareConcurrency, prefs);
     const results = [];
-    let doneSearch = false,
+    let primaryFinished = false, doneSearch = false,
       timer;
     const finishSearch = () => {
       if (doneSearch || id !== request || !results.length) return;
       doneSearch = true;
       clearTimeout(timer);
+      if (!primaryFinished) {
+        worker?.terminate();
+        worker = null;
+      }
       for (const h of helpers) h.terminate();
       helpers = [];
       receive({ data: combine(results) });
@@ -1107,15 +1106,16 @@ async function respond() {
         fail();
         return;
       }
-      if (level === "tree")
+      if (level === "tree" || payload.net?.dual70)
         engineNote =
           "MCTS · " +
           data.visits +
           " simulations · " +
+          (data.depth ? "search depth " + data.depth + " · " : "") +
           (data.workers || 1) +
-          " threads" +
+          (data.workers > 1 ? " workers" : " worker") +
           (data.gpu ? " · WebGPU" : "");
-      if (level === "classic" || level === "adaptive") {
+      if (level === "classic" || (level === "adaptive" && !payload.net?.dual70)) {
         try {
           if (!engine) {
             engine = new LocalEngine(true);
@@ -1148,9 +1148,11 @@ async function respond() {
           engineNote = "Tactical check unavailable · neural policy";
         }
       }
-      if(level==="tree" && lessons.correction(game) && !game.moves().some(m=>m.endsWith("#"))){
-        data.move=lessons.correction(game);
-        engineNote="MCTS · recalled a Stockfish correction";
+      if (data.mateIn === 2) engineNote = "MCTS \u00b7 forced mate in two";
+      const correction = level === "tree" && !payload.net?.dual70 && !data.mate && lessons.correction(game, data.refuted);
+      if (correction) {
+        data.move = correction;
+        engineNote = "MCTS · recalled a Stockfish correction";
       }
       setTimeout(
         () => {
@@ -1167,18 +1169,20 @@ async function respond() {
       );
     };
     const payload = {
+      gpu: prefs.gpu !== false && prefs.power !== 'Battery',
       budget: limit,
       id,
       level,
       moves: history(),
       net: level === "tree" || level === "adaptive" ? currentNet() : undefined,
       style: level === "adaptive" ? player().style : undefined,
+      personality: currentNet.personality(),
       preferred,
       corrected: lessons.records.get(
         game.fen().split(" ").slice(0, 5).join(" "),
       )?.correction,
       profile: database.forWorker(worker),
-      examples: lessons.list().slice(-96),
+      examples: lessons.curriculum(),
       url: asset("./policy.bin"),
     };
     const collect = ({ data }) => {
@@ -1192,7 +1196,10 @@ async function respond() {
       if (results.length >= threads) finishSearch();
       else timer ??= setTimeout(finishSearch, 120);
     };
-    worker.onmessage = threads > 1 ? collect : receive;
+    worker.onmessage = threads > 1 ? (event) => {
+      if (event.data.id === id) primaryFinished = true;
+      collect(event);
+    } : receive;
     worker.postMessage(payload);
     for (let i = 1; i < threads; i++) {
       try {
@@ -1495,7 +1502,7 @@ let trainer;
 function countLessons() {
   el("memoryCount").textContent =
     lessons.records.size +
-    " / 2,048 positions · " +
+    " / 2,048 positions · " + lessons.recurring() + " repeated corrections · " + lessons.costly() + " mate or 300+ cp errors · " +
     (saved ? "on this device" : "session only");
   el("forget").disabled = el("backup").disabled =
     !!trainer || !lessons.records.size;
@@ -1861,7 +1868,7 @@ learnFinished(remember);
 
 const reviewSaved = (text) =>
   importGame(text, (board) => (book ? identify(board, book)?.ply || 0 : 0));
-vault(() => pending || !!trainer || database.active());
+vault(() => pending || !!trainer || database.active() || currentNet.busy());
 setupFriends(reviewSaved);
 setupArena({
   currentNet,

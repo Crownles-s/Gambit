@@ -1,16 +1,9 @@
+import {positionPhase} from "./phase.js";
 import { Chess } from "chess.js";
 import { lesson } from "./coach.js";
 
 export function phase(row) {
-  const [pieces, , , , , number] = row.played.before.split(" ");
-  let force = 0;
-  for (const piece of pieces.toLowerCase())
-    force += { q: 9, r: 5, b: 3, n: 3 }[piece] || 0;
-  return force <= 14
-    ? "Ending"
-    : row.book || Number(number) <= 10
-      ? "Opening"
-      : "Middle";
+  return positionPhase(row.played.before,row.book);
 }
 export function turningPoints(rows, color) {
   return rows

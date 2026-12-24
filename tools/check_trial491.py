@@ -13,8 +13,11 @@ with sync_playwright() as runner:
     page.goto(Path("dist/Gambit.html").resolve().as_uri())
     page.click("#train")
     page.click("#treePanel > summary")
-    assert str(report["training"]["elo"]) in page.inner_text("#treeResult")
-    page.click("#treePanel details > summary")
+    current = json.loads(Path("docs/local60/results.json").read_text())["models"]
+    for model in current.values():
+        assert f'{model["points"]}/500' in page.inner_text("#treeResult")
+    page.click("#treePanel details:has(#treeCalibration) > summary")
+    assert str(report["training"]["elo"]) in page.inner_text("#treeCalibration")
     assert "Stockfish 19 Lite" in page.inner_text("#treeCalibration")
     page.click("#training .close")
     page.click("#play")

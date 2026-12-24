@@ -1,0 +1,26 @@
+{
+  "openings": 250,
+  "simulations": 8,
+  "stockfishLite": {
+    "elo": 1400,
+    "nodes": 500
+  },
+  "models": {
+    "champion": {
+      "path": "src/treeWeights.json",
+      "sha256": "1c6665847059ada36b3c7a7681108fafcb455e0d74b0b2216dead73de6064b74",
+      "wins": 119,
+      "draws": 82,
+      "losses": 299,
+      "points": 160
+    },
+    "student": {
+      "path": "models/mcts-v4.5.json",
+      "sha256": "f533c8ea9b7b89275ec1dcd66dddd6306f04a274acd6de5e893c4384c806787a",
+      "wins": 272,
+      "draws": 71,
+      "losses": 157,
+      "points": 307.5
+    }
+  }
+}

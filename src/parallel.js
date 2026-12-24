@@ -9,16 +9,40 @@ export function budget(ms, inc, legal, check, ply) {
     ),
   );
 }
+export function workerCount(level, budget, cores, prefs) {
+  if (level !== "tree" || budget <= 350 || prefs.power === "Battery") return 1;
+  const cap = ["1", "2", "3"].includes(prefs.workers)
+    ? Number(prefs.workers)
+    : 3;
+  return Math.min(cap, Math.max(1, Math.floor((cores || 2) / 2)));
+}
+
 export function combine(rows) {
   const totals = new Map();
-  for (const row of rows)
-    for (const [move, n] of row.ranking ?? row.counts)
-      totals.set(move, (totals.get(move) || 0) + n);
+  for (const row of rows) {
+    const votes = row.ranking ?? row.counts;
+    // A sharp tactical score and a raw visit count have different scales.
+    // Allocate each worker influence in proportion to its completed visits.
+    const sum = row.normalize ? votes.reduce((s, item) => s + item[1], 0) : 0;
+    const scale = sum > 0 ? Math.max(1, row.visits) / sum : 1;
+    for (const [move, n] of votes)
+      totals.set(move, (totals.get(move) || 0) + n * scale);
+  }
+  const refuted = new Set(rows.flatMap((row) => row.refuted ?? []));
+  const win = rows.find(row => row.mate);
+  const order = [...totals].sort((a, b) => b[1] - a[1]);
   return {
     ...rows[0],
+    refuted: [...refuted],
+    mate: win?.mate,
+    mateIn: win?.mateIn,
     gpu: rows.some((r) => r.gpu),
-    move: [...totals].sort((a, b) => b[1] - a[1])[0][0],
+    tacticalNodes: rows.reduce((n,r) => n+(r.tacticalNodes ?? 0),0),
+    move:
+      win?.mate ??
+      (order.find(([m]) => !refuted.has(m)) ?? order[0])[0],
     visits: rows.reduce((n, r) => n + r.visits, 0),
+    depth: Math.max(...rows.map(r => r.depth ?? 0)) || undefined,
     workers: rows.length,
   };
 }

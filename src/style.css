@@ -2880,3 +2880,41 @@ body #setup.gameScreen[open]{--content:896px;container-type:inline-size}
  #setup .banners{display:none}
  #setup .close:first-of-type{top:20px;left:16px}
 }
+
+/* Keep the active controls within reach even with a full training history. */
+#treePanel .treeActions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-block: 14px;
+}
+#treePanel .treeActions button {
+  flex: 1 1 9rem;
+  min-height: 42px;
+  white-space: normal;
+}
+#treePanel #treeTrain {
+  background: #e4b274;
+  color: #28160f;
+}
+#treePanel #treeTrain:hover { background: #ffcf90; }
+#treePanel :is(select, button, #treeLog):focus-visible {
+  outline: 2px solid var(--gold);
+  outline-offset: 3px;
+}
+#treePanel label { display: block; margin-block: 12px 6px; }
+#treePanel select { max-width: 100%; }
+#treePanel #treeNote { color: var(--gold); min-height: 3em; }
+#treePanel #treeProgress:empty { display: none; }
+#treePhases, #treeLog {
+  text-align: left;
+  font: 14px/1.55 "DM Sans", sans-serif;
+  overflow-wrap: anywhere;
+  padding-inline-start: 1.75rem;
+}
+#treeLog {
+  max-height: min(40dvh, 22rem);
+  overflow-y: auto;
+}
+#treeLog li { padding: 8px 0; border-top: 1px solid var(--border); }
+#treeHistory { margin-block: 12px; }

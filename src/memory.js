@@ -1,5 +1,19 @@
 // Include the halfmove clock because endgame move values can depend on it.
 export const position = (game) => game.fen().split(" ").slice(0, 5).join(" ");
+const frequency = (item) =>
+  item?.correction
+    ? Number.isSafeInteger(item.repeats) && item.repeats > 0
+      ? Math.min(item.repeats, 1000000)
+      : 1
+    : 0;
+const severity = (item) =>
+  item?.mateError === true
+    ? 1000
+    : Number.isSafeInteger(item?.lossCp)
+      ? Math.min(999, Math.max(0, item.lossCp))
+      : 0;
+const priority = (item) =>
+  item?.correction ? frequency(item) + severity(item) / 100 : 0;
 const capacity = 2048;
 export class Lessons {
   constructor(rows) {
@@ -24,13 +38,40 @@ export class Lessons {
       ? item.move
       : null;
   }
-  correction(game) {
-    return this.records.get(position(game))?.correction ? this.lookup(game) : null;
+  correction(game, refuted = []) {
+    const entry = this.records.get(position(game));
+    if (!entry?.correction || refuted.includes(entry.move)) return null;
+    const moves = game.moves({ verbose: true });
+    const match = moves.find(m => m.lan === entry.move);
+    if (!match) return null;
+    if (match.san.endsWith("#")) return match.lan;
+    if (moves.some(m => m.san.endsWith("#"))) return null;
+    // A shallow search might never have visited this saved line.
+    game.move(match);
+    try {
+      return game.moves().some(san => san.endsWith("#")) ? null : match.lan;
+    } finally {
+      game.undo();
+    }
   }
   learn(game, result) {
     const { move, depth, nodes, full } = result;
-    if (depth < 4 || !game.moves({ verbose: true }).some((m) => m.lan === move))
+    if (
+      !Number.isInteger(depth) ||
+      depth < 4 ||
+      !Number.isFinite(nodes) ||
+      nodes < 1 ||
+      !game.moves({ verbose: true }).some((m) => m.lan === move)
+    )
       return false;
+    const old = this.records.get(position(game));
+    if (result.correction === true && old?.correction && old.move === move) {
+      old.repeats = frequency(old) + 1;
+      if (result.mateError === true) old.mateError = true;
+      else if (severity(result) > severity(old)) old.lossCp = severity(result);
+      this.accept({ ...result, fen: old.fen });
+      return true;
+    }
     return this.accept({
       fen: position(game),
       move,
@@ -38,10 +79,23 @@ export class Lessons {
       nodes,
       full,
       correction: result.correction === true,
+      lossCp: result.lossCp,
+      mateError: result.mateError,
       replaces: result.replaces,
     });
   }
-  accept({ fen, move, depth, nodes, full, correction = false, replaces }) {
+  accept({
+    fen,
+    move,
+    depth,
+    nodes,
+    full,
+    correction = false,
+    replaces,
+    lossCp,
+    mateError,
+    repeats,
+  }) {
     const old = this.records.get(fen);
     if (
       old?.correction &&
@@ -51,7 +105,27 @@ export class Lessons {
     )
       return false;
     correction = correction || !!(old?.correction && old.move === move);
+    const same = old?.move === move;
+    const impact = Math.max(
+      same ? severity(old) : 0,
+      severity({ lossCp, mateError }),
+    );
+    const count = Math.max(
+      same ? frequency(old) : 0,
+      frequency({ correction, repeats }),
+    );
+    const metadata = correction
+      ? {
+          ...(impact === 1000
+            ? { mateError: true }
+            : impact
+              ? { lossCp: impact }
+              : {}),
+          ...(count > 1 ? { repeats: count } : {}),
+        }
+      : {};
     if (old && correction && !old.correction && old.move === move) {
+      Object.assign(old, metadata);
       old.correction = true;
       return true;
     }
@@ -70,21 +144,43 @@ export class Lessons {
     )
       return false;
     this.records.delete(fen);
-    this.records.set(fen, { fen, move, depth, nodes, full, correction });
+    this.records.set(fen, {
+      fen,
+      move,
+      depth,
+      nodes,
+      full,
+      correction,
+      ...metadata,
+    });
     if (this.records.size > capacity) {
-      // Evict the oldest of the shallowest searches.
+      // Protect recurring and costly errors before comparing depth.
       let victim;
       for (const item of this.records.values())
         if (
           !victim ||
-          Number(item.correction) < Number(victim.correction) ||
-          (item.correction === victim.correction && item.depth < victim.depth)
+          priority(item) < priority(victim) ||
+          (priority(item) === priority(victim) && item.depth < victim.depth)
         )
           victim = item;
       this.records.delete(victim.fen);
       if (victim.fen === fen) return false;
     }
     return true;
+  }
+  curriculum(limit = 96) {
+    // Stable ordering keeps newer lessons last among equally frequent mistakes.
+    return this.list()
+      .sort((a, b) => priority(a) - priority(b))
+      .slice(-limit);
+  }
+  costly() {
+    return this.list().filter(
+      (item) => item.correction && severity(item) >= 300,
+    ).length;
+  }
+  recurring() {
+    return this.list().filter((item) => frequency(item) > 1).length;
   }
   list() {
     return [...this.records.values()];
@@ -126,6 +222,12 @@ export async function importLessons(doc, Chess) {
       })
     )
       throw Error("Invalid position");
+    if (entry.correction === true) {
+      const saved = result.records.get(fen);
+      if (frequency(entry) > 1) saved.repeats = frequency(entry);
+      if (entry.mateError === true) saved.mateError = true;
+      else if (severity(entry)) saved.lossCp = severity(entry);
+    }
     if (i % 32 === 31) await new Promise((resolve) => setTimeout(resolve, 0));
   }
   return result;

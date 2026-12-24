@@ -6,7 +6,7 @@ import { FastBoard } from "./treeFast.js";
 import { treeSearch, validNet } from "../src/tree.js";
 import { loadPolicy } from "../src/policy.js";
 import { endingMove } from "../src/endings.js";
-import { limits } from "../src/strength.js";
+
 const [weights, out, offset = "0", stride = "1"] = process.argv.slice(2);
 const net = JSON.parse(readFileSync(weights));
 if (!validNet(net)) throw Error("Invalid weights");
@@ -51,7 +51,8 @@ try {
     const opening = moves.length;
 
     const color = i % 2 ? "b" : "w";
-    const { elo } = limits(levels[(i >> 1) % levels.length]);
+    // Trial settings are native UCI ratings, independent of the duel menu.
+    const elo = levels[(i >> 1) % levels.length];
     if (confirm) send("setoption name UCI_Elo value " + elo);
     send("ucinewgame");
     send("isready");

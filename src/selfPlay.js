@@ -1,0 +1,90 @@
+import { predictTree, update, validNet } from "./tree.js";
+
+import { partition, phases } from "./autopilot.js";
+// Compare the policy to the search visit distribution, including soft targets.
+function loss(net, rows) {
+  let total = 0;
+  for (const row of rows) {
+    const { logits } = predictTree(net, row);
+    const high = Math.max(...logits);
+    const normalizer = Math.log(
+      logits.reduce((s, x) => s + Math.exp(x - high), 0),
+    );
+    total += row.target.reduce(
+      (s, p, i) => s + p * (normalizer + high - logits[i]),
+      0,
+    );
+  }
+  return total / rows.length;
+}
+
+export function compareValues(before, after, rows) {
+  const scored = rows.filter((row) => Number.isFinite(row.teacherValue));
+  if (!scored.length) return null;
+  const mse = (net) =>
+    scored.reduce(
+      (sum, row) => sum + (predictTree(net, row).value - row.teacherValue) ** 2,
+      0,
+    ) / scored.length;
+  return { n: scored.length, before: mse(before), after: mse(after) };
+}
+
+export function fitSelfPlay(net, trace, focus, round = net.games) {
+  const { training, check } = partition(trace, net.hybrid65);
+  return fitCandidate(net,training,check,focus,1);
+}
+
+function fitCandidate(net, training, check, focus, scale) {
+  const reference = check
+    .filter((r) => r.teacher)
+    .map((r) => ({ ...r, target: r.teacher }));
+  const report = { n: check.length, trained: 0, accepted: false };
+  report.taught = training.filter((r) => r.teacher).length;
+  report.checked = reference.length;
+  report.phases = {};
+  for (const row of training) {
+    if (!row.teacher || !phases.includes(row.phase)) continue;
+    const counts = (report.phases[row.phase] ??= { n: 0, misses: 0 });
+    counts.n++;
+    if (row.target[row.teacher.indexOf(1)] < Math.max(...row.target))
+      counts.misses++;
+  }
+  if (!check.length) return { report };
+  const candidate = structuredClone(net);
+  const lessons = training.slice().reverse();
+  for (const row of lessons) {
+    // Give extra weight to teacher corrections in the recurring weak phase.
+    const focused = net.search50 && row.teacher && focus && row.phase === focus &&
+      row.target[row.teacher.indexOf(1)] < Math.max(...row.target);
+    const teacherGap = net.search53 && row.teacher
+      ? Math.max(...row.target) - row.target[row.teacher.indexOf(1)] : 0;
+    const rate = focused ? 0.00045 : net.search44 ? 0.0003 : 0.007;
+    update(
+      candidate,
+      row.teacher
+        ? {
+            ...row,
+            target: row.teacher,
+            reward: row.teacherValue ?? row.reward,
+          }
+        : row,
+      rate * scale * (1 + teacherGap * (net.search592 && row.reward === -1 ? 1 : 0.5)),
+    );
+    report.trained++;
+  }
+  candidate.games++;
+  if (net.search53) report.step = scale;
+  if (!validNet(candidate)) throw Error("Invalid self-play candidate");
+  report.before = loss(net, check);
+  report.after = loss(candidate, check);
+  report.accepted = report.after < report.before - 1e-7;
+  if (reference.length) {
+    report.teacherBefore = loss(net, reference);
+    report.teacherAfter = loss(candidate, reference);
+    report.accepted &&= report.teacherAfter <= report.teacherBefore;
+    report.value = compareValues(net, candidate, reference);
+    if (report.value)
+      report.accepted &&= report.value.after <= report.value.before;
+  }
+  return { report, net:report.accepted ? candidate : undefined };
+}
