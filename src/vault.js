@@ -132,6 +132,7 @@ export function validate(data) {
           "student45",
           "search50",
           "search53",
+          "search56",
           "distilled",
           "residual",
           "trained",

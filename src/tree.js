@@ -1,4 +1,6 @@
 import { hybridVotes } from "./hybrid.js";
+import { encodeValue, valueLogit } from "./value56.js";
+import positionalNet from "../models/value56.json" with { type: "json" };
 import { tacticalVotes, spatial, guide, quiet, gain, exchange, phasePriors } from "./distilled.js";
 // Shared board trunk, scalar value head and position-dependent move weights.
 // All features and rewards are relative to the player about to move.
@@ -13,11 +15,11 @@ function dot(a, b) {
   return total;
 }
 const vector = (n, f) => Array.from({ length: n }, (_, i) => f(i));
-export const defaultNetwork = "search53";
+export const defaultNetwork = "search56";
 const generations = [];
 
 export function networkChoice(saved, hasLocal) {
-  if (["search50", "search53"].includes(saved)) return saved;
+  if (["search50", "search53", "search56"].includes(saved)) return saved;
   if (["trained", "baseline", "residual"].includes(saved)) return "trained";
   if (["student45", "search44", "distilled"].includes(saved)) return "student45";
   return hasLocal ? "local" : defaultNetwork;
@@ -95,6 +97,11 @@ export function sample(board, moves, net, accumulator, depth = 0) {
       +board.isAttacked(m.to, side === "w" ? "b" : "w"),
     ];
   });
+  if (net?.search56) {
+    const compute = () => valueLogit(positionalNet, encodeValue(board));
+    const positional = compute();
+    return { x, features, positional };
+  }
   return { x, features };
 }
 function forward(net, { x, features, positional, cnn }) {
