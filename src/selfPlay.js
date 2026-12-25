@@ -31,7 +31,17 @@ export function compareValues(before, after, rows) {
 
 export function fitSelfPlay(net, trace, focus, round = net.games) {
   const { training, check } = partition(trace, net.hybrid65);
-  return fitCandidate(net,training,check,focus,1);
+  if (!net.search53 || !check.length) return fitCandidate(net, training, check, focus, 1);
+  // Compare a conservative step and a corrective step on identical held-out
+  // examples. Both must independently clear the existing teacher safeguards.
+  const steps=[0.5,1.25];
+  const trials = steps.map(scale => fitCandidate(net, training, check, focus, scale));
+  const metric = r => r.after + (r.teacherAfter ?? 0) + (r.value?.after ?? 0);
+  trials.sort((a, b) => Number(b.report.accepted) - Number(a.report.accepted) ||
+    metric(a.report) - metric(b.report));
+  const winner = trials[0];
+  winner.report.compared = trials.length;
+  return winner;
 }
 
 function fitCandidate(net, training, check, focus, scale) {

@@ -184,8 +184,8 @@ test("mate and large centipawn corrections survive backup and prioritize costly 
 
 import { networkChoice } from "../src/tree.js";
 test("The current network is the default without overriding local training or saved choices", () => {
-  assert.equal(networkChoice(null, false), "search50");
-  assert.equal(networkChoice("local", false), "search50");
+  assert.equal(networkChoice(null, false), "search53");
+  assert.equal(networkChoice("local", false), "search53");
   assert.equal(networkChoice(null, true), "local");
   assert.equal(networkChoice("local", true), "local");
   for (const id of ["trained", "baseline", "residual"])
@@ -435,4 +435,54 @@ test("5.0 reinforces teacher corrections in a recurring weak phase only", () => 
   assert.equal(focused.report.checked, 1);
   assert.ok(focused.report.after < ordinary.report.after);
   assert.equal(net.games, 0);
+});
+
+import { hybridVotes, positionScore } from "../src/hybrid.js";
+
+test("5.3 rejects a poisoned pawn and restores both board adapters", () => {
+  const fen = "3r2k1/8/8/3p4/8/8/8/3Q2K1 w - - 0 1";
+  for (const Board of [Chess, FastBoard]) {
+    const board = new Board(fen);
+    const hash = board.hash();
+    const moves = board.moves({ verbose: true });
+    const edges = ["d1d5", "d1e2"].map(lan => ({
+      move: moves.find(move => move.lan === lan), prior: 0.5,
+    }));
+    assert.equal(hybridVotes(board, edges, [100, 1], 0), null);
+    const scores = hybridVotes(board, edges, [100, 1], Infinity);
+    assert.ok(scores[1] > scores[0]);
+    assert.equal(board.fen(), fen);
+    assert.equal(board.hash(), hash);
+    assert.deepEqual(board.history(), []);
+    assert.equal(board._positionCount.size, 1);
+  }
+});
+
+test("5.3 values king activity in endings and keeps search targets normalized", () => {
+  const active = new Chess("7k/7p/8/8/3K4/8/P7/8 w - - 0 1");
+  const passive = new Chess("7k/7p/8/8/8/8/P7/K7 w - - 0 1");
+  assert.ok(positionScore(active) > positionScore(passive));
+  const model = { ...candidate50, search53: true };
+  const board = new FastBoard();
+  const result = treeSearch(board, model, { simulations: 8 });
+  assert.ok(Math.abs(result.example.target.reduce((a,b) => a+b, 0) - 1) < 1e-10);
+  assert.ok(result.example.target.filter(Boolean).length <= 4);
+  assert.equal(networkChoice("search53", true), "search53");
+  assert.equal(networkChoice("search50", false), "search50");
+});
+
+test("5.3 compares learning steps without updating the original or training on checks", () => {
+  const model = { ...newNet(() => 0.5), search44: true, search50: true, search53: true };
+  const rows = Array.from({ length: 5 }, (_, i) => ({
+    position: String(i), target: [1, 0], teacher: [1, 0],
+    x: Array(16).fill(0), features: [Array(15).fill(1), Array(15).fill(0)],
+  }));
+  const result = fitSelfPlay(model, rows);
+  assert.equal(result.report.compared, 2);
+  assert.equal(result.report.step, 1.25);
+  assert.equal(result.report.trained, 4);
+  assert.equal(result.net.games, 1);
+  rows[4].teacher = [0, 1];
+  assert.equal(fitSelfPlay(model, rows).net, undefined);
+  assert.equal(model.games, 0);
 });

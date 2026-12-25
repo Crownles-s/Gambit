@@ -17,7 +17,8 @@ import { defaultNetwork, networkChoice, validNet } from "./tree.js";
 const el = (id) => document.getElementById(id);
 export function treePanel(storage) {
   // Keep model IDs stable for existing profiles and backups.
-  const models = { trained, student45, search50 };
+  const search53 = { ...search50, search53: true };
+  const models = { trained, student45, search50, search53 };
   function persistNetwork(candidate, fallback, choice) {
     try {
       return saveNetwork(localStorage,candidate,fallback,choice);
@@ -252,7 +253,8 @@ export function treePanel(storage) {
     const model = current();
     let description = "";
     el("treeStyleField").hidden = !model.search592;
-    if (model.search50) description = "5.0 search and fine-tuned network";
+    if (model.search53) description = "5.3 hybrid search and adaptive learning";
+    else if (model.search50) description = "5.0 search and fine-tuned network";
     note.textContent =
       (description ? description + " \u00b7 " : "") +
       (model.extra45

@@ -1,3 +1,4 @@
+import { hybridVotes } from "./hybrid.js";
 import { tacticalVotes, spatial, guide, quiet, gain, exchange, phasePriors } from "./distilled.js";
 // Shared board trunk, scalar value head and position-dependent move weights.
 // All features and rewards are relative to the player about to move.
@@ -12,11 +13,11 @@ function dot(a, b) {
   return total;
 }
 const vector = (n, f) => Array.from({ length: n }, (_, i) => f(i));
-export const defaultNetwork = "search50";
+export const defaultNetwork = "search53";
 const generations = [];
 
 export function networkChoice(saved, hasLocal) {
-  if (["search50"].includes(saved)) return saved;
+  if (["search50", "search53"].includes(saved)) return saved;
   if (["trained", "baseline", "residual"].includes(saved)) return "trained";
   if (["student45", "search44", "distilled"].includes(saved)) return "student45";
   return hasLocal ? "local" : defaultNetwork;
@@ -351,7 +352,7 @@ export function treeSearch(
       };
     }
   }
-  const reserve = 0;
+  const reserve = net.search53 && Number.isFinite(ms) ? ms * 0.22 : 0;
   const searchEnd = end - reserve;
   for (let i = 0; i < simulations && (!i || performance.now() < searchEnd); i++) {
     if (enhanced && root.mate && i > 0) break;
@@ -363,7 +364,10 @@ export function treeSearch(
     net.safety && !explore ? tacticalVotes(board, edges, tacticalEnd, enhanced, net.search50) : null;
   const original = weights ?? edges.map(e => e.n);
   const analysis = null;
-  const verified = null;
+  const verified = analysis?.votes ?? (net.search53 && !root.mate
+    ? hybridVotes(board, edges, original, end, net.search56, {
+        progressive: net.search57, strategic: net.search592, accumulator,
+      }) : null);
   const votes = verified ?? original;
   // A visited child with mate gives the opponent an immediate win.
   // Keep raw visit counts for diagnostics, but never train on that blunder.
