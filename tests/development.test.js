@@ -184,8 +184,8 @@ test("mate and large centipawn corrections survive backup and prioritize costly 
 
 import { networkChoice } from "../src/tree.js";
 test("The current network is the default without overriding local training or saved choices", () => {
-  assert.equal(networkChoice(null, false), "search57");
-  assert.equal(networkChoice("local", false), "search57");
+  assert.equal(networkChoice(null, false), "search592");
+  assert.equal(networkChoice("local", false), "search592");
   assert.equal(networkChoice(null, true), "local");
   assert.equal(networkChoice("local", true), "local");
   for (const id of ["trained", "baseline", "residual"])

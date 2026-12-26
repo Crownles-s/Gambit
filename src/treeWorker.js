@@ -3,6 +3,7 @@ import { FastBoard as Chess } from "./fastBoard.js";
 import { fitSelfPlay } from "./selfPlay.js";
 import { treeSearch } from "./tree.js";
 import { teacherPlan, applyTeacher } from "./autopilot.js";
+import { challenge } from "./challenge.js";
 let paused,
   resume,
   answer,
@@ -96,6 +97,20 @@ self.onmessage = async ({ data: net }) => {
     result.report.accepted = false;
     result.report.insufficient = true;
     delete result.net;
+  }
+  if (model.search592 && result.net) {
+    const match = await challenge(model, result.net, async (score, ply) => {
+      await new Promise(resolve => setTimeout(resolve, quietTraining ? 15 : 0));
+      if (paused) await paused;
+      if (!ply) self.postMessage({
+        challenge: 1 + score.wins + score.losses + score.draws + score.capped,
+      });
+    });
+    result.report.match = match;
+    if (match.losses > match.wins) {
+      result.report.accepted = false;
+      delete result.net;
+    }
   }
   self.postMessage({
     ...result,

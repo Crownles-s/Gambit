@@ -89,7 +89,7 @@ async function setup() {
     return result;
   };
 }
-export async function gpuRoot(board) {
+export async function gpuRoot(board, timeout = 80) {
   if (disabled || busy || !globalThis.navigator?.gpu) return;
   busy = true;
   pipeline ??= setup();
@@ -99,8 +99,13 @@ export async function gpuRoot(board) {
       disabled = true;
     })
     .finally(() => (busy = false));
-  return Promise.race([
-    work,
-    new Promise((resolve) => setTimeout(resolve, 80)),
-  ]);
+  let timer;
+  try {
+    return await Promise.race([
+      work,
+      new Promise(resolve => { timer = setTimeout(resolve, timeout); }),
+    ]);
+  } finally {
+    clearTimeout(timer);
+  }
 }

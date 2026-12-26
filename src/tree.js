@@ -1,5 +1,6 @@
 import { hybridVotes, replyReserve, screenReplies } from "./hybrid.js";
 import { encodeValue, valueLogit } from "./value56.js";
+import { evaluations } from "./evaluationCache.js";
 import positionalNet from "../models/value56.json" with { type: "json" };
 import { tacticalVotes, spatial, guide, quiet, gain, exchange, phasePriors } from "./distilled.js";
 // Shared board trunk, scalar value head and position-dependent move weights.
@@ -15,11 +16,11 @@ function dot(a, b) {
   return total;
 }
 const vector = (n, f) => Array.from({ length: n }, (_, i) => f(i));
-export const defaultNetwork = "search57";
+export const defaultNetwork = "search592";
 const generations = [];
 
 export function networkChoice(saved, hasLocal) {
-  if (["search50", "search53", "search56", "search57"].includes(saved)) return saved;
+  if (["search50", "search53", "search56", "search57", "search592"].includes(saved)) return saved;
   if (["trained", "baseline", "residual"].includes(saved)) return "trained";
   if (["student45", "search44", "distilled"].includes(saved)) return "student45";
   return hasLocal ? "local" : defaultNetwork;
@@ -99,7 +100,8 @@ export function sample(board, moves, net, accumulator, depth = 0) {
   });
   if (net?.search56) {
     const compute = () => valueLogit(positionalNet, encodeValue(board));
-    const positional = compute();
+    const positional = net.search592
+      ? evaluations.read(board.hash(), "value", compute) : compute();
     return { x, features, positional };
   }
   return { x, features };
@@ -267,7 +269,7 @@ export function treeSearch(
       if (net.distilled && (!depth || (depth === 1 && predictions < 5))) {
         predictions++;
         const compute = () => !depth && neural ? neural : spatial(board);
-        pred = compute();
+        pred = net.search592 ? evaluations.read(board.hash(), "spatial", compute) : compute();
       }
       const bonus =
         pred && (!depth || enhanced) ? guide(board, moves, pred, net.search50) : null;

@@ -1,4 +1,5 @@
 import { gpuRoot } from "./gpu34.js";
+import { evaluations } from "./evaluationCache.js";
 import { treeSearch } from "./tree.js";
 import { adapt } from "./stylePlay.js";
 import { Chess } from "chess.js";
@@ -39,7 +40,7 @@ self.onmessage = async ({ data }) => {
     if (data.net) {
       const started = performance.now();
       const budget = level === "adaptive" ? Math.min(800, data.budget ?? 800) : (data.budget ?? 1600);
-      const cached=false;
+      const cached = data.net.search592 && evaluations.spatial(game);
       const accelerated=false;
       const neural =
         !cached && data.gpu !== false && data.net.distilled && !data.branch && data.budget > 300
