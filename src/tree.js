@@ -1,4 +1,4 @@
-import { hybridVotes } from "./hybrid.js";
+import { hybridVotes, replyReserve, screenReplies } from "./hybrid.js";
 import { encodeValue, valueLogit } from "./value56.js";
 import positionalNet from "../models/value56.json" with { type: "json" };
 import { tacticalVotes, spatial, guide, quiet, gain, exchange, phasePriors } from "./distilled.js";
@@ -15,11 +15,11 @@ function dot(a, b) {
   return total;
 }
 const vector = (n, f) => Array.from({ length: n }, (_, i) => f(i));
-export const defaultNetwork = "search56";
+export const defaultNetwork = "search57";
 const generations = [];
 
 export function networkChoice(saved, hasLocal) {
-  if (["search50", "search53", "search56"].includes(saved)) return saved;
+  if (["search50", "search53", "search56", "search57"].includes(saved)) return saved;
   if (["trained", "baseline", "residual"].includes(saved)) return "trained";
   if (["student45", "search44", "distilled"].includes(saved)) return "student45";
   return hasLocal ? "local" : defaultNetwork;
@@ -359,7 +359,7 @@ export function treeSearch(
       };
     }
   }
-  const reserve = net.search53 && Number.isFinite(ms) ? ms * 0.22 : 0;
+  const reserve = net.search57 ? replyReserve(ms, root.children.length) : net.search53 && Number.isFinite(ms) ? ms * 0.22 : 0;
   const searchEnd = end - reserve;
   for (let i = 0; i < simulations && (!i || performance.now() < searchEnd); i++) {
     if (enhanced && root.mate && i > 0) break;
@@ -370,6 +370,7 @@ export function treeSearch(
   const weights =
     net.safety && !explore ? tacticalVotes(board, edges, tacticalEnd, enhanced, net.search50) : null;
   const original = weights ?? edges.map(e => e.n);
+  if (net.search57 && !root.mate) screenReplies(board, edges, original, end);
   const analysis = null;
   const verified = analysis?.votes ?? (net.search53 && !root.mate
     ? hybridVotes(board, edges, original, end, net.search56, {

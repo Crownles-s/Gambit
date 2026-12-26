@@ -100,6 +100,51 @@ export function positionScore(board, search56 = false, strategic = false) {
   return board.turn() === "w" ? score : -score;
 }
 
+// On short clocks protect time for the reply search, especially in crowded
+// positions. Long searches can spend more time gathering MCTS visits.
+export function replyReserve(ms, legal) {
+  if (!Number.isFinite(ms) || legal < 2) return 0;
+  return Math.min(ms * 0.4, 8 + legal * 0.65, ms * 0.18 + 12);
+}
+
+// Tactical re-ranking can introduce a move that MCTS never visited. Verify
+// those finalists before the deeper search and keep any exact refutations.
+export function screenReplies(board, edges, votes, end) {
+  const order = edges.map((_, i) => i).filter(i => !edges[i].mate)
+    .sort((a, b) => votes[b] - votes[a]);
+  let safe = 0;
+  for (const i of order) {
+    if (safe === 4 || performance.now() >= end) return;
+    const edge = edges[i];
+    if (edge.n) {
+      // Already expanded by MCTS. Known mates were filtered above.
+      safe++;
+      continue;
+    }
+    board.move(edge.move);
+    try {
+      if (!board.isDrawByFiftyMoves() && !board.isThreefoldRepetition() &&
+          !board.isInsufficientMaterial()) {
+        for (const reply of board._moves()) {
+          if (performance.now() >= end) return;
+          board._makeMove(reply);
+          try {
+            if (board.isCheckmate()) {
+              edge.mate = true;
+              break;
+            }
+          } finally {
+            board._undoMove();
+          }
+        }
+      }
+      if (!edge.mate) safe++;
+    } finally {
+      board.undo();
+    }
+  }
+}
+
 // Search every opposing reply, then extend captures, promotions and check
 // evasions. Only use candidates whose reply search finished.
 export function hybridVotes(board, edges, votes, end, search56 = false,
