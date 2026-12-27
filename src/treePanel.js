@@ -21,7 +21,8 @@ export function treePanel(storage) {
   const search56 = { ...search53, search56: true };
   const search57 = { ...search56, search57: true };
   const search592 = { ...search57, search592: true };
-  const models = { trained, student45, search50, search53, search56, search57, search592 };
+  const hybrid60 = { ...search592, hybrid60: true };
+  const models = { trained, student45, search50, search53, search56, search57, search592, hybrid60 };
   function persistNetwork(candidate, fallback, choice) {
     try {
       return saveNetwork(localStorage,candidate,fallback,choice);
@@ -256,7 +257,8 @@ export function treePanel(storage) {
     const model = current();
     let description = "";
     el("treeStyleField").hidden = !model.search592;
-    if (model.search592) description = "5.9.2 strategic search and challenger matches";
+    if (model.hybrid60) description = "6.0 NNUE evaluation and CNN move policy";
+    else if (model.search592) description = "5.9.2 strategic search and challenger matches";
     else if (model.search57) description = "5.7 adaptive time and reply checks";
     else if (model.search56) description = "5.6 hybrid search and spatial value network";
     else if (model.search53) description = "5.3 hybrid search and adaptive learning";

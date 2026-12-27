@@ -46,7 +46,7 @@ test("5.7 keeps a completed refutation when the search runs out of nodes", () =>
 });
 
 test("5.7 stays optional and has a legal fallback on an expired clock", () => {
-  assert.equal(networkChoice(null, false), "search592");
+  assert.equal(networkChoice(null, false), "hybrid60");
   assert.equal(networkChoice("search57", true), "search57");
   assert.equal(replyReserve(Infinity, 35), 0);
   assert.equal(replyReserve(80, 1), 0);

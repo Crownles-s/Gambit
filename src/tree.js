@@ -2,6 +2,8 @@ import { hybridVotes, replyReserve, screenReplies } from "./hybrid.js";
 import { encodeValue, valueLogit } from "./value56.js";
 import { evaluations } from "./evaluationCache.js";
 import positionalNet from "../models/value56.json" with { type: "json" };
+import hybrid from "../models/hybrid60.json" with { type: "json" };
+import { Accumulator, convolution, moveSquares, patches } from "./neural60.js";
 import { tacticalVotes, spatial, guide, quiet, gain, exchange, phasePriors } from "./distilled.js";
 // Shared board trunk, scalar value head and position-dependent move weights.
 // All features and rewards are relative to the player about to move.
@@ -16,11 +18,15 @@ function dot(a, b) {
   return total;
 }
 const vector = (n, f) => Array.from({ length: n }, (_, i) => f(i));
-export const defaultNetwork = "search592";
+export const defaultNetwork = "hybrid60";
 const generations = [];
+function valueState(board, net) {
+  const weights = hybrid;
+  return new Accumulator(board, weights);
+}
 
 export function networkChoice(saved, hasLocal) {
-  if (["search50", "search53", "search56", "search57", "search592"].includes(saved)) return saved;
+  if (["search50", "search53", "search56", "search57", "search592", "hybrid60"].includes(saved)) return saved;
   if (["trained", "baseline", "residual"].includes(saved)) return "trained";
   if (["student45", "search44", "distilled"].includes(saved)) return "student45";
   return hasLocal ? "local" : defaultNetwork;
@@ -98,6 +104,16 @@ export function sample(board, moves, net, accumulator, depth = 0) {
       +board.isAttacked(m.to, side === "w" ? "b" : "w"),
     ];
   });
+  if (net?.hybrid60) {
+    const state = accumulator ?? new Accumulator(board, hybrid);
+    const scores = evaluations.read(board.hash(), "cnn60",
+      () => convolution(hybrid, patches(encodeValue(board).active)));
+    const cnn = moves.map(move => {
+      const [from, to] = moveSquares(move, side);
+      return scores[from] + scores[to];
+    });
+    return { x, features, cnn, positional: state.evaluate(board, moves.length) };
+  }
   if (net?.search56) {
     const compute = () => valueLogit(positionalNet, encodeValue(board));
     const positional = net.search592
@@ -223,7 +239,7 @@ export function treeSearch(
   const root = { n: 0, sum: 0 },
     end = performance.now() + ms;
   const enhanced = net.search44 === true;
-  const accumulator = null;
+  const accumulator = net.hybrid60 ? valueState(board,net) : null;
   let consultations = 0;
   const table = new Map();
   let hits = 0,
