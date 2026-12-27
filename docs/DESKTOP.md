@@ -1,4 +1,4 @@
-# Gambit 5.6.0 · Windows 10/11 x64
+# Gambit 6.0.0 · Windows 10/11 x64
 
 Extract the entire Gambit_Desktop.zip folder. Open Gambit-Setup-x64.exe to install or update, or run Gambit-Windows-x64.exe directly. Both contain the same game, opening catalogue, local models and Stockfish 19 Lite. You only need one. The app is unsigned. If the window fails to open, check the [Microsoft Edge WebView2 Evergreen Runtime](https://developer.microsoft.com/microsoft-edge/webview2/) for x64. SHA256SUMS lists the file digests.
 
@@ -28,7 +28,17 @@ The app stores its data under %APPDATA%\GambitChess and uses a dedicated WebView
 
 On Windows, keep the filename **Gambit-Setup-x64.exe** unchanged. Close existing Gambit windows, run setup, choose **Yes** and launch Gambit from Start. The game installs only for your Windows account. Run the same setup file again and choose **No** to remove the installed copy, then confirm. **Cancel** exits without changes. Keep the separate Gambit-Windows-x64.exe if you prefer a portable launch.
 
-When storage is available, Gambit saves the local duel and a mirror after moves. Active timed duels also checkpoint about every five seconds. Reopen the same profile and select **Resume game**. A damaged save falls back to the mirror. The local clock resumes from the checkpoint. Lichess clocks keep running on the server. Clearing site data removes both copies.
+### Local development build
+
+Setup also registers **Gambit Chess** under Windows Settings → Apps → Installed apps for the current account. Removing it keeps the WebView2 profile, local tables and diagnostics. When removing the running executable through Settings, Gambit moves it to a temporary file in %APPDATA%\GambitChess. The next launch or setup verifies its contents before cleanup. If registration or removal fails, close all Gambit windows and retry with the original setup file.
+
+Gambit keeps the current duel, a mirror and up to three earlier move lists per player in WebView2 local storage under %APPDATA%\GambitChess\Profile. Timed duels refresh the clock about every five seconds without rotating an unchanged move list. Reopen the same profile and choose **Resume game**. Gambit tries the latest copies first, skips illegal replays and invalid clocks, and reports when it recovered a backup. A fallback can lose recent moves. Lichess clocks continue on the server.
+
+If a save warning appears, keep the app open, free storage and use **Kingdom → The vault → Back up all**. Clearing site data removes all local recovery points. For damage affecting the whole profile, restore a previously exported vault with **Restore all**. This replaces local players and shared training and clears obsolete duel recovery points.
+
+Startup, setup and native failures are logged to %APPDATA%\GambitChess\diagnostics.log. At 256 KiB the next write rotates the file to diagnostics.log.1, retaining one previous log. Logging failures do not block play. Review paths in logs before sharing them.
+
+Under **Settings → Jonathan**, choose Auto or cap MCTS at one to three workers. Hardware and clock limits can reduce the count. Turn off WebGPU for CPU search. Battery mode uses one MCTS worker, CPU search and quiet neural self-play. Quiet mode waits 30 ms between plies. Closing the Forge stops the unfinished game.
 
 ## Optional automatic game updates
 
@@ -82,3 +92,9 @@ Open **Openings → Endgames → Check Syzygy**. The Windows desktop app install
 Under **Offline collection**, choose **Download / resume five pieces** only if wanted. Allow 1 GB free. Stop finishes the current file. Resume skips completed files. After a restart, use the same button to check for missing files. To reclaim space, close Gambit and remove only the five folder under %APPDATA%\GambitChess\Syzygy.
 
 For six or seven pieces, put trusted .rtbw and .rtbz pairs and required smaller endings together in one local folder, enter its full path and choose **Apply folder**. Subfolders are not scanned. Clear the field and apply to disconnect. Incomplete sets may produce no result. Online fallback sends the FEN to Lichess only when enabled. Without a result Jonathan continues normal search.
+
+### Local training and update recovery
+
+Under Forge → Neural self-play, Autopilot uses the bundled Stockfish Lite engine. Pause keeps a game in memory. Stop or closing the Forge discards it. Open Training history for the last 50 decisions and use Undo last training session to restore the previous checkpoint.
+
+The native updater alternates between cached.html and cached-next.html in %APPDATA%\GambitChess. It verifies and writes the next payload before switching edition.json. An interrupted download leaves the selected cache intact. If the active cache fails verification, Gambit tries the previous verified update from the same repository and then the embedded game. Leave the Profile folder in place.

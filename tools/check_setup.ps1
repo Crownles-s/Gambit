@@ -4,7 +4,8 @@ if ($env:GITHUB_ACTIONS -ne "true" -or $env:RUNNER_OS -ne "Windows") {
     throw "This setup test requires an isolated Windows runner"
 }
 $target = Join-Path $env:APPDATA "Microsoft\Windows\Start Menu\Programs\Gambit Chess\Gambit.exe"
-if (Test-Path $target) { throw "An installation already exists" }
+$registration = "HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\GambitChess"
+if ((Test-Path $target) -or (Test-Path $registration)) { throw "An installation already exists" }
 Add-Type -AssemblyName UIAutomationClient
 Add-Type -AssemblyName UIAutomationTypes
 function Invoke-GambitDialog([System.Diagnostics.Process]$Process, [string]$Name) {
@@ -41,6 +42,17 @@ if (Test-Path $target) { throw "Cancelled setup installed files" }
 Test-GambitSetup -Choices @("Yes","OK")
 if ((Get-FileHash $target).Hash -ne (Get-FileHash dist/Gambit-Windows-x64.exe).Hash) { throw "Installation mismatch" }
 Test-GambitSetup -Choices @("Yes","OK")
+$command = (Get-ItemProperty -LiteralPath $registration).UninstallString
+if ($command -ne ('"' + $target + '" --uninstall')) { throw "Unexpected uninstall command" }
+$remove = Start-Process -FilePath $target -ArgumentList '--uninstall' -PassThru
+try {
+    Invoke-GambitDialog $remove "Yes"
+    Invoke-GambitDialog $remove "OK"
+    if (!$remove.WaitForExit(10000)) { throw "Uninstall did not exit" }
+} finally { if (!$remove.HasExited) { $remove.Kill() } }
+if ((Test-Path $target) -or (Test-Path $registration)) { throw "Registered removal failed" }
+Test-GambitSetup -Choices @("Yes","OK")
 Test-GambitSetup -Choices @("No","Yes","OK")
+if (Test-Path $registration) { throw "Uninstall registration left behind" }
 if (Test-Path $target) { throw "Setup did not remove the application" }
 if (!(Test-Path "$env:APPDATA/GambitChess/Gambit.html")) { throw "Setup deleted the profile" }

@@ -64,6 +64,8 @@ html = html.replace(
   "</body>",
   () => '<script type="text/plain" id="licenses">' + text + "</script></body>",
 );
+import { verifyPortable } from "./releaseAssets.js";
+verifyPortable(html);
 writeFileSync("dist/Gambit.html", html);
 import { createHash } from "node:crypto";
 const revision = createHash("sha256")

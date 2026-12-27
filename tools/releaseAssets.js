@@ -1,0 +1,70 @@
+import { readFileSync } from "node:fs";
+import { createHash } from "node:crypto";
+import { validNet } from "../src/tree.js";
+import { validValue } from "../src/value56.js";
+import { loadPolicy } from "../src/policy.js";
+
+function check(path, validate) {
+  try {
+    const bytes = readFileSync(path);
+    if (!bytes.length || !validate(bytes)) throw Error("invalid content");
+    return bytes;
+  } catch (error) {
+    throw Error("Required asset " + path + " — " + error.message);
+  }
+}
+
+export function verifyPortable(html) {
+  check("models/value56.json", bytes => validValue(JSON.parse(bytes)));
+  for (const file of ["src/treeWeights.json", "models/mcts-v4.5.json", "models/mcts-v5.0.json"])
+    check(file, (bytes) => validNet(JSON.parse(bytes)));
+  for (const file of [
+    "models/spatial34.json",
+    "models/openings34.json",
+    "src/endingData.json",
+    "src/bishops.json",
+  ])
+    check(file, (bytes) => Object.keys(JSON.parse(bytes)).length);
+  const lite = "stockfish/stockfish-19-lite-single";
+  for (const [file, validate] of [
+    ["policy.bin", (bytes) => loadPolicy(Uint8Array.from(bytes).buffer)],
+    ["openings.json", (bytes) => Object.keys(JSON.parse(bytes)).length],
+    [lite + ".js", (bytes) => bytes.includes("Stockfish")],
+    [lite + ".wasm", (bytes) => WebAssembly.validate(bytes)],
+  ]) {
+    check(
+      "dist/" + file,
+      (bytes) => validate(bytes) && html.includes(bytes.toString("base64")),
+    );
+  }
+}
+
+export function verifyDesktop() {
+  verifyPortable(readFileSync("dist/Gambit.html", "utf8"));
+  const files = ["desktop/probe/probe.exe"];
+  check(
+    "desktop/probe/probe.exe",
+    (bytes) => bytes.toString("ascii", 0, 2) === "MZ",
+  );
+  const pieces = [..."QRBNP"];
+  const names = [];
+  for (const [i, a] of pieces.entries()) {
+    names.push("K" + a + "vK");
+    for (const b of pieces.slice(i))
+      names.push("K" + a + b + "vK", "K" + a + "vK" + b);
+  }
+  for (const name of names)
+    for (const [ext, magic] of [
+      ["rtbw", "71e8235d"],
+      ["rtbz", "d7660ca5"],
+    ]) {
+      const file = "desktop/tables/" + name + "." + ext;
+      check(
+        file,
+        (bytes) =>
+          bytes.toString("hex", 0, 4) === magic && bytes.length % 64 === 16,
+      );
+      files.push(file);
+    }
+  return files;
+}

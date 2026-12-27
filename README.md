@@ -1,8 +1,8 @@
-# Gambit 5.6.0
+# Gambit 6.0.0
 
 ![The Gambit home screen with the castle, ivory knight and walnut queen](docs/landing.jpg)
 
-**Windows x64 · one app for play, analysis and training.** Extract Gambit_Desktop.zip. Run Gambit-Setup-x64.exe and choose Yes, or open Gambit-Windows-x64.exe directly. Jonathan, Stockfish 19 Lite, openings and training tools are embedded. Windows needs WebView2. [Installation and recovery](docs/DESKTOP.md) · [Release checks](docs/RELEASE-5.6.0.md)
+**Windows x64 · one app for play, analysis and training.** Extract Gambit_Desktop.zip. Run Gambit-Setup-x64.exe and choose Yes, or open Gambit-Windows-x64.exe directly. Jonathan, Stockfish 19 Lite, openings and training tools are embedded. Windows needs WebView2. [Installation and recovery](docs/DESKTOP.md) · [Playing and training](docs/PLAY.md)
 
 ## Game controls
 
@@ -60,9 +60,9 @@ Open **Turning points** in a review to jump to the biggest missed chances and pr
 
 ## Neural self-play
 
-**Train → Neural self-play** keeps the 3.1 champion and the 4.5 Stockfish-trained candidate. Choose one game, a series or continuous self-play. Stop whenever you like and undo the last training session if needed.
+**Train → Neural self-play** defaults to Jonathan 6.5 (residual CNN + NNUE) and preserves existing selections and local training. Choose one game, a series or continuous self-play. Stop whenever you like and undo the last training session if needed.
 
-In the earlier 40-game comparison, 4.4 scored 23.5/40 and 4.5 scored 26.5/40. The estimated difference was +55.73 Elo (paired 95% interval -71.96 to +199.54). The default remains 3.1. [Read the results and replay all 120 games](docs/v45/README.md).
+In the earlier 40-game comparison, 4.4 scored 23.5/40 and 4.5 scored 26.5/40. The estimated difference was +55.73 Elo (paired 95% interval -71.96 to +199.54). This earlier trial preceded the 4.5 promotion. [Read the results and replay all 120 games](docs/v45/README.md).
 
 ## Desktop and Lichess
 
@@ -102,9 +102,9 @@ Queue premoves while Jonathan thinks. Right-click or press Escape to cancel. Use
 
 ## Previous benchmark · Jonathan 3.4
 
-Jonathan’s 3.1 baseline scored **157.5/500**. The 3.4 student scored **175.5/500**. The estimated difference was **+28.18 Elo** with a paired 95% interval from **-12.78 to +68.51**. The default MCTS checkpoint is **3.1**.
+Jonathan’s 3.1 baseline scored **157.5/500**. The 3.4 student scored **175.5/500**. The estimated difference was **+28.18 Elo** with a paired 95% interval from **-12.78 to +68.51**. The default at the time was **3.1**.
 
-Choose **Train → Neural self-play → Active network → 4.5 · Stockfish and self-play**, then **Begin the duel → MCTS**. The 3.4 model learns openings from one million games and tactics from Stockfish. Try **Openings → Mate in one** for 22 of the teacher’s positions, or **Endgames → Bishops** to practice the two-bishop finish.
+Choose **Train → Neural self-play → Jonathan engine → 6.5 · Residual CNN + NNUE (default)**, then **Begin the duel → MCTS**. The 3.4 model learns openings from one million games and tactics from Stockfish. Try **Openings → Mate in one** for 22 of the teacher’s positions, or **Endgames → Bishops** to practice the two-bishop finish.
 
 [Match results and all 1,500 games](docs/distill/README.md) · [Retrain from bundled samples](docs/SETUP.md#13-reproduce-34-on-your-own-computer) · [Previous benchmark](docs/residual/README.md)
 

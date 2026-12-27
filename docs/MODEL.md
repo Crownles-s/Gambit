@@ -2,7 +2,11 @@
 
 ## 4.9.1 validation
 
-[Matched trial, training traces and PGNs](v491/README.md) cover 500 games per arm. Jonathan uses one established compact network and a separate 4.5 search option. The optional training command replaces the compact network only after two passed comparisons. Player-created training and one rollback stay local. For pre-4.9.1 experiments, recover older checkpoints from the v4.9.0 tag as explained in [setup](SETUP.md).
+[Matched trial, training traces and PGNs](v491/README.md) cover 500 games per arm. Jonathan 6.5 uses a 256-unit NNUE, a 64-channel CNN with four grouped residual layers, a joint move policy and a win/draw/loss head. Run `node tools/train65.js` to reproduce the weights from the local teacher and opening archives and the 6.0 checkpoint. File mirroring applies only to positions without castling rights. The trainer excludes held-out positions and their eligible mirrors. Self-play trains the online heads, keeps validation positions separate by position key and replays up to eight verified lessons per update.
+
+Jonathan 6.0 combines a 128-unit incremental evaluator with a 32-channel convolutional move policy. Both branches train on the same archive using `node tools/train60.js`. Their shared weights stay fixed during play. Local training adjusts the existing policy and value heads using the combined predictions.
+
+Jonathan 5.6 adds a frozen 24-unit piece-square value branch to the online value head. Train it with `node tools/train56.js` using the local teacher archive. The last 4,000 positions are reserved for validation and excluded from fitting by position key. Jonathan 5.3 uses the 5.0 weights and checks the top four MCTS moves with a bounded alpha-beta search. Self-play compares two learning rates against the current model on held-out positions. Jonathan 5.9.2 adds deeper search in narrow positions and reuses fixed neural evaluations between moves. After validation, a self-play candidate faces the current model in four short games. A losing record blocks the update. Unfinished games count toward neither side. Jonathan defaults to 6.5 and keeps 6.0, 5.9.2, 5.7, 5.6, 5.3, 5.0, 4.5 and the compact 3.1 network available for existing players. The optional training command replaces the compact network only after two passed comparisons. Player-created training and one rollback stay local. For pre-4.9.1 experiments, recover older checkpoints from the v4.9.0 tag as explained in [setup](SETUP.md).
 
 ## Current release
 
@@ -179,3 +183,21 @@ The 4.4 flag enables first-play urgency relative to the parent estimate, spatial
 4.5 starts with the same search and refits the compact policy and value network. It excludes validation positions by piece placement, turn, castling and en passant. Training favors difficult teacher decisions with a second, lower-rate update when the target logit trails the maximum by more than 1.5 at depth seven or higher. The value target uses tanh of the teacher's centipawn score divided by 400. Spatial weights and opening book stay fixed.
 
 See [the matched trials and checkpoint metrics](v45/README.md). Model selection remains manual for these exploratory trials.
+
+## Local development after 5.6
+
+Duel policy replay selects at most 96 stored positions. Repeated legal Stockfish corrections take priority, then single corrections, then ordinary lessons. Each position appears once. The Forge reports the number of distinct positions corrected more than once.
+
+Neural self-play deduplicates positions within each game using the first four FEN fields and keeps the last observation. Every fifth distinct position is reserved for comparing the current and proposed policies. Only training rows update the policy and value heads. The comparison uses mean cross-entropy against search visit distributions, or a one-hot local tablebase target when available. A candidate must be valid and lower held-out loss by more than 0.0000001. The prior session model must be readable from rollback storage before replacing it. A game with fewer than five distinct positions cannot promote a model. Stop discards unfinished work.
+
+The last self-play decision is shared locally. The Arena ledger summarizes up to 20 coached games per player. Forge replay scores use studied moves, while Arena MCTS scores use withheld positions. These are within-game diagnostics. Positions can recur across games and the checks do not establish Elo gains.
+
+## Autopilot and position selection
+
+Open **Forge → Neural self-play → Autopilot** to enable the offline Stockfish Lite teacher. The worker chooses up to four training and four held-out positions. It favors uncertain decisions. Once a phase has at least two disagreements, up to two teaching slots prioritize the phase with the highest smoothed disagreement rate, calculated as (misses + 1) / (samples + 2). The phase counts use training positions only. It skips forced moves and positions with seven or fewer pieces. Each search has 8,000 nodes and must reach depth four. A legal teacher choice replaces the training target once. The value target uses tanh of the side-to-move centipawn score divided by 400, or +1 and −1 for forced wins and losses. Teacher choices for held-out positions only score the candidate. Promotion requires lower held-out search loss and no increase in either Stockfish move loss or mean squared value error on the scored holdout. A missing teaching or evaluation sample blocks promotion. The checks are separate within a game, and similar positions may recur in later games.
+
+Pause retains the current game in memory. Resume continues the same worker. Stop, reload or closing the Forge discards an unfinished game. Completed decisions remain in the shared training history, including the number of positions, losses, outcome and reason. The latest 50 decisions, Autopilot preference and most recent comparison travel with a full vault backup. An interrupted series offers Continue from the last completed game when the checkpoint still matches. The series counter stays on this device.
+
+Arena lessons now record the largest observed centipawn loss for a retained correction, capped at 999, and flag mate errors separately. Replay priority adds one point per occurrence and one per pawn lost, with a ten-point bonus for a mate error. The counter for costly mistakes includes mate errors and losses of at least three pawns. The search discards moves it has shown allow immediate mate whenever alternatives exist, including when merging parallel worker votes.
+
+See the [local 1,000-game comparison](local60/README.md) for the two bundled MCTS options and the limits of this evidence.
