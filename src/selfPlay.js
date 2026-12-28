@@ -1,6 +1,7 @@
 import { predictTree, update, validNet } from "./tree.js";
 
 import { partition, phases } from "./autopilot.js";
+import { reinforce, replayLessons } from "./reinforce65.js";
 // Compare the policy to the search visit distribution, including soft targets.
 function loss(net, rows) {
   let total = 0;
@@ -31,6 +32,10 @@ export function compareValues(before, after, rows) {
 
 export function fitSelfPlay(net, trace, focus, round = net.games) {
   const { training, check } = partition(trace, net.hybrid65);
+  if (net.hybrid65) {
+    const adjusted = new Map(reinforce(net, trace).map(row => [row.position, row]));
+    for (let i = 0; i < training.length; i++) training[i] = adjusted.get(training[i].position);
+  }
   if (!net.search53 || !check.length) return fitCandidate(net, training, check, focus, 1);
   // Compare a conservative step and a corrective step on identical held-out
   // examples. Both must independently clear the existing teacher safeguards.
@@ -61,6 +66,10 @@ function fitCandidate(net, training, check, focus, scale) {
   }
   if (!check.length) return { report };
   const candidate = structuredClone(net);
+  if (net.hybrid65) {
+    report.replayed = replayLessons(candidate, training, scale);
+    report.retained = candidate.replay65.length;
+  }
   const lessons = training.slice().reverse();
   for (const row of lessons) {
     // Give extra weight to teacher corrections in the recurring weak phase.

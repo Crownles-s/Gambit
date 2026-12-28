@@ -14,7 +14,7 @@ import base from "../models/mcts-v5.0.json" with { type: "json" };
 const model = { ...base, search53: true, search56: true, search57: true, search592: true };
 
 test("5.9.2 reuses static evaluations without bypassing draws or changing saved choices", () => {
-  assert.equal(networkChoice(null, false), "hybrid60");
+  assert.equal(networkChoice(null, false), "hybrid65");
   for (const id of ["search56", "search57", "search592"]) assert.equal(networkChoice(id, true), id);
   const cache = new EvaluationCache(2);
   assert.equal(cache.read("a", "value", () => 0), 0);

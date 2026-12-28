@@ -3,6 +3,7 @@ import { createHash } from "node:crypto";
 import { validNet } from "../src/tree.js";
 import { validValue } from "../src/value56.js";
 import { validHybrid } from "../src/neural60.js";
+import { valid65 } from "../src/neural65.js";
 import { loadPolicy } from "../src/policy.js";
 
 function check(path, validate) {
@@ -17,6 +18,7 @@ function check(path, validate) {
 
 export function verifyPortable(html) {
   check("models/hybrid60.json", bytes => validHybrid(JSON.parse(bytes)));
+  check("models/hybrid65.json", bytes => valid65(JSON.parse(bytes)));
   check("models/value56.json", bytes => validValue(JSON.parse(bytes)));
   for (const file of ["src/treeWeights.json", "models/mcts-v4.5.json", "models/mcts-v5.0.json"])
     check(file, (bytes) => validNet(JSON.parse(bytes)));

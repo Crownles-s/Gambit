@@ -3,6 +3,9 @@ import { encodeValue, valueLogit } from "./value56.js";
 import { evaluations } from "./evaluationCache.js";
 import positionalNet from "../models/value56.json" with { type: "json" };
 import hybrid from "../models/hybrid60.json" with { type: "json" };
+import advanced from "../models/hybrid65.json" with { type: "json" };
+import { encodeMoves, endpoints, patch65, tower, jointPolicy, newTape, outcomes } from "./neural65.js";
+import { refine } from "./search65.js";
 import { Accumulator, convolution, moveSquares, patches } from "./neural60.js";
 import { tacticalVotes, spatial, guide, quiet, gain, exchange, phasePriors } from "./distilled.js";
 // Shared board trunk, scalar value head and position-dependent move weights.
@@ -18,15 +21,16 @@ function dot(a, b) {
   return total;
 }
 const vector = (n, f) => Array.from({ length: n }, (_, i) => f(i));
-export const defaultNetwork = "hybrid60";
+export const defaultNetwork = "hybrid65";
+const scratch = newTape();
 const generations = [];
 function valueState(board, net) {
-  const weights = hybrid;
+  const weights = net.hybrid65 ? advanced : hybrid;
   return new Accumulator(board, weights);
 }
 
 export function networkChoice(saved, hasLocal) {
-  if (["search50", "search53", "search56", "search57", "search592", "hybrid60"].includes(saved)) return saved;
+  if (["search50", "search53", "search56", "search57", "search592", "hybrid60", "hybrid65"].includes(saved)) return saved;
   if (["trained", "baseline", "residual"].includes(saved)) return "trained";
   if (["student45", "search44", "distilled"].includes(saved)) return "student45";
   return hasLocal ? "local" : defaultNetwork;
@@ -50,6 +54,11 @@ export function validNet(n) {
     !!n &&
     Number.isSafeInteger(n.games) &&
     n.games >= 0 &&
+    (n.replay65 === undefined || (Array.isArray(n.replay65) && n.replay65.length <= 64 &&
+      n.replay65.every(r => typeof r?.fen === "string" && r.fen.length <= 120 &&
+        typeof r.move === "string" && /^[a-h][1-8][a-h][1-8][nbrq]?$/.test(r.move) &&
+        (r.value === null || (Number.isFinite(r.value) && Math.abs(r.value) <= 1)) &&
+        Number.isFinite(r.priority) && r.priority >= 0 && r.priority <= 3))) &&
     Array.isArray(n.trunk) &&
     n.trunk.length === H &&
     n.trunk.every((a) => row(a, F)) &&
@@ -104,6 +113,18 @@ export function sample(board, moves, net, accumulator, depth = 0) {
       +board.isAttacked(m.to, side === "w" ? "b" : "w"),
     ];
   });
+  if (net?.hybrid65) {
+    const state = accumulator ?? valueState(board,net);
+    const positional = state.evaluate(board, moves.length);
+    // Deeper nodes use the incremental value branch and compact policy.
+    if (depth > 1) return { x, features, positional };
+    const encoded = encodeMoves(moves, side);
+    const active = encodeValue(board).active;
+    const maps = tower(advanced, patch65(active), endpoints(encoded), scratch);
+    const logits = jointPolicy(advanced, maps, encoded);
+    const cnn = logits;
+    return { x, features, positional, cnn };
+  }
   if (net?.hybrid60) {
     const state = accumulator ?? new Accumulator(board, hybrid);
     const scores = evaluations.read(board.hash(), "cnn60",
@@ -139,6 +160,7 @@ function forward(net, { x, features, positional, cnn }) {
     onlineShare,
     policyShare,
     value,
+    wdl: net.hybrid65 ? outcomes(advanced, value) : undefined,
   };
 }
 function softmax(arr) {
@@ -272,6 +294,7 @@ export function treeSearch(
       }
       const input = sample(board, moves, net, accumulator, depth);
       const out = forward(net, input);
+      if (out.wdl) out.value = 0.8 * out.value + 0.2 * (out.wdl[0] - out.wdl[2]);
       const base = policy && depth === 0 ? policy(board, moves) : null;
       if (style && depth % 2) {
         const key = board.fen().split(" ").slice(0, 4).join(" ");
@@ -377,7 +400,7 @@ export function treeSearch(
       };
     }
   }
-  const reserve = net.search57 ? replyReserve(ms, root.children.length) : net.search53 && Number.isFinite(ms) ? ms * 0.22 : 0;
+  const reserve = net.hybrid65 && Number.isFinite(ms) ? ms * 0.45 : net.search57 ? replyReserve(ms, root.children.length) : net.search53 && Number.isFinite(ms) ? ms * 0.22 : 0;
   const searchEnd = end - reserve;
   for (let i = 0; i < simulations && (!i || performance.now() < searchEnd); i++) {
     if (enhanced && root.mate && i > 0) break;
@@ -389,7 +412,10 @@ export function treeSearch(
     net.safety && !explore ? tacticalVotes(board, edges, tacticalEnd, enhanced, net.search50) : null;
   const original = weights ?? edges.map(e => e.n);
   if (net.search57 && !root.mate) screenReplies(board, edges, original, end);
-  const analysis = null;
+  const analysis = net.hybrid65 && !root.mate
+    ? refine(board, edges, original, accumulator, end,
+      net.dual70 ? Math.min(48000, 700 + 52 * simulations) : Math.min(8000, 480 + 24 * simulations),
+      net.dual70,net) : null;
   const verified = analysis?.votes ?? (net.search53 && !root.mate
     ? hybridVotes(board, edges, original, end, net.search56, {
         progressive: net.search57, strategic: net.search592, accumulator,
