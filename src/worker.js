@@ -55,7 +55,9 @@ self.onmessage = async ({ data }) => {
         style: data.style,
         neural,
         branch: data.branch,
-        simulations: level === "adaptive" ? 100 : 220,
+        simulations: data.net.dual70
+          ? Math.max(16, Math.min(2048, Math.floor(budget * 0.65)))
+          : level === "adaptive" ? 100 : 220,
         ms: data.net.search592 ? Math.max(0, budget - (performance.now() - started)) : budget,
       });
       self.postMessage({
@@ -63,6 +65,7 @@ self.onmessage = async ({ data }) => {
         move: result.move,
         visits: result.visits,
         depth: result.depth,
+        consultations: result.consultations,
         counts: result.counts,
         refuted:result.refuted,
         mate:result.mate,

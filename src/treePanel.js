@@ -23,7 +23,8 @@ export function treePanel(storage) {
   const search592 = { ...search57, search592: true };
   const hybrid60 = { ...search592, hybrid60: true };
   const hybrid65 = { ...hybrid60, hybrid65: true };
-  const models = { trained, student45, search50, search53, search56, search57, search592, hybrid60, hybrid65 };
+  const dual70 = { ...hybrid65, dual70: true };
+  const models = { trained, student45, search50, search53, search56, search57, search592, hybrid60, hybrid65, dual70 };
   function persistNetwork(candidate, fallback, choice) {
     try {
       return saveNetwork(localStorage,candidate,fallback,choice);
@@ -258,7 +259,9 @@ export function treePanel(storage) {
     const model = current();
     let description = "";
     el("treeStyleField").hidden = !model.search592;
-    if (model.hybrid65) description = "6.5 · 256-unit NNUE and 64-channel residual CNN · " +
+    if (model.dual70) description = "7.0 · 512-unit NNUE, residual CNN and independent auxiliary evaluation · " +
+      (model.replay65?.length ?? 0) + " saved lessons";
+    else if (model.hybrid65) description = "6.5 · 256-unit NNUE and 64-channel residual CNN · " +
       (model.replay65?.length ?? 0) + " saved lessons";
     else if (model.hybrid60) description = "6.0 NNUE evaluation and CNN move policy";
     else if (model.search592) description = "5.9.2 strategic search and challenger matches";

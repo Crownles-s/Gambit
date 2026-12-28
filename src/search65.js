@@ -1,4 +1,5 @@
 import { positionScore } from "./hybrid.js";
+import { auxiliary } from "./auxiliary70.js";
 
 const price = { p:100, n:320, b:335, r:510, q:940, k:20000 };
 const mate = 30000, expired = Symbol("deadline");
@@ -65,7 +66,14 @@ export function refine(board, edges, votes, accumulator, end, limit, dual = fals
     const base=positionScore(board,true,true);
     const neural = accumulator.evaluate(board, mobility) * 400;
     const local = base + Math.max(-110, Math.min(110, (neural - base) * 0.42));
-    return Math.round(local);
+    // Consult the independent net near the search window. Bound its influence
+    // so that large material swings and proven mates stay Jonathan's decision.
+    if (!dual || local < alpha - 220 || local > beta + 220 || board.inCheck())
+      return Math.round(local);
+    consultations++;
+    const second = auxiliary(board) * 0.38;
+    const share = 0.62;
+    return Math.round(local + Math.max(-210, Math.min(210, (second - local) * share)));
   }
   function search(depth, alpha, beta, ply) {
     if (nodes >= limit || performance.now() >= end) throw expired;

@@ -4,6 +4,8 @@ import { evaluations } from "./evaluationCache.js";
 import positionalNet from "../models/value56.json" with { type: "json" };
 import hybrid from "../models/hybrid60.json" with { type: "json" };
 import advanced from "../models/hybrid65.json" with { type: "json" };
+import value70 from "../models/value70.json" with { type: "json" };
+import { auxiliary } from "./auxiliary70.js";
 import { encodeMoves, endpoints, patch65, tower, jointPolicy, newTape, outcomes } from "./neural65.js";
 import { refine } from "./search65.js";
 import { Accumulator, convolution, moveSquares, patches } from "./neural60.js";
@@ -21,16 +23,16 @@ function dot(a, b) {
   return total;
 }
 const vector = (n, f) => Array.from({ length: n }, (_, i) => f(i));
-export const defaultNetwork = "hybrid65";
+export const defaultNetwork = "dual70";
 const scratch = newTape();
-const generations = [];
+const generations = ["dual70"];
 function valueState(board, net) {
-  const weights = net.hybrid65 ? advanced : hybrid;
+  const weights = net.dual70 ? value70 : net.hybrid65 ? advanced : hybrid;
   return new Accumulator(board, weights);
 }
 
 export function networkChoice(saved, hasLocal) {
-  if (["search50", "search53", "search56", "search57", "search592", "hybrid60", "hybrid65"].includes(saved)) return saved;
+  if (["search50", "search53", "search56", "search57", "search592", "hybrid60", "hybrid65", "dual70"].includes(saved)) return saved;
   if (["trained", "baseline", "residual"].includes(saved)) return "trained";
   if (["student45", "search44", "distilled"].includes(saved)) return "student45";
   return hasLocal ? "local" : defaultNetwork;
@@ -52,6 +54,10 @@ export function validNet(n) {
     a.every((x) => Number.isFinite(x) && Math.abs(x) <= 10);
   return (
     !!n &&
+    generations.every((key,i) => !i || n[key] === undefined ||
+      (n[key] === true && n[generations[i-1]] === true)) &&
+    (n.dual70 === undefined || (n.dual70 === true && n.hybrid65 === true &&
+      n.hybrid60 === true && n.search592 === true && n.search56 === true)) &&
     Number.isSafeInteger(n.games) &&
     n.games >= 0 &&
     (n.replay65 === undefined || (Array.isArray(n.replay65) && n.replay65.length <= 64 &&
@@ -335,6 +341,10 @@ export function treeSearch(
           0.25 * (pred?.value ?? out.value) +
           0.3 * Math.tanh((input.x[13] * 10 + reply) / 3);
       }
+      if (net.dual70 && depth <= 1 && !board.inCheck() && Math.abs(out.value) < 0.9) {
+        consultations++;
+        out.value = 0.55 * out.value + 0.45 * Math.tanh(auxiliary(board) / 1050);
+      }
       if (enhanced) node.initial = out.value;
       if (!depth) root.input = input;
       node.children = moves.map((move, i) => ({
@@ -400,7 +410,7 @@ export function treeSearch(
       };
     }
   }
-  const reserve = net.hybrid65 && Number.isFinite(ms) ? ms * 0.45 : net.search57 ? replyReserve(ms, root.children.length) : net.search53 && Number.isFinite(ms) ? ms * 0.22 : 0;
+  const reserve = net.dual70 && Number.isFinite(ms) ? ms * 0.62 : net.hybrid65 && Number.isFinite(ms) ? ms * 0.45 : net.search57 ? replyReserve(ms, root.children.length) : net.search53 && Number.isFinite(ms) ? ms * 0.22 : 0;
   const searchEnd = end - reserve;
   for (let i = 0; i < simulations && (!i || performance.now() < searchEnd); i++) {
     if (enhanced && root.mate && i > 0) break;
@@ -449,6 +459,7 @@ export function treeSearch(
     reused,
     hits: hits + (analysis?.hits ?? 0),
     depth: analysis?.depth,
+    consultations: consultations + (analysis?.consultations ?? 0),
     ranking: (verified || weights) ? edges.map((c, i) => [c.move.lan, votes[i]]) : undefined,
     counts: edges.map((c) => [c.move.lan, c.n]),
     example: { ...root.input, target },

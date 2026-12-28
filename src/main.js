@@ -1112,6 +1112,7 @@ async function respond() {
           data.visits +
           " simulations · " +
           (data.depth ? "search depth " + data.depth + " · " : "") +
+          (data.consultations ? data.consultations + " dual evaluations · " : "") +
           (data.workers || 1) +
           (data.workers > 1 ? " workers" : " worker") +
           (data.gpu ? " · WebGPU" : "");

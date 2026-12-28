@@ -19,6 +19,18 @@ function check(path, validate) {
 export function verifyPortable(html) {
   check("models/hybrid60.json", bytes => validHybrid(JSON.parse(bytes)));
   check("models/hybrid65.json", bytes => valid65(JSON.parse(bytes)));
+  check("models/value70.json", bytes => {
+    const net = JSON.parse(bytes);
+    return net.version === 70 && net.embedding.length === 768 * 512 &&
+      net.embedding.every(n => Number.isInteger(n) && Math.abs(n) <= 32767) &&
+      [net.bias, net.head, net.context].every((v,i) =>
+        v.length === (i === 2 ? 7 : 512) && v.every(Number.isFinite));
+  });
+  check("models/auxiliary70.json", bytes => {
+    const net = JSON.parse(bytes);
+    return createHash("sha256").update(Buffer.from(net.data, "base64")).digest("hex") ===
+      "37f18f62d772f3107e1d6aaca3898c130c3c86f2ab63e6555fbbca20635a899d";
+  });
   check("models/value56.json", bytes => validValue(JSON.parse(bytes)));
   for (const file of ["src/treeWeights.json", "models/mcts-v4.5.json", "models/mcts-v5.0.json"])
     check(file, (bytes) => validNet(JSON.parse(bytes)));

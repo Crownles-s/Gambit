@@ -813,7 +813,8 @@
             <option value="search57">5.7 · Short clocks</option>
             <option value="search592">5.9.2 · Strategic search</option>
             <option value="hybrid60">6.0 · NNUE + CNN</option>
-            <option value="hybrid65" selected>6.5 · Residual CNN + NNUE (default)</option>
+            <option value="hybrid65">6.5 · Residual CNN + NNUE</option>
+            <option value="dual70" selected>7.0 · Dual evaluation (default)</option>
             <option value="local" hidden disabled>My local training</option>
           </select></label
         >
@@ -1125,6 +1126,9 @@
         additional self-play games. After a duel, keep the tab open while
         Stockfish checks his moves and saves corrections on your device.
       </p>
+      <p class="credit">Jonathan 7.0 combines his own network with
+        <a href="https://github.com/official-stockfish/networks/blob/master/nn-37f18f62d772.nnue" target="_blank" rel="noopener">CC0 auxiliary weights</a>
+        for a second opinion on positions. Jonathan searches and selects moves locally.</p>
       <button id="credits">Download license notices</button>
       <p class="credit">
         <strong>Engine</strong> · Stockfish 19 by the Stockfish developers.
