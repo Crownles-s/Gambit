@@ -1111,6 +1111,7 @@ async function respond() {
           "MCTS · " +
           data.visits +
           " simulations · " +
+          (data.reused ? data.reused + " reused · " : "") +
           (data.depth ? "search depth " + data.depth + " · " : "") +
           (data.consultations ? data.consultations + " dual evaluations · " : "") +
           (data.workers || 1) +
@@ -1170,6 +1171,8 @@ async function respond() {
       );
     };
     const payload = {
+      ponder: level === "tree" && !clock && prefs.power !== "Battery" &&
+        !document.hidden && currentNet.ponder(),
       gpu: prefs.gpu !== false && prefs.power !== 'Battery',
       budget: limit,
       id,

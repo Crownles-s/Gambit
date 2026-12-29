@@ -42,6 +42,7 @@ export function combine(rows) {
       win?.mate ??
       (order.find(([m]) => !refuted.has(m)) ?? order[0])[0],
     visits: rows.reduce((n, r) => n + r.visits, 0),
+    reused: rows.reduce((n, r) => n + (r.reused ?? 0), 0),
     consultations: rows.reduce((n, r) => n + (r.consultations ?? 0), 0),
     depth: Math.max(...rows.map(r => r.depth ?? 0)) || undefined,
     workers: rows.length,

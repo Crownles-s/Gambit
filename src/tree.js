@@ -6,6 +6,7 @@ import hybrid from "../models/hybrid60.json" with { type: "json" };
 import advanced from "../models/hybrid65.json" with { type: "json" };
 import value70 from "../models/value70.json" with { type: "json" };
 import { auxiliary } from "./auxiliary70.js";
+import { inherit } from "./reuse71.js";
 import { encodeMoves, endpoints, patch65, tower, jointPolicy, newTape, outcomes } from "./neural65.js";
 import { refine } from "./search65.js";
 import { Accumulator, convolution, moveSquares, patches } from "./neural60.js";
@@ -25,14 +26,14 @@ function dot(a, b) {
 const vector = (n, f) => Array.from({ length: n }, (_, i) => f(i));
 export const defaultNetwork = "dual70";
 const scratch = newTape();
-const generations = ["dual70"];
+const generations = ["dual70", "reuse71"];
 function valueState(board, net) {
   const weights = net.dual70 ? value70 : net.hybrid65 ? advanced : hybrid;
   return new Accumulator(board, weights);
 }
 
 export function networkChoice(saved, hasLocal) {
-  if (["search50", "search53", "search56", "search57", "search592", "hybrid60", "hybrid65", "dual70"].includes(saved)) return saved;
+  if (["search50", "search53", "search56", "search57", "search592", "hybrid60", "hybrid65", "dual70", "reuse71"].includes(saved)) return saved;
   if (["trained", "baseline", "residual"].includes(saved)) return "trained";
   if (["student45", "search44", "distilled"].includes(saved)) return "student45";
   return hasLocal ? "local" : defaultNetwork;
@@ -261,6 +262,9 @@ export function treeSearch(
     policy,
     style,
     explore = false,
+    session,
+    line,
+    identity,
     rng = Math.random,
   } = {},
 ) {
@@ -395,7 +399,9 @@ export function treeSearch(
   }
   visit(root, 0);
   if (!root.children) return null;
-  const reused = 0;
+  const keep = net.reuse71 && session && line && !explore && !branch;
+  const reused = keep ? inherit(root, session.follow(line, identity)) : 0;
+  if (keep) session.capture(root, line, identity);
   if (net.search50 && !root.mate) {
     const win = checkingMateInTwo(board, root.children,
       Math.min(end, performance.now() + ms * 0.15));

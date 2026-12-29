@@ -815,10 +815,12 @@
             <option value="hybrid60">6.0 · NNUE + CNN</option>
             <option value="hybrid65">6.5 · Residual CNN + NNUE</option>
             <option value="dual70" selected>7.0 · Dual evaluation (default)</option>
+            <option value="reuse71">7.1 · Search reuse</option>
             <option value="local" hidden disabled>My local training</option>
           </select></label
         >
         <p id="treeNote" aria-live="off"></p>
+        <label hidden><input id="treePonder" type="checkbox"> Think during my turn in untimed MCTS games</label>
         <label id="treeStyleField" hidden>Duel style
           <select id="treeStyle">
             <option value="balanced">Balanced</option>

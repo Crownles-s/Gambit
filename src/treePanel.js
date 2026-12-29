@@ -24,7 +24,8 @@ export function treePanel(storage) {
   const hybrid60 = { ...search592, hybrid60: true };
   const hybrid65 = { ...hybrid60, hybrid65: true };
   const dual70 = { ...hybrid65, dual70: true };
-  const models = { trained, student45, search50, search53, search56, search57, search592, hybrid60, hybrid65, dual70 };
+  const reuse71 = { ...dual70, reuse71:true };
+  const models = { trained, student45, search50, search53, search56, search57, search592, hybrid60, hybrid65, dual70, reuse71 };
   function persistNetwork(candidate, fallback, choice) {
     try {
       return saveNetwork(localStorage,candidate,fallback,choice);
@@ -177,6 +178,10 @@ export function treePanel(storage) {
   rounds.onchange = buttonText;
   picker.value = selected;
   const current = () => models[picker.value];
+  const ponder = el("treePonder");
+  ponder.checked = storage.read("tree-ponder") === true;
+  ponder.onchange = () => storage.write("tree-ponder",ponder.checked);
+  current.ponder = () => !!current().reuse71 && ponder.checked;
   const style = el("treeStyle");
   const savedStyle = storage.read("tree-style");
   if (["balanced", "attacking", "positional"].includes(savedStyle)) style.value = savedStyle;
@@ -259,7 +264,9 @@ export function treePanel(storage) {
     const model = current();
     let description = "";
     el("treeStyleField").hidden = !model.search592;
-    if (model.dual70) description = "7.0 · 512-unit NNUE, residual CNN and independent auxiliary evaluation · " +
+    ponder.parentElement.hidden = !model.reuse71;
+    if (model.reuse71) description = "7.1 · Search tree reuse and optional pondering";
+    else if (model.dual70) description = "7.0 · 512-unit NNUE, residual CNN and independent auxiliary evaluation · " +
       (model.replay65?.length ?? 0) + " saved lessons";
     else if (model.hybrid65) description = "6.5 · 256-unit NNUE and 64-channel residual CNN · " +
       (model.replay65?.length ?? 0) + " saved lessons";

@@ -6,9 +6,14 @@ import { Chess } from "chess.js";
 import { FastBoard } from "./fastBoard.js";
 import { loadPolicy } from "./policy.js";
 import { choose, replay } from "./engine.js";
+import { SearchSession } from "./reuse71.js";
 
 let weights, trained, profile;
+const session = new SearchSession();
+const speculation = new SearchSession();
+let pendingPonder;
 self.onmessage = async ({ data }) => {
+  clearTimeout(pendingPonder);
   const { moves, level, url, id } = data;
   try {
     weights ??= fetch(url, { signal: AbortSignal.timeout(8000) })
@@ -20,6 +25,8 @@ self.onmessage = async ({ data }) => {
       .catch(() => null);
     const policy = await weights;
     if (data.profile !== undefined) {
+      session.reset();
+      speculation.reset();
       profile = data.profile;
       trained = null;
     }
@@ -46,10 +53,19 @@ self.onmessage = async ({ data }) => {
         !cached && data.gpu !== false && data.net.distilled && !data.branch && data.budget > 300
           ? await gpuRoot(game, data.net.search592 ? Math.min(40, budget * 0.05) : 80)
           : undefined;
+      const reuse = data.net.reuse71 && !data.branch && level === "tree";
+      if (!reuse) session.reset();
       const context = {
+        session: reuse ? session : undefined,
+        identity: reuse ? JSON.stringify([data.net, data.personality, signature]) : undefined,
         policy: adapt(policy, level === "adaptive" ? data.style : null,
           data.net.search592 ? data.personality : "balanced", data.net.search592),
       };
+      // A different reply may still be in the main tree. Only replace it
+      // with speculative work if the exact predicted line was played.
+      if (reuse && speculation.follow(moves,context.identity))
+        session.capture(speculation.root,speculation.line,context.identity);
+      speculation.reset();
       const result = treeSearch(game, data.net, {
         ...context, line:moves,
         style: data.style,
@@ -64,6 +80,7 @@ self.onmessage = async ({ data }) => {
         id,
         move: result.move,
         visits: result.visits,
+        reused: result.reused,
         depth: result.depth,
         consultations: result.consultations,
         counts: result.counts,
@@ -75,6 +92,22 @@ self.onmessage = async ({ data }) => {
         gpu: !!(neural || accelerated),
         offline: !policy,
       });
+      const reply = reuse && data.ponder && !result.mate && session.prediction(result.move);
+      if (reply) {
+        // One bounded speculative continuation. Never emit a second move.
+        pendingPonder = setTimeout(() => {
+          try {
+            game.move(result.move);
+            game.move(reply);
+            if (!game.isGameOver()) {
+              speculation.capture(session.root,moves,context.identity);
+              treeSearch(game, data.net, {
+                ...context, session:speculation, line:[...moves,result.move,reply], simulations:96, ms:50,
+              });
+            }
+          } catch { speculation.reset(); }
+        }, 30);
+      }
       return;
     }
     const legal = game.moves({ verbose: true });

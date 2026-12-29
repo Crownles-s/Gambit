@@ -9,7 +9,7 @@ import { validNet } from "./tree.js";
 const court = "gambit-court-v1";
 const allowed = (k) =>
   k === court ||
-  /^vg-(sound|premoves|budget|tree|tree-revert|tree-choice|tree-style|tree-history|tree-decision|tree-coach|clock|(?:game|lessons-v1|pending-reviews|arena-ledger)(?:-[1-9]\d*)?)$/.test(
+  /^vg-(sound|premoves|budget|tree|tree-revert|tree-choice|tree-style|tree-history|tree-decision|tree-coach|tree-ponder|clock|(?:game|lessons-v1|pending-reviews|arena-ledger)(?:-[1-9]\d*)?)$/.test(
     k,
   );
 const keys = () => Object.keys(localStorage).filter(allowed);
@@ -119,7 +119,7 @@ export function validate(data) {
       check(Array.isArray(v) && v.length <= 20 && v.every(validCoachGame));
     if (k === "vg-tree-history")
       check(Array.isArray(v) && historyRows(v).length === v.length);
-    if (k === "vg-tree-coach") check(typeof v === "boolean");
+    if (k === "vg-tree-coach" || k === "vg-tree-ponder") check(typeof v === "boolean");
     if (k === "vg-tree-decision")
       check(typeof v === "string" && v.length < 1000);
     if (k === "vg-premoves") check(typeof v === "boolean");
@@ -138,6 +138,7 @@ export function validate(data) {
           "hybrid60",
           "hybrid65",
           "dual70",
+          "reuse71",
           "distilled",
           "residual",
           "trained",
