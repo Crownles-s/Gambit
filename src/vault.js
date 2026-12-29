@@ -139,6 +139,7 @@ export function validate(data) {
           "hybrid65",
           "dual70",
           "reuse71",
+          "cnn72",
           "distilled",
           "residual",
           "trained",

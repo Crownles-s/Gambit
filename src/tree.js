@@ -7,6 +7,7 @@ import advanced from "../models/hybrid65.json" with { type: "json" };
 import value70 from "../models/value70.json" with { type: "json" };
 import { auxiliary } from "./auxiliary70.js";
 import { inherit } from "./reuse71.js";
+import { blendPolicy } from "./policy72.js";
 import { encodeMoves, endpoints, patch65, tower, jointPolicy, newTape, outcomes } from "./neural65.js";
 import { refine } from "./search65.js";
 import { Accumulator, convolution, moveSquares, patches } from "./neural60.js";
@@ -26,14 +27,14 @@ function dot(a, b) {
 const vector = (n, f) => Array.from({ length: n }, (_, i) => f(i));
 export const defaultNetwork = "dual70";
 const scratch = newTape();
-const generations = ["dual70", "reuse71"];
+const generations = ["dual70", "reuse71", "cnn72"];
 function valueState(board, net) {
   const weights = net.dual70 ? value70 : net.hybrid65 ? advanced : hybrid;
   return new Accumulator(board, weights);
 }
 
 export function networkChoice(saved, hasLocal) {
-  if (["search50", "search53", "search56", "search57", "search592", "hybrid60", "hybrid65", "dual70", "reuse71"].includes(saved)) return saved;
+  if (["search50", "search53", "search56", "search57", "search592", "hybrid60", "hybrid65", "dual70", "reuse71", "cnn72"].includes(saved)) return saved;
   if (["trained", "baseline", "residual"].includes(saved)) return "trained";
   if (["student45", "search44", "distilled"].includes(saved)) return "student45";
   return hasLocal ? "local" : defaultNetwork;
@@ -129,7 +130,9 @@ export function sample(board, moves, net, accumulator, depth = 0) {
     const active = encodeValue(board).active;
     const maps = tower(advanced, patch65(active), endpoints(encoded), scratch);
     const logits = jointPolicy(advanced, maps, encoded);
-    const cnn = logits;
+    const cnn = net.cnn72 && (!depth || board._history.at(-1)?.move.captured ||
+      board._history.at(-1)?.move.promotion)
+      ? blendPolicy(board.hash(), active, encoded, moves, logits, false) : logits;
     return { x, features, positional, cnn };
   }
   if (net?.hybrid60) {

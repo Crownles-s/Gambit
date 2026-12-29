@@ -9,6 +9,8 @@ for (const suffix of ["", "-single", "-lite-single"]) {
 }
 import { readFileSync, readdirSync, writeFileSync } from "node:fs";
 const notices = [
+  "ort/LICENSE",
+  "ort/ThirdPartyNotices.txt",
   "pieces/LICENSE",
   "OPENINGS-LICENSE.txt",
   ...readdirSync("public/licenses").map((n) => "licenses/" + n),

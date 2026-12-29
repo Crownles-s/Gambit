@@ -7,6 +7,7 @@ import { FastBoard } from "./fastBoard.js";
 import { loadPolicy } from "./policy.js";
 import { choose, replay } from "./engine.js";
 import { SearchSession } from "./reuse71.js";
+import { prefetchPolicy } from "./onnx72.js";
 
 let weights, trained, profile;
 const session = new SearchSession();
@@ -48,7 +49,8 @@ self.onmessage = async ({ data }) => {
       const started = performance.now();
       const budget = level === "adaptive" ? Math.min(800, data.budget ?? 800) : (data.budget ?? 1600);
       const cached = data.net.search592 && evaluations.spatial(game);
-      const accelerated=false;
+      const accelerated = data.net.cnn72 && data.gpu && !data.branch && budget > 350 &&
+        await prefetchPolicy(game, data.ort, data.net.tactics73, Math.min(40, budget*0.04));
       const neural =
         !cached && data.gpu !== false && data.net.distilled && !data.branch && data.budget > 300
           ? await gpuRoot(game, data.net.search592 ? Math.min(40, budget * 0.05) : 80)

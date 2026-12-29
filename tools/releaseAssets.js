@@ -19,6 +19,14 @@ function check(path, validate) {
 export function verifyPortable(html) {
   check("models/hybrid60.json", bytes => validHybrid(JSON.parse(bytes)));
   check("models/hybrid65.json", bytes => valid65(JSON.parse(bytes)));
+  for (const version of [72]) {
+    check("models/policy"+version+".json", bytes => {
+      const net = JSON.parse(bytes);
+      return net.version === version && net["stem.weight"].length === 96*108 &&
+        net["gate.weight"].length === 96*96 && net["head.weight"].length === 192;
+    });
+    check("public/ort/policy"+version+".onnx", bytes => bytes.includes("board") && bytes.includes("policy"));
+  }
   check("models/value70.json", bytes => {
     const net = JSON.parse(bytes);
     return net.version === 70 && net.embedding.length === 768 * 512 &&

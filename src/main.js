@@ -1171,6 +1171,7 @@ async function respond() {
       );
     };
     const payload = {
+      ort: !window.gambitFiles && location.protocol !== "file:" ? asset("./ort/") : undefined,
       ponder: level === "tree" && !clock && prefs.power !== "Battery" &&
         !document.hidden && currentNet.ponder(),
       gpu: prefs.gpu !== false && prefs.power !== 'Battery',
