@@ -27,6 +27,7 @@ export function verifyPortable(html) {
     });
     check("public/ort/policy"+version+".onnx", bytes => bytes.includes("board") && bytes.includes("policy"));
   }
+  check("models/check74.json", bytes => JSON.parse(bytes).length === 384);
   check("models/value70.json", bytes => {
     const net = JSON.parse(bytes);
     return net.version === 70 && net.embedding.length === 768 * 512 &&

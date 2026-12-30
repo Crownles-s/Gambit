@@ -9,7 +9,7 @@ import { validNet } from "./tree.js";
 const court = "gambit-court-v1";
 const allowed = (k) =>
   k === court ||
-  /^vg-(sound|premoves|budget|tree|tree-revert|tree-choice|tree-style|tree-history|tree-decision|tree-coach|tree-ponder|clock|(?:game|lessons-v1|pending-reviews|arena-ledger)(?:-[1-9]\d*)?)$/.test(
+  /^vg-(sound|premoves|budget|tree|tree-revert|tree-choice|tree-style|tree-history|tree-decision|tree-coach|tree-ponder|tree-checkpoints|clock|(?:game|lessons-v1|pending-reviews|arena-ledger)(?:-[1-9]\d*)?)$/.test(
     k,
   );
 const keys = () => Object.keys(localStorage).filter(allowed);
@@ -119,6 +119,9 @@ export function validate(data) {
       check(Array.isArray(v) && v.length <= 20 && v.every(validCoachGame));
     if (k === "vg-tree-history")
       check(Array.isArray(v) && historyRows(v).length === v.length);
+    if (k === "vg-tree-checkpoints")
+      check(Array.isArray(v) && v.length <= 3 &&
+        v.every(item => Number.isSafeInteger(item?.time) && validNet(item.net)));
     if (k === "vg-tree-coach" || k === "vg-tree-ponder") check(typeof v === "boolean");
     if (k === "vg-tree-decision")
       check(typeof v === "string" && v.length < 1000);
@@ -141,6 +144,7 @@ export function validate(data) {
           "reuse71",
           "cnn72",
           "tactics73",
+          "learn74",
           "distilled",
           "residual",
           "trained",

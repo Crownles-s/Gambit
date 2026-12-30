@@ -4,6 +4,7 @@ import { fitSelfPlay } from "./selfPlay.js";
 import { treeSearch } from "./tree.js";
 import { teacherPlan, applyTeacher } from "./autopilot.js";
 import { challenge } from "./challenge.js";
+import { preferCheckpoint } from "./learning74.js";
 let paused,
   resume,
   answer,
@@ -93,6 +94,10 @@ self.onmessage = async ({ data: net }) => {
     }
   }
   const result = fitSelfPlay(model, trace, focus, net.round);
+  if (net.checkpoint && preferCheckpoint(model, net.checkpoint, net.round)) {
+    self.postMessage({ rollback:true });
+    return;
+  }
   if (autopilot && (!result.report.checked || !result.report.taught)) {
     result.report.accepted = false;
     result.report.insufficient = true;

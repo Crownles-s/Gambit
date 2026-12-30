@@ -4,6 +4,7 @@ import { Chess } from "chess.js";
 import { LocalEngine } from "./stockfish.js";
 import { historyRows, summary, teacherValue, phaseStats } from "./autopilot.js";
 import { prefs } from "./gameShell.js";
+import { analytics, compatibleCheckpoint } from "./learning74.js";
 import { localTable } from "./syzygy.js";
 import search50 from "../models/mcts-v5.0.json";
 import student45 from "../models/mcts-v4.5.json";
@@ -27,10 +28,32 @@ export function treePanel(storage) {
   const reuse71 = { ...dual70, reuse71:true };
   const cnn72 = { ...reuse71, cnn72:true };
   const tactics73 = { ...cnn72, tactics73:true };
-  const models = { trained, student45, search50, search53, search56, search57, search592, hybrid60, hybrid65, dual70, reuse71, cnn72, tactics73 };
+  const learn74 = { ...tactics73, learn74:true };
+  const models = { trained, student45, search50, search53, search56, search57, search592, hybrid60, hybrid65, dual70, reuse71, cnn72, tactics73, learn74 };
+  const stored = storage.read("tree-checkpoints");
+  let checkpoints = Array.isArray(stored) ? stored.filter(item =>
+    Number.isSafeInteger(item?.time) && validNet(item.net)).slice(0,3) : [];
+  const snapshot = el("treeSnapshot"), recover = el("treeRecover");
+  function showCheckpoints() {
+    el("treeSnapshots").hidden = !checkpoints.length;
+    snapshot.replaceChildren(...checkpoints.map(({time,net},i) =>
+      new Option(new Date(time).toLocaleString()+" · "+net.games+" games",String(i))));
+  }
   function persistNetwork(candidate, fallback, choice) {
     try {
-      return saveNetwork(localStorage,candidate,fallback,choice);
+      const prior = models.local ?? fallback;
+      let next;
+      if (!candidate) next = [];
+      else if (prior && (candidate.learn74 || prior.learn74)) {
+        next = [{time:Date.now(),net:prior}, ...checkpoints.filter(item =>
+          item.net !== candidate && item.net !== prior)].slice(0,3);
+      }
+      if (!saveNetwork(localStorage,candidate,fallback,choice,next)) return false;
+      if (next) {
+        checkpoints = next;
+        showCheckpoints();
+      }
+      return true;
     } catch {
       return false;
     }
@@ -84,6 +107,7 @@ export function treePanel(storage) {
   let history = historyRows(storage.read("tree-history"));
   function drawHistory() {
     el("treeSummary").textContent = summary(history);
+    el("treeEfficiency").textContent = analytics(history);
     const { rows, focus } = phaseStats(history);
     el("treeFocus").textContent = focus
       ? "Next training focus · " + focus
@@ -151,7 +175,9 @@ export function treePanel(storage) {
     const replay = report.replayed === undefined ? "" :
       " · " + report.replayed + " lessons replayed" +
       (saved ? " · " + report.retained + " retained" : "");
-    const guard = "";
+    const reference = report.reference;
+    const guard = reference ? " · Reference loss "+reference.before.loss.toFixed(5)+
+      " → "+reference.after.loss.toFixed(5)+" · "+reference.after.hits+"/32 first choices" : "";
     decision.textContent = metrics + extra + evaluation + comparison + challenge + replay + guard + " · " + outcome;
     const reason =
       new Date().toLocaleString() +
@@ -245,6 +271,8 @@ export function treePanel(storage) {
     unpause();
     pause.hidden = true;
     coach.disabled = false;
+    recover.disabled = false;
+    el("treeRestore").disabled = false;
     job?.terminate();
     job = null;
     picker.disabled = false;
@@ -267,7 +295,9 @@ export function treePanel(storage) {
     let description = "";
     el("treeStyleField").hidden = !model.search592;
     ponder.parentElement.hidden = !model.reuse71;
-    if (model.tactics73) description = "7.3 · General policy with a specialist trained on Lichess tactics";
+    recover.parentElement.hidden = !model.learn74;
+    if (model.learn74) description = "7.4 · Tactical policy, adaptive lessons and validation checkpoints";
+    else if (model.tactics73) description = "7.3 · General policy with a specialist trained on Lichess tactics";
     else if (model.cnn72) description = "7.2 · 96-channel spatial policy with channel attention";
     else if (model.reuse71) description = "7.1 · Search tree reuse and optional pondering";
     else if (model.dual70) description = "7.0 · 512-unit NNUE, residual CNN and independent auxiliary evaluation · " +
@@ -326,6 +356,22 @@ export function treePanel(storage) {
     discardRun();
     stop("Restored previous session");
   };
+  function restorePoint(point) {
+    if (!point || !validNet(point.net)) return;
+    const backup = models.local ?? current();
+    if (!persistNetwork(point.net,backup)) return stop("Restore failed · model unchanged");
+    previous = backup;
+    models.local = point.net;
+    select("local");
+    discardRun();
+    progress.textContent = "Checkpoint restored · training stopped";
+    stop();
+  }
+  el("treeRestore").onclick = () => {
+    if (!job && confirm("Restore this checkpoint and keep the current model for undo?"))
+      restorePoint(checkpoints[Number(snapshot.value)]);
+  };
+  showCheckpoints();
   stop();
   run.onclick = () => start(null);
   continueRun.onclick = () => {
@@ -358,16 +404,24 @@ export function treePanel(storage) {
     const worker = (job = new TreeWorker());
     pause.hidden = false;
     coach.disabled = true;
+    recover.disabled = true;
+    el("treeRestore").disabled = true;
     storage.write("tree-state", "running");
     worker.postMessage({
       autopilot: coach.checked,
       quietTraining:
         prefs.gentleTraining !== false || prefs.power === "Battery",
     });
+    let recoveryPoint;
     const startGame = () => {
+      recoveryPoint = recover.checked && picker.value === "local" && current().learn74
+        ? checkpoints.find(item => compatibleCheckpoint(current(),item.net)) : undefined;
+      const lastRound = history.find(r => Number.isSafeInteger(r.reference?.round))?.reference.round;
       worker.postMessage({
         model: current(),
         focus: phaseStats(history).focus,
+        round: lastRound === undefined ? 0 : (lastRound+1)%12,
+        checkpoint: recoveryPoint?.net,
       });
     };
     run.textContent = "Stop";
@@ -375,6 +429,10 @@ export function treePanel(storage) {
     worker.onmessage = async ({ data }) => {
       if (paused) await paused;
       if (job !== worker) return;
+      if (data.rollback && recoveryPoint) {
+        decision.textContent = "Previous checkpoint scored better on both recovery checks.";
+        return restorePoint(recoveryPoint);
+      }
       if (data.teach) {
         note.textContent =
           "Stockfish Lite · checking " + data.index + " / " + data.total;
@@ -437,7 +495,9 @@ export function treePanel(storage) {
       } else {
         recordDecision(
           data.report,
-          data.report.match?.losses > data.report.match?.wins
+          data.report.regression
+            ? "Reference check declined · model unchanged"
+            : data.report.match?.losses > data.report.match?.wins
             ? "Challenger lost · model unchanged"
             : data.report.insufficient
             ? "Too few teacher checks · model unchanged"

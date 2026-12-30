@@ -818,6 +818,7 @@
             <option value="reuse71">7.1 · Search reuse</option>
             <option value="cnn72">7.2 · Spatial attention</option>
             <option value="tactics73">7.3 · Tactical specialist</option>
+            <option value="learn74">7.4 · Adaptive training</option>
             <option value="local" hidden disabled>My local training</option>
           </select></label
         >
@@ -841,7 +842,12 @@
         </label>
         <small>Every fifth distinct position is reserved for evaluation. Pause keeps the current game. Stop discards it and keeps completed games.</small>
         <label><input type="checkbox" id="treeCoach"> Autopilot · ask Stockfish Lite about uncertain moves</label>
-        <small>Only updates with lower search loss are saved.</small>
+        <small>Updates must reduce search loss. Autopilot checks up to four separate positions, or eight in 7.4. Version 7.4 also checks 32 positions from a rotating reference set.</small>
+        <label hidden><input type="checkbox" id="treeRecover"> Restore a checkpoint from the same version if it scores better on both recovery checks</label>
+        <div id="treeSnapshots" hidden>
+          <label>Recent training checkpoints<select id="treeSnapshot"></select></label>
+          <button id="treeRestore" class="ink">Restore checkpoint</button>
+        </div>
         <div class="treeActions" role="group" aria-label="Neural training controls">
           <button id="treeTrain" class="ink">Train one game</button>
           <button class="ink" id="treeContinue" hidden>Continue series</button>
@@ -854,6 +860,7 @@
         <p id="treeFocus"></p>
         <details id="treeHistory"><summary>Training history · last 50 games</summary>
           <p id="treeSummary"></p>
+          <p id="treeEfficiency"></p>
           <small>Search disagreements with Stockfish on teaching positions</small>
           <ul id="treePhases"></ul>
           <ol id="treeLog" tabindex="0" aria-label="Recent training decisions"></ol>

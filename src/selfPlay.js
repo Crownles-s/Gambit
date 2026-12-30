@@ -2,6 +2,7 @@ import { predictTree, update, validNet } from "./tree.js";
 
 import { partition, phases } from "./autopilot.js";
 import { reinforce, replayLessons } from "./reinforce65.js";
+import { measure, regressed, validationPanel } from "./learning74.js";
 // Compare the policy to the search visit distribution, including soft targets.
 function loss(net, rows) {
   let total = 0;
@@ -39,8 +40,21 @@ export function fitSelfPlay(net, trace, focus, round = net.games) {
   if (!net.search53 || !check.length) return fitCandidate(net, training, check, focus, 1);
   // Compare a conservative step and a corrective step on identical held-out
   // examples. Both must independently clear the existing teacher safeguards.
-  const steps=[0.5,1.25];
+  const steps = net.learn74 ? [0.2,0.5,1.25] : [0.5,1.25];
   const trials = steps.map(scale => fitCandidate(net, training, check, focus, scale));
+  if (net.learn74) {
+    const rows = validationPanel(net, round), before = measure(net, rows);
+    for (const trial of trials) {
+      const after = measure(trial.proposed, rows);
+      trial.report.reference = { before, after, round };
+      if (regressed(before, after)) {
+        trial.report.regression = true;
+        trial.report.accepted = false;
+        delete trial.net;
+      }
+      delete trial.proposed;
+    }
+  }
   const metric = r => r.after + (r.teacherAfter ?? 0) + (r.value?.after ?? 0);
   trials.sort((a, b) => Number(b.report.accepted) - Number(a.report.accepted) ||
     metric(a.report) - metric(b.report));
@@ -71,6 +85,12 @@ function fitCandidate(net, training, check, focus, scale) {
     report.retained = candidate.replay65.length;
   }
   const lessons = training.slice().reverse();
+  if (net.learn74) {
+    // Progress from confident decisions to contested ones, finishing with
+    // corrections from the phase the player struggles with most.
+    const difficulty = r => 1-Math.max(...r.target)+Number(r.phase===focus && !!r.teacher);
+    lessons.sort((a,b)=>difficulty(a)-difficulty(b));
+  }
   for (const row of lessons) {
     // Give extra weight to teacher corrections in the recurring weak phase.
     const focused = net.search50 && row.teacher && focus && row.phase === focus &&
@@ -105,5 +125,6 @@ function fitCandidate(net, training, check, focus, scale) {
     if (report.value)
       report.accepted &&= report.value.after <= report.value.before;
   }
-  return { report, net:report.accepted ? candidate : undefined };
+  return { report, net: report.accepted ? candidate : undefined,
+    ...(net.learn74 ? { proposed:candidate } : {}) };
 }
