@@ -9,7 +9,7 @@ test("release has twenty engine choices, no retired MCTS snapshots", () => {
     .split("</select>")[0];
   assert.deepEqual(
     [...html.matchAll(/option value="([^"]+)"/g)].map((m) => m[1]),
-    ["trained", "student45", "search50", "search53", "search56", "search57", "search592", "hybrid60", "hybrid65", "dual70", "reuse71", "cnn72", "local"],
+    ["trained", "student45", "search50", "search53", "search56", "search57", "search592", "hybrid60", "hybrid65", "dual70", "reuse71", "cnn72", "tactics73", "local"],
   );
   assert.equal(
     readdirSync("models").filter((f) => /^mcts-v/.test(f)).length,

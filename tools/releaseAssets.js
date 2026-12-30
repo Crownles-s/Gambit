@@ -19,7 +19,7 @@ function check(path, validate) {
 export function verifyPortable(html) {
   check("models/hybrid60.json", bytes => validHybrid(JSON.parse(bytes)));
   check("models/hybrid65.json", bytes => valid65(JSON.parse(bytes)));
-  for (const version of [72]) {
+  for (const version of [72,73]) {
     check("models/policy"+version+".json", bytes => {
       const net = JSON.parse(bytes);
       return net.version === version && net["stem.weight"].length === 96*108 &&

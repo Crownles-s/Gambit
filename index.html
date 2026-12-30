@@ -817,6 +817,7 @@
             <option value="dual70" selected>7.0 · Dual evaluation (default)</option>
             <option value="reuse71">7.1 · Search reuse</option>
             <option value="cnn72">7.2 · Spatial attention</option>
+            <option value="tactics73">7.3 · Tactical specialist</option>
             <option value="local" hidden disabled>My local training</option>
           </select></label
         >
@@ -1133,6 +1134,9 @@
         <a href="https://github.com/official-stockfish/networks/blob/master/nn-37f18f62d772.nnue" target="_blank" rel="noopener">CC0 auxiliary weights</a>
         for a second opinion on positions. Jonathan searches and selects moves locally.</p>
       <button id="credits">Download license notices</button>
+      <p class="credit">The 7.3 tactical policy learned from CC0
+        <a href="https://database.lichess.org/#puzzles" target="_blank" rel="noopener">Lichess puzzles</a>.
+        The web edition uses Microsoft ONNX Runtime Web 1.22.0 (MIT) for optional GPU inference.</p>
       <p class="credit">
         <strong>Engine</strong> · Stockfish 19 by the Stockfish developers.
         <a

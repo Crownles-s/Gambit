@@ -1,8 +1,9 @@
 import general from "../models/policy72.json" with { type:"json" };
+import tactical from "../models/policy73.json" with { type:"json" };
 import { patches } from "./neural60.js";
 import { evaluations } from "./evaluationCache.js";
 
-export const networks = {72:general};
+export const networks = {72:general, 73:tactical};
 const C = 96;
 const neighbors = Array.from({length:64}, (_,s) => {
   const cells = [];
@@ -57,8 +58,18 @@ export function mapsFor(key, version, compute) {
 
 export function blendPolicy(key, active, encoded, moves, cnn, tactics) {
   const maps = mapsFor(key,72,() => policyMaps(general,active));
+  let sharp, center;
   return encoded.map(([a,b],i) => {
     let score = maps[a]+maps[b+64];
+    if (tactics && (moves[i].captured || moves[i].promotion || moves[i].san.includes("+"))) {
+      if (!sharp) {
+        sharp = mapsFor(key,73,() => policyMaps(tactical,active));
+        center = encoded.reduce((n,[x,y]) => n + sharp[x]+sharp[y+64],0)/encoded.length;
+      }
+      // Use relative board logits. Both heads have arbitrary constant offsets.
+      const adjustment = sharp[a]+sharp[b+64]-center;
+      score += Math.tanh(adjustment/5);
+    }
     return 0.75*cnn[i] + 0.25*score;
   });
 }

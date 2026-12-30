@@ -66,6 +66,7 @@ export async function prefetchPolicy(board, base, tactics, timeout) {
   loading ??= setup(base);
   const work = loading.then(async run => {
     await run(rows,72);
+    if (tactics) await run(rows,73);
     return true;
   }).catch(error => {
     console.warn("ONNX acceleration unavailable, using CPU policy", error);

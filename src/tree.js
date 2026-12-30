@@ -27,14 +27,14 @@ function dot(a, b) {
 const vector = (n, f) => Array.from({ length: n }, (_, i) => f(i));
 export const defaultNetwork = "dual70";
 const scratch = newTape();
-const generations = ["dual70", "reuse71", "cnn72"];
+const generations = ["dual70", "reuse71", "cnn72", "tactics73"];
 function valueState(board, net) {
   const weights = net.dual70 ? value70 : net.hybrid65 ? advanced : hybrid;
   return new Accumulator(board, weights);
 }
 
 export function networkChoice(saved, hasLocal) {
-  if (["search50", "search53", "search56", "search57", "search592", "hybrid60", "hybrid65", "dual70", "reuse71", "cnn72"].includes(saved)) return saved;
+  if (["search50", "search53", "search56", "search57", "search592", "hybrid60", "hybrid65", "dual70", "reuse71", "cnn72", "tactics73"].includes(saved)) return saved;
   if (["trained", "baseline", "residual"].includes(saved)) return "trained";
   if (["student45", "search44", "distilled"].includes(saved)) return "student45";
   return hasLocal ? "local" : defaultNetwork;
@@ -132,7 +132,7 @@ export function sample(board, moves, net, accumulator, depth = 0) {
     const logits = jointPolicy(advanced, maps, encoded);
     const cnn = net.cnn72 && (!depth || board._history.at(-1)?.move.captured ||
       board._history.at(-1)?.move.promotion)
-      ? blendPolicy(board.hash(), active, encoded, moves, logits, false) : logits;
+      ? blendPolicy(board.hash(), active, encoded, moves, logits, net.tactics73) : logits;
     return { x, features, positional, cnn };
   }
   if (net?.hybrid60) {
