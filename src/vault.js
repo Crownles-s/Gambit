@@ -146,6 +146,7 @@ export function validate(data) {
           "tactics73",
           "learn74",
           "search75",
+          "fusion76",
           "distilled",
           "residual",
           "trained",

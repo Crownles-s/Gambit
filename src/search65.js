@@ -1,5 +1,6 @@
 import { positionScore } from "./hybrid.js";
 import { auxiliary } from "./auxiliary70.js";
+import { secondShare } from "./evaluation78.js";
 
 const price = { p:100, n:320, b:335, r:510, q:940, k:20000 };
 const mate = 30000, expired = Symbol("deadline");
@@ -103,7 +104,7 @@ export function refine(board, edges, votes, accumulator, end, limit, dual = fals
       return Math.round(local);
     consultations++;
     const second = auxiliary(board) * 0.38;
-    const share = 0.62;
+    const share = net.fusion76 ? secondShare(local,second,neural,net.large77) : 0.62;
     return Math.round(local + Math.max(-210, Math.min(210, (second - local) * share)));
   }
   function search(depth, alpha, beta, ply) {
