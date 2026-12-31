@@ -26,11 +26,16 @@ export function replayLessons(candidate, rows, scale) {
   for (const entry of candidate.replay65 ?? []) {
     const key = entry.fen.split(" ").slice(0,4).join(" ");
     if (heldOut(key) || used.has(key) || queue.has(key)) continue;
+    if (candidate.large77 && replayed>=24) {
+      // Validate the tail's legal moves when they enter the active window.
+      queue.set(key, entry);
+      continue;
+    }
     let game;
     try { game = new FastBoard(entry.fen); } catch { continue; }
     const moves = game.moves({ verbose:true });
     if (!moves.some(m => m.lan === entry.move)) continue;
-    const selected = replayed < 8;
+    const selected = replayed < (candidate.large77 ? 24 : 8);
     if (selected) {
       update(candidate, {
         ...sample(game, moves, candidate),
@@ -51,6 +56,6 @@ export function replayLessons(candidate, rows, scale) {
     });
   }
   candidate.replay65 = [...queue.values()].sort((a,b) => b.priority-a.priority)
-    .slice(0,64);
+    .slice(0,candidate.large77 ? 1024 : 64);
   return replayed;
 }

@@ -28,9 +28,9 @@ extern "C" __global__ void step(float* w,float* grad,int n) {
 }
 """)
 gate,step=kernel(module,"gate"),kernel(module,"step")
-rows=np.fromfile("data/j795/gates.f32",np.float32).reshape(-1,1,4)
+rows=np.fromfile("data/j795/gates.f32",np.float32).reshape(-1,2,4)
 models={}
-for j in range(1):
+for j in range(2):
     x=np.ascontiguousarray(rows[:,j,:])
     split=len(x)-3000
     data=upload(x)

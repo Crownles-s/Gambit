@@ -5,6 +5,7 @@ import positionalNet from "../models/value56.json" with { type: "json" };
 import hybrid from "../models/hybrid60.json" with { type: "json" };
 import advanced from "../models/hybrid65.json" with { type: "json" };
 import value70 from "../models/value70.json" with { type: "json" };
+import value77 from "../models/value77.json" with { type: "json" };
 import { auxiliary } from "./auxiliary70.js";
 import { inherit } from "./reuse71.js";
 import { blendPolicy } from "./policy72.js";
@@ -27,14 +28,14 @@ function dot(a, b) {
 const vector = (n, f) => Array.from({ length: n }, (_, i) => f(i));
 export const defaultNetwork = "dual70";
 const scratch = newTape();
-const generations = ["dual70", "reuse71", "cnn72", "tactics73", "learn74", "search75", "fusion76"];
+const generations = ["dual70", "reuse71", "cnn72", "tactics73", "learn74", "search75", "fusion76", "large77"];
 function valueState(board, net) {
-  const weights = net.dual70 ? value70 : net.hybrid65 ? advanced : hybrid;
+  const weights = net.large77 ? value77 : net.dual70 ? value70 : net.hybrid65 ? advanced : hybrid;
   return new Accumulator(board, weights);
 }
 
 export function networkChoice(saved, hasLocal) {
-  if (["search50", "search53", "search56", "search57", "search592", "hybrid60", "hybrid65", "dual70", "reuse71", "cnn72", "tactics73", "learn74", "search75", "fusion76"].includes(saved)) return saved;
+  if (["search50", "search53", "search56", "search57", "search592", "hybrid60", "hybrid65", "dual70", "reuse71", "cnn72", "tactics73", "learn74", "search75", "fusion76", "large77"].includes(saved)) return saved;
   if (["trained", "baseline", "residual"].includes(saved)) return "trained";
   if (["student45", "search44", "distilled"].includes(saved)) return "student45";
   return hasLocal ? "local" : defaultNetwork;
@@ -62,7 +63,7 @@ export function validNet(n) {
       n.hybrid60 === true && n.search592 === true && n.search56 === true)) &&
     Number.isSafeInteger(n.games) &&
     n.games >= 0 &&
-    (n.replay65 === undefined || (Array.isArray(n.replay65) && n.replay65.length <= 64 &&
+    (n.replay65 === undefined || (Array.isArray(n.replay65) && n.replay65.length <= (n.large77 ? 1024 : 64) &&
       n.replay65.every(r => typeof r?.fen === "string" && r.fen.length <= 120 &&
         typeof r.move === "string" && /^[a-h][1-8][a-h][1-8][nbrq]?$/.test(r.move) &&
         (r.value === null || (Number.isFinite(r.value) && Math.abs(r.value) <= 1)) &&

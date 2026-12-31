@@ -1,6 +1,7 @@
 // Fit two gates on a subset of the training split, one per NNUE generation.
 import { readFileSync, writeFileSync } from "node:fs";
 import old from "../models/value70.json" with {type:"json"};
+import large from "../models/value77.json" with {type:"json"};
 import { Accumulator } from "../src/neural60.js";
 import { auxiliary } from "../src/auxiliary70.js";
 import { FastBoard } from "../src/fastBoard.js";
@@ -14,7 +15,7 @@ for (const [fen,cp] of inputs) {
   const classic = positionScore(board,true,true);
   const second = auxiliary(board)*0.38;
   const mobility = board._moves({ legal:false }).length;
-  for (const model of [old]) {
+  for (const model of [old,large]) {
     const neural = new Accumulator(board,model).evaluate(board,mobility)*400;
     const local = classic + Math.max(-110,Math.min(110,(neural-classic)*.42));
     rows.push(local,second,neural,cp);

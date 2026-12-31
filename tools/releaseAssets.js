@@ -30,7 +30,13 @@ export function verifyPortable(html) {
   check("models/check74.json", bytes => JSON.parse(bytes).length === 384);
   check("models/fusion76.json",bytes => {
     const gates = JSON.parse(bytes);
-    return [76].every(i => gates[i].length === 5 && gates[i].every(Number.isFinite));
+    return [76,77].every(i => gates[i].length === 5 && gates[i].every(Number.isFinite));
+  });
+  check("models/value77.json",bytes => {
+    const net = JSON.parse(bytes);
+    return net.version===77 && net.samples.train===1000000 &&
+      net.embedding.length===768*512 && net.embedding.every(x => Number.isInteger(x) && Math.abs(x)<32768) &&
+      [net.bias,net.head,net.context].every((v,i) => v.length===(i===2?7:512) && v.every(Number.isFinite));
   });
   check("models/value70.json", bytes => {
     const net = JSON.parse(bytes);

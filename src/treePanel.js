@@ -31,7 +31,8 @@ export function treePanel(storage) {
   const learn74 = { ...tactics73, learn74:true };
   const search75 = { ...learn74, search75:true };
   const fusion76 = { ...search75, fusion76:true };
-  const models = { trained, student45, search50, search53, search56, search57, search592, hybrid60, hybrid65, dual70, reuse71, cnn72, tactics73, learn74, search75, fusion76 };
+  const large77 = { ...fusion76, large77:true };
+  const models = { trained, student45, search50, search53, search56, search57, search592, hybrid60, hybrid65, dual70, reuse71, cnn72, tactics73, learn74, search75, fusion76, large77 };
   const stored = storage.read("tree-checkpoints");
   let checkpoints = Array.isArray(stored) ? stored.filter(item =>
     Number.isSafeInteger(item?.time) && validNet(item.net)).slice(0,3) : [];
@@ -298,7 +299,8 @@ export function treePanel(storage) {
     el("treeStyleField").hidden = !model.search592;
     ponder.parentElement.hidden = !model.reuse71;
     recover.parentElement.hidden = !model.learn74;
-    if (model.fusion76) description = "7.6 · Learned weighting of two position evaluations";
+    if (model.large77) description = "7.7 · GPU-trained NNUE and expanded lesson replay";
+    else if (model.fusion76) description = "7.6 · Learned weighting of two position evaluations";
     else if (model.search75) description = "7.5 · Search pruning, aspiration windows and larger cache";
     else if (model.learn74) description = "7.4 · Tactical policy, adaptive lessons and validation checkpoints";
     else if (model.tactics73) description = "7.3 · General policy with a specialist trained on Lichess tactics";
@@ -316,6 +318,8 @@ export function treePanel(storage) {
     else if (model.search50) description = "5.0 search and fine-tuned network";
     note.textContent =
       (description ? description + " \u00b7 " : "") +
+      (model.large77 ? "1M Lichess training positions · " + (model.replay65?.length ?? 0) +
+        " / 1,024 saved lessons · " : "") +
       (model.extra45
         ? model.extra45 + " additional Stockfish positions · "
         : "") +
