@@ -134,7 +134,7 @@ export function refine(board, edges, votes, accumulator, end, limit, dual = fals
     }
     const initial = alpha;
     let best = -Infinity, choice;
-    const floor = -4;
+    const floor = net.search795 ? -7 : -4;
     if (quiet && (!check || depth < floor)) {
       best = evaluate(moves.length, alpha, beta);
       if (best >= beta || depth <= floor) return best;

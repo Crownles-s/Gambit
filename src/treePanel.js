@@ -34,7 +34,10 @@ export function treePanel(storage) {
   const large77 = { ...fusion76, large77:true };
   const phase78 = { ...large77, phase78:true };
   const parallel79 = { ...phase78, parallel79:true };
-  const models = { trained, student45, search50, search53, search56, search57, search592, hybrid60, hybrid65, dual70, reuse71, cnn72, tactics73, learn74, search75, fusion76, large77, phase78, parallel79 };
+  const search795 = { ...parallel79, search795:true };
+  const models = { trained, student45, search50, search53, search56, search57, search592,
+    hybrid60, hybrid65, dual70, reuse71, cnn72, tactics73, learn74,
+    search75, fusion76, large77, phase78, parallel79, search795 };
   const stored = storage.read("tree-checkpoints");
   let checkpoints = Array.isArray(stored) ? stored.filter(item =>
     Number.isSafeInteger(item?.time) && validNet(item.net)).slice(0,3) : [];
@@ -301,7 +304,8 @@ export function treePanel(storage) {
     el("treeStyleField").hidden = !model.search592;
     ponder.parentElement.hidden = !model.reuse71;
     recover.parentElement.hidden = !model.learn74;
-    if (model.parallel79) description = "7.9 · SIMD evaluation and coordinated search workers";
+    if (model.search795) description = "7.9.5 · Adaptive tactical search and dual evaluation";
+    else if (model.parallel79) description = "7.9 · SIMD evaluation and coordinated search workers";
     else if (model.phase78) description = "7.8 · Opening development, passed pawns and rook endings";
     else if (model.large77) description = "7.7 · GPU-trained NNUE and expanded lesson replay";
     else if (model.fusion76) description = "7.6 · Learned weighting of two position evaluations";

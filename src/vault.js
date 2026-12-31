@@ -150,6 +150,7 @@ export function validate(data) {
           "large77",
           "phase78",
           "parallel79",
+          "search795",
           "distilled",
           "residual",
           "trained",

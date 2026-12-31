@@ -15,7 +15,7 @@ const previous = { ...base, search53:true, search56:true, search57:true,
 const net = { ...previous, dual70:true };
 
 test("7.0 preserves named models and local training across upgrades", () => {
-  assert.equal(networkChoice(null, false), "dual70");
+  assert.equal(networkChoice(null, false), "search795");
   assert.equal(networkChoice(null, true), "local");
   for (const id of ["dual70", "hybrid65", "hybrid60"]) assert.equal(networkChoice(id, true), id);
   assert.ok(validNet(structuredClone(net)));
