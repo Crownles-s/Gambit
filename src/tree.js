@@ -6,6 +6,7 @@ import hybrid from "../models/hybrid60.json" with { type: "json" };
 import advanced from "../models/hybrid65.json" with { type: "json" };
 import value70 from "../models/value70.json" with { type: "json" };
 import value77 from "../models/value77.json" with { type: "json" };
+import { vectorUpdates } from "./simd79.js";
 import { auxiliary } from "./auxiliary70.js";
 import { inherit } from "./reuse71.js";
 import { blendPolicy } from "./policy72.js";
@@ -28,14 +29,14 @@ function dot(a, b) {
 const vector = (n, f) => Array.from({ length: n }, (_, i) => f(i));
 export const defaultNetwork = "dual70";
 const scratch = newTape();
-const generations = ["dual70", "reuse71", "cnn72", "tactics73", "learn74", "search75", "fusion76", "large77", "phase78"];
+const generations = ["dual70", "reuse71", "cnn72", "tactics73", "learn74", "search75", "fusion76", "large77", "phase78", "parallel79"];
 function valueState(board, net) {
   const weights = net.large77 ? value77 : net.dual70 ? value70 : net.hybrid65 ? advanced : hybrid;
-  return new Accumulator(board, weights);
+  return new Accumulator(board, weights, net.parallel79 ? vectorUpdates(weights.embedding) : null);
 }
 
 export function networkChoice(saved, hasLocal) {
-  if (["search50", "search53", "search56", "search57", "search592", "hybrid60", "hybrid65", "dual70", "reuse71", "cnn72", "tactics73", "learn74", "search75", "fusion76", "large77", "phase78"].includes(saved)) return saved;
+  if (["search50", "search53", "search56", "search57", "search592", "hybrid60", "hybrid65", "dual70", "reuse71", "cnn72", "tactics73", "learn74", "search75", "fusion76", "large77", "phase78", "parallel79"].includes(saved)) return saved;
   if (["trained", "baseline", "residual"].includes(saved)) return "trained";
   if (["student45", "search44", "distilled"].includes(saved)) return "student45";
   return hasLocal ? "local" : defaultNetwork;
@@ -341,6 +342,14 @@ export function treeSearch(
             (!depth && branch && !net.parallel79 ? 0.14 * Math.sin((i + 1) * branch * 9) : 0),
         ),
       );
+      // Helpers probe different runners-up while the primary keeps its full
+      // distribution. No candidate is removed from any worker's legal set.
+      if (net.parallel79 && !depth && branch && probs.length>1) {
+        const order = probs.map((_,i)=>i).sort((a,b)=>probs[b]-probs[a]);
+        const focus = order[Math.min(branch,order.length-1)];
+        for (let i=0; i<probs.length; i++)
+          probs[i] = probs[i]*0.75 + (i===focus ? 0.25 : 0);
+      }
       if (net.distilled && depth === 1) {
         const reply = net.search50 ? exchange(board, end) : quiet(board);
         node.swing = gain(node.move) - reply;
@@ -472,6 +481,7 @@ export function treeSearch(
     tacticalNodes: analysis?.nodes ?? 0,
     pruned: analysis?.pruned ?? 0,
     retries: analysis?.retries ?? 0,
+    simd: !!accumulator?.vectorUpdate,
     consultations: consultations + (analysis?.consultations ?? 0),
     ranking: (verified || weights) ? edges.map((c, i) => [c.move.lan, votes[i]]) : undefined,
     counts: edges.map((c) => [c.move.lan, c.n]),

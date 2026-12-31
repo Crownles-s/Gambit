@@ -1112,6 +1112,7 @@ async function respond() {
           data.visits +
           " simulations · " +
           (data.reused ? data.reused + " reused · " : "") +
+          (data.simd ? "SIMD · " : "") +
           (data.depth ? "search depth " + data.depth + " · " : "") +
           (data.consultations ? data.consultations + " dual evaluations · " : "") +
           (data.workers || 1) +

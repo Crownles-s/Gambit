@@ -83,6 +83,8 @@ self.onmessage = async ({ data }) => {
         move: result.move,
         visits: result.visits,
         reused: result.reused,
+        simd: result.simd,
+        tacticalNodes: result.tacticalNodes,
         depth: result.depth,
         consultations: result.consultations,
         counts: result.counts,
