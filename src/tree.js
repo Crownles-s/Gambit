@@ -27,14 +27,14 @@ function dot(a, b) {
 const vector = (n, f) => Array.from({ length: n }, (_, i) => f(i));
 export const defaultNetwork = "dual70";
 const scratch = newTape();
-const generations = ["dual70", "reuse71", "cnn72", "tactics73", "learn74"];
+const generations = ["dual70", "reuse71", "cnn72", "tactics73", "learn74", "search75"];
 function valueState(board, net) {
   const weights = net.dual70 ? value70 : net.hybrid65 ? advanced : hybrid;
   return new Accumulator(board, weights);
 }
 
 export function networkChoice(saved, hasLocal) {
-  if (["search50", "search53", "search56", "search57", "search592", "hybrid60", "hybrid65", "dual70", "reuse71", "cnn72", "tactics73", "learn74"].includes(saved)) return saved;
+  if (["search50", "search53", "search56", "search57", "search592", "hybrid60", "hybrid65", "dual70", "reuse71", "cnn72", "tactics73", "learn74", "search75"].includes(saved)) return saved;
   if (["trained", "baseline", "residual"].includes(saved)) return "trained";
   if (["student45", "search44", "distilled"].includes(saved)) return "student45";
   return hasLocal ? "local" : defaultNetwork;
@@ -468,6 +468,9 @@ export function treeSearch(
     reused,
     hits: hits + (analysis?.hits ?? 0),
     depth: analysis?.depth,
+    tacticalNodes: analysis?.nodes ?? 0,
+    pruned: analysis?.pruned ?? 0,
+    retries: analysis?.retries ?? 0,
     consultations: consultations + (analysis?.consultations ?? 0),
     ranking: (verified || weights) ? edges.map((c, i) => [c.move.lan, votes[i]]) : undefined,
     counts: edges.map((c) => [c.move.lan, c.n]),

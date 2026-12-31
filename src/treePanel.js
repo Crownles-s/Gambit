@@ -29,7 +29,8 @@ export function treePanel(storage) {
   const cnn72 = { ...reuse71, cnn72:true };
   const tactics73 = { ...cnn72, tactics73:true };
   const learn74 = { ...tactics73, learn74:true };
-  const models = { trained, student45, search50, search53, search56, search57, search592, hybrid60, hybrid65, dual70, reuse71, cnn72, tactics73, learn74 };
+  const search75 = { ...learn74, search75:true };
+  const models = { trained, student45, search50, search53, search56, search57, search592, hybrid60, hybrid65, dual70, reuse71, cnn72, tactics73, learn74, search75 };
   const stored = storage.read("tree-checkpoints");
   let checkpoints = Array.isArray(stored) ? stored.filter(item =>
     Number.isSafeInteger(item?.time) && validNet(item.net)).slice(0,3) : [];
@@ -296,7 +297,8 @@ export function treePanel(storage) {
     el("treeStyleField").hidden = !model.search592;
     ponder.parentElement.hidden = !model.reuse71;
     recover.parentElement.hidden = !model.learn74;
-    if (model.learn74) description = "7.4 · Tactical policy, adaptive lessons and validation checkpoints";
+    if (model.search75) description = "7.5 · Search pruning, aspiration windows and larger cache";
+    else if (model.learn74) description = "7.4 · Tactical policy, adaptive lessons and validation checkpoints";
     else if (model.tactics73) description = "7.3 · General policy with a specialist trained on Lichess tactics";
     else if (model.cnn72) description = "7.2 · 96-channel spatial policy with channel attention";
     else if (model.reuse71) description = "7.1 · Search tree reuse and optional pondering";

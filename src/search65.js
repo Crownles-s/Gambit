@@ -11,7 +11,34 @@ const gain = m => (price[m.captured] || 0) + (m.promotion ? price[m.promotion] -
 // Bounded per worker. Only reuse scores at irreversible boundaries, where
 // earlier repetitions can no longer affect the result. Else reuse move order.
 const classicTable = new Map(), dualTable = new Map();
+// Two-way replacement avoids the linear eviction stalls of a full JS Map.
+// Keep full keys and a generation tag. Never reuse a score from a different evaluator.
+export class SearchTable {
+  constructor() {
+    this.slots = new Array(65536);
+    this.age = 0;
+  }
+  get(key) {
+    const i = Number(key & 32767n)*2;
+    for (let j=i;j<i+2;j++) {
+      const entry = this.slots[j];
+      if (entry?.key===key && entry.version===this.version) return entry;
+    }
+  }
+  put(key, data) {
+    const i = Number(key & 32767n)*2;
+    const priority = e => !e || e.version!==this.version || e.key===key ? -Infinity :
+      e.depth + Number(e.bound==="exact")*2 - 3*(this.age-e.age);
+    const j = priority(this.slots[i])<=priority(this.slots[i+1]) ? i : i+1;
+    const old = this.slots[j];
+    if (old?.key===key && old.version===this.version && old.depth>data.depth &&
+        old.bound==="exact" && old.fresh && !data.fresh) return;
+    this.slots[j] = {...data,key,age:this.age,version:this.version};
+  }
+}
+const modern = new SearchTable();
 function remember(table, key, entry) {
+  if (table===modern) return table.put(key,entry);
   if (table.size >= 16384 && !table.has(key)) table.delete(table.keys().next().value);
   table.set(key, entry);
 }
@@ -36,7 +63,11 @@ export function exchangeScore(board, move, depth = 5) {
 // MCTS supplies the root order and a preference between close alternatives.
 // A deadline interrupts the current iteration without replacing the last one.
 export function refine(board, edges, votes, accumulator, end, limit, dual = false, net = {}) {
-  const table = dual ? dualTable : classicTable;
+  const table = net.search75 ? modern : dual ? dualTable : classicTable;
+  if (net.search75) {
+    modern.age++;
+    modern.version = net.search795 ? 795 : net.phase78 ? 78 : net.large77 ? 77 : net.fusion76 ? 76 : 75;
+  }
   let pruned = 0, retries = 0;
   let consultations = 0;
   let nodes = 0, hits = 0, completed = 0, last;
@@ -125,11 +156,19 @@ export function refine(board, edges, votes, accumulator, end, limit, dual = fals
       let score;
       try {
         if (lazy && board._isKingAttacked(m.color)) continue;
+        // Delta pruning is restricted to losing non-checking captures in
+        // crowded positions. Never prune promotions, evasions or mate windows.
+        if (net.search75 && lazy && moves.length>22 && m.captured && !m.promotion &&
+            Math.abs(alpha)<2000 && best+gain(m)+310<alpha && !board.inCheck()) {
+          pruned++;
+          continue;
+        }
         if (!i || quiet) score = -search(depth - 1, -beta, -alpha, ply + 1);
         else {
           const reduce = depth >= 3 && i >= 4 && !check && !m.captured &&
             !m.promotion && !board.inCheck() && id !== killers[ply];
-          const reduction = Number(reduce);
+          const reduction = !reduce ? 0 : net.search75 && depth>=5 && i>=10 &&
+            !history[m.from*128+m.to] ? 2 : 1;
           score = -search(depth - 1 - reduction, -alpha - 1, -alpha, ply + 1);
           if (reduce && score > alpha)
             score = -search(depth - 1, -alpha - 1, -alpha, ply + 1);
@@ -164,7 +203,14 @@ export function refine(board, edges, votes, accumulator, end, limit, dual = fals
         try {
           // Search the leading moves with a wide window. A late challenger
           // must improve on the current line before receiving a full search.
-          if (depth > 1 && scores.length >= 4) {
+          if (net.search75 && depth>=3 && !scores.length && Math.abs(r.previous)<2000) {
+            const low = r.previous-65, high = r.previous+65;
+            score = -search(depth-1,-high,-low,1);
+            if (score<=low || score>=high) {
+              retries++;
+              score = -search(depth-1,-Infinity,Infinity,1);
+            }
+          } else if (depth > 1 && scores.length >= 4) {
             score = -search(depth - 1, -best - 1, -best, 1);
             if (score > best) score = -search(depth - 1, -Infinity, -best, 1);
             else score = Math.min(score, best - 110);
