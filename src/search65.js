@@ -1,6 +1,6 @@
 import { positionScore } from "./hybrid.js";
 import { auxiliary } from "./auxiliary70.js";
-import { secondShare } from "./evaluation78.js";
+import { phaseAdjustment, secondShare } from "./evaluation78.js";
 
 const price = { p:100, n:320, b:335, r:510, q:940, k:20000 };
 const mate = 30000, expired = Symbol("deadline");
@@ -95,7 +95,7 @@ export function refine(board, edges, votes, accumulator, end, limit, dual = fals
     board._undoMove();
   }
   function evaluate(mobility, alpha, beta) {
-    const base=positionScore(board,true,true);
+    const base = positionScore(board, true, true) + (net.phase78 ? phaseAdjustment(board) : 0);
     const neural = accumulator.evaluate(board, mobility) * 400;
     const local = base + Math.max(-110, Math.min(110, (neural - base) * 0.42));
     // Consult the independent net near the search window. Bound its influence
