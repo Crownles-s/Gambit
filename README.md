@@ -1,8 +1,6 @@
-# Gambit 7.0.0
-
-**Jonathan 8.0 is the default.** Switch to the included Jonathan 8.5 in **Train → Neural self-play → Jonathan engine**.
-
 ![The Gambit home screen with the castle, ivory knight and walnut queen](docs/landing.jpg)
+
+# Gambit 7.0.0
 
 **Windows x64 · one app for play, analysis and training.** Extract Gambit_Desktop.zip. Run Gambit-Setup-x64.exe and choose Yes, or open Gambit-Windows-x64.exe directly. Jonathan, Stockfish 19 Lite, openings and training tools are embedded. Windows needs WebView2. [Installation and recovery](docs/DESKTOP.md) · [Playing and training](docs/PLAY.md)
 
