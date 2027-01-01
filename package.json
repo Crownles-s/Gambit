@@ -16,6 +16,7 @@
     "build": "vite build && node tools/portable.js",
     "preview": "vite preview",
     "test": "node --test tests/*.test.js",
+    "check:release": "node tools/checkCandidate.js --assets",
     "benchmark": "node tools/benchmark.js",
     "predev": "node tools/stockfish.js",
     "prebuild": "node tools/stockfish.js",

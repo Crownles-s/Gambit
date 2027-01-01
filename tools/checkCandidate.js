@@ -15,6 +15,8 @@ assert.equal(lock.packages[""].version, version);
 for (const [file, marker] of [
   ["desktop/main.go", 'var version = "' + version + '"'],
   ["pyproject.toml", 'version = "' + version + '"'],
+  ["docs/DESKTOP.md", "# Gambit " + version],
+  ["docs/SETUP.md", "# Set up Gambit " + version],
   ["README.md", "# Gambit " + version],
   ["index.html", 'id="edition">Gambit · ' + version + "<"],
   ["docs/RELEASE-" + version + ".md", "Gambit " + version],
@@ -28,4 +30,13 @@ for (const path of [
   "public/policy.bin",
 ])
   assert.ok(statSync(path).size > 128, path);
+// Deep checks require the installed chess.js dependency, but no dist directory.
+if(process.argv.includes("--assets")){
+  const {verifyModels,verifyNativeAssets}=await import("./releaseAssets.js");
+  verifyModels();
+  verifyNativeAssets();
+  const {loadPolicy}=await import("../src/policy.js");
+  assert.ok(loadPolicy(Uint8Array.from(readFileSync("public/policy.bin")).buffer));
+  assert.ok(JSON.parse(read("public/openings.json")).length>0);
+}
 console.log("Gambit", version, "candidate checks passed");

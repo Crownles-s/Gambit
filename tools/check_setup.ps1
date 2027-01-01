@@ -56,3 +56,6 @@ Test-GambitSetup -Choices @("No","Yes","OK")
 if (Test-Path $registration) { throw "Uninstall registration left behind" }
 if (Test-Path $target) { throw "Setup did not remove the application" }
 if (!(Test-Path "$env:APPDATA/GambitChess/Gambit.html")) { throw "Setup deleted the profile" }
+if ((Get-Content "$env:APPDATA/GambitChess/Profile/upgrade.marker" -ErrorAction Stop) -ne '5.6.0') {
+    throw "Setup or uninstall removed the profile marker"
+}

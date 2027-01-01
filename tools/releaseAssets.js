@@ -15,7 +15,7 @@ function check(path, validate) {
   }
 }
 
-export function verifyPortable(html) {
+export function verifyModels() {
   const hybrid80=JSON.parse(check("models/hybrid80.json",bytes=>valid80(JSON.parse(bytes))));
   check("models/fusion80.json",bytes=>{
     const gate=JSON.parse(bytes);
@@ -57,6 +57,9 @@ export function verifyPortable(html) {
     "src/bishops.json",
   ])
     check(file, (bytes) => Object.keys(JSON.parse(bytes)).length);
+}
+export function verifyPortable(html) {
+  verifyModels();
   for(const folder of ["scene","pieces"]){
     for(const file of readdirSync("dist/"+folder).filter(name=>name.endsWith(".png")))
       check("dist/"+folder+"/"+file,bytes=>bytes.toString("hex",0,8)==="89504e470d0a1a0a" && html.includes(bytes.toString("base64")));
@@ -79,6 +82,10 @@ export function verifyPortable(html) {
 
 export function verifyDesktop() {
   verifyPortable(readFileSync("dist/Gambit.html", "utf8"));
+  return verifyNativeAssets();
+}
+
+export function verifyNativeAssets() {
   const files = ["desktop/probe/probe.exe"];
   check(
     "desktop/probe/probe.exe",

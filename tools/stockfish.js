@@ -19,6 +19,7 @@ const text =
   readFileSync("docs/CREDITS.md", "utf8") +
   "\n\n" +
   readdirSync("desktop/licenses")
+    .filter(name=>name!=="Gambit-Credits.txt")
     .map(
       (n) =>
         "Desktop " + n + "\n" + readFileSync("desktop/licenses/" + n, "utf8"),

@@ -26,13 +26,20 @@ def package(destination):
         out.writestr("SHA256SUMS", "".join(sums))
         out.write("docs/DESKTOP.md", "START-HERE.txt")
         out.write("docs/PLAY.md", "PLAY.md")
+        out.write("docs/CREDITS.md", "licenses/Gambit-Credits.txt")
+        out.write(f"docs/RELEASE-{version}.md", "RELEASE.md")
         out.write("public/notices.txt", "NOTICES.txt")
         for folder in ("desktop/licenses", "public/licenses"):
             for file in sorted(Path(folder).glob("*.txt")):
-                out.write(file, "licenses/" + file.name)
+                if file.name != "Gambit-Credits.txt":
+                    out.write(file, "licenses/" + file.name)
     with zipfile.ZipFile(destination) as archive:
         if archive.testzip() or len(archive.namelist()) != len(set(archive.namelist())):
             raise ValueError("Release archive failed integrity checks")
+        for line in archive.read("SHA256SUMS").decode().splitlines():
+            digest, name = line.split("  ", 1)
+            if sha256(archive.read(name)).hexdigest() != digest:
+                raise ValueError(f"Packaged checksum mismatch for {name}")
 
 
 if __name__ == "__main__":

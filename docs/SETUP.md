@@ -151,9 +151,11 @@ Run `npm run desktop` after building with Node 24 and Go 1.24. The generated app
 
 ### Release checks
 
+Run `npm run check:release` after installing dependencies to validate metadata, trained models, openings, the offline probe and tablebases without building. For a fixed-budget CPU comparison use `node tools/compare799.js 50 --v85 --simulations=256`. This uses 50 colour-reversed pairs and no move timer. Forced moves, proven mates and tablebase decisions can finish early. Set `--jobs=N` to limit concurrent pairs (default 3).
+
 Run `npm test`, `npm run build` and `node tools/check_size.js`. The size check flags a portable file over 64 MiB or missing embedded assets. For the focused browser checks install Playwright with `python -m pip install playwright` and `python -m playwright install chromium`. Keep `npm start` running in another terminal and run `python tools/check_ui.py --server http://127.0.0.1:4173/`. The test controls Jonathan’s reply timing, exercises the actual board input and checks branch evaluation with Stockfish.
 
-The release workflow runs on a pushed tag beginning with v. After tests pass it prepares a GitHub release draft with the Windows archive and standalone HTML. Review the draft before publishing. Pushing a branch alone does not create a release.
+The release workflow checks that a pushed tag matches the package version, for example `v7.0.0`. The Windows job tests setup, removal and profile preservation, then packages those binaries. Browser checks use the accompanying standalone HTML. After these checks, a separate job attaches the same files to a GitHub release draft. Review the draft before publishing. Pushing a branch alone does not create a release.
 
 ## 4. Upload the one repository
 
