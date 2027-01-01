@@ -28,7 +28,7 @@ test("preview choices and trained profiles migrate to 7.9.10 without changing we
 test("7.9.10 selections preserve saved choices, legal moves and repetition history",()=>{
   const b=new FastBoard(), net=latest;
   assert.equal(networkChoice(null,false),"hybrid80");
-  assert.equal(networkChoice("search799",true),"search799");
+  assert.equal(networkChoice("search799",true),"hybrid80");
   assert.equal(networkChoice(null,true),"local");
   assert.ok(validNet(net));
   assert.ok(!compatibleCheckpoint({...net,games:net.games+1},previous));

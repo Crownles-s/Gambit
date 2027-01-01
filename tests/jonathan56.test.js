@@ -6,7 +6,7 @@ import { replay } from "../src/engine.js";
 import { positionScore } from "../src/hybrid.js";
 import { networkChoice, predictTree, sample, treeSearch, update } from "../src/tree.js";
 import { encodeValue, validValue, valueLogit } from "../src/value56.js";
-import weights from "../models/value56.json" with { type: "json" };
+import weights from "./fixtures/value56.json" with { type: "json" };
 import base from "../models/mcts-v5.0.json" with { type: "json" };
 
 const previous = { ...base, search53: true };
@@ -34,8 +34,8 @@ test("5.6 online training uses the blended prediction without altering frozen we
   update(local, { ...input, target: input.features.map((_, i) => Number(i === 0)), reward: 1 });
   assert.ok(predictTree(local, input).value > before.value);
   assert.equal(valueLogit(weights, encodeValue(board)), input.positional);
-  assert.equal(networkChoice("search56", true), "search56");
-  assert.equal(networkChoice("search53", true), "search53");
+  assert.equal(networkChoice("search56", true), "hybrid80");
+  assert.equal(networkChoice("search53", true), "hybrid80");
 });
 
 test("5.6 retains history, recognizes draws and gives both adapters the same decision", () => {

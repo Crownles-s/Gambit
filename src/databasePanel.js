@@ -133,8 +133,8 @@ export function databasePanel() {
     if (pending) teacherChoice.value = String(pending.nodes || 0);
     el("benchmark").disabled = locked || !!pending;
     el("benchmark").textContent = trial
-      ? "Stop match"
-      : "Test against original";
+      ? "Stop check"
+      : "Check Forge policy";
     input.disabled = locked || !!trial;
     el("selfTab").disabled = busy || !!trial;
     for (const id of [

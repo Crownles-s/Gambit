@@ -151,7 +151,7 @@ export function startCourt({
       ["scale", "Menu size", [75, 85, 100, 110, 125, 150], 100],
       ["motion", "Motion", ["Full", "Subtle", "Off"], "Subtle"],
       ["speed", "Piece speed", [60, 80, 100, 125, 150], 100],
-      ["power", "Graphics", ["Standard", "Battery"], "Standard"],
+      ["power", "Power profile", ["Balanced", "Performance", "Battery"], "Balanced"],
       ["fps", "Show FPS", true, false],
       ["cursor", "Pixel cursor", true, true],
       ["intro", "Title intro", true, true],
@@ -177,6 +177,9 @@ export function startCourt({
     ],
     [
       ["workers", "MCTS worker limit", ["Auto", "1", "2", "3"], "Auto"],
+      ["simulations", "Simulation budget per worker", [0,64,128,256,512,1024,2048], 0],
+      ["think", "Untimed search (ms, 0 auto)", [0,250,500,1000,2000,5000], 0],
+      ["cache", "Evaluation cache entries per worker", [512,2048,4096,8192], 4096],
       ["gpu", "Allow WebGPU", true, true],
       ["gentleTraining", "Quiet neural self-play", true, true],
       ["faces", "Knight portraits", true, true],
@@ -220,7 +223,7 @@ export function startCourt({
         for (const option of type)
           control.add(
             new Option(
-              typeof option === "number" ? option + "%" : option,
+              ["think","simulations","cache"].includes(key) ? option || "Auto" : typeof option === "number" ? option + "%" : option,
               option,
             ),
           );

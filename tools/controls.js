@@ -1,6 +1,6 @@
 // Historical search configurations share the incumbent's parameters.
-import champion from "../src/treeWeights.json" with { type: "json" };
-import current from "../models/mcts-v4.5.json" with { type: "json" };
+import champion from "../tests/fixtures/treeWeights.json" with { type: "json" };
+import current from "../tests/fixtures/mcts-v4.5.json" with { type: "json" };
 import { writeFileSync, mkdirSync } from "node:fs";
 import { join } from "node:path";
 import { pathToFileURL } from "node:url";

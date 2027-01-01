@@ -12,7 +12,7 @@ import {
 import { estimate } from "../src/benchmark.js";
 import { observeStyle, adapt } from "../src/stylePlay.js";
 import { validNet, treeSearch, update } from "../src/tree.js";
-import net from "../src/treeWeights.json" with { type: "json" };
+import net from "./fixtures/treeWeights.json" with { type: "json" };
 import { schedule } from "../src/drills.js";
 
 test("Clock charges only the moving side, never increments a flag", () => {

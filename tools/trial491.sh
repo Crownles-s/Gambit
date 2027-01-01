@@ -6,7 +6,7 @@ jobs=${2:-2}
 [[ "$jobs" =~ ^[1-9][0-9]*$ ]] || exit 2
 mkdir -p "$(dirname "$root")"
 mkdir "$root"
-cp src/treeWeights.json "$root/frozen.json"
+cp tests/fixtures/treeWeights.json "$root/frozen.json"
 bash tools/league491.sh "$root/frozen.json" "$root/before" "$jobs"
 node tools/train491.js docs/v45/extra.jsonl "$root" 128 "$root/frozen.json"
 bash tools/league491.sh "$root/student.json" "$root/after" "$jobs"

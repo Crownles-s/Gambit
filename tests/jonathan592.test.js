@@ -15,7 +15,7 @@ const model = { ...base, search53: true, search56: true, search57: true, search5
 
 test("5.9.2 reuses static evaluations without bypassing draws or changing saved choices", () => {
   assert.equal(networkChoice(null, false), "hybrid80");
-  for (const id of ["search56", "search57", "search592"]) assert.equal(networkChoice(id, true), id);
+  for (const id of ["search56", "search57", "search592"]) assert.equal(networkChoice(id, true), "hybrid80");
   const cache = new EvaluationCache(2);
   assert.equal(cache.read("a", "value", () => 0), 0);
   assert.equal(cache.read("a", "value", () => 1), 0);

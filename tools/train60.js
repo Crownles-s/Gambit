@@ -109,6 +109,6 @@ for (const rate of [0.008, 0.005, 0.0025, 0.001]) {
 }
 net.embedding = net.embedding.map(v => Math.round(v * scale));
 if (!validHybrid(net) || net.positions < 35000) throw Error("Invalid hybrid model");
-writeFileSync("models/hybrid60.json", JSON.stringify(net, (_, v) =>
+writeFileSync("tests/fixtures/hybrid60.json", JSON.stringify(net, (_, v) =>
   typeof v === "number" ? +v.toFixed(7) : v) + "\n");
 console.log("Distinct positions:", net.positions);

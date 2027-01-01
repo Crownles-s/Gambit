@@ -1,8 +1,9 @@
+import { scope } from "./record.js";
 import { localTable } from "./syzygy.js";
 import { studyGame } from "./apprentice.js";
 import {ledger} from "./arenaLedger.js";
 import fixtures from "../docs/v491/fixtures.json";
-import { describe } from "./benchmark.js";
+import { describe, estimate } from "./benchmark.js";
 import { treeSearch } from "./tree.js";
 import { endingMove } from "./endings.js";
 import { observe, recordPoint } from "./forge.js";
@@ -285,7 +286,30 @@ export function setupArena({
     }
     show(s);
   }
-  async function play() {
+  // Only fixed, paired Stockfish runs can resume. A partial pair is replayed.
+  const runKey=scope("vg-arena-pairs");
+  const netID=net=>JSON.stringify([!!net.hybrid80,net.games,net.coached,net.trunk,net.value,net.policy,net.blocks]);
+  function forgetRun(){
+    try{localStorage.removeItem(runKey)}catch{}
+  }
+  function interrupted(){
+    try{
+      const saved=JSON.parse(localStorage.getItem(runKey));
+      const size={test:20,test100:100,test500:500}[saved?.series];
+      if(!size || !Number.isInteger(saved.next) || saved.next<2 || saved.next>=size ||
+        saved.next%2 || saved.archive.length!==saved.next ||
+        ![saved.wins,saved.draws,saved.losses,saved.unfinished].every(n=>Number.isInteger(n)&&n>=0) ||
+        saved.wins+saved.losses+saved.draws+saved.unfinished!==saved.next ||
+        !saved.archive.every(g=>typeof g==="string") ||
+        saved.next!==2*(saved.sample.length+saved.skipped) ||
+        saved.model!==netID(currentNet()) || !Number.isInteger(saved.skipped) ||
+        saved.skipped<0 || !saved.sample.every(x=>Number.isFinite(x)&&x>=0&&x<=1))return;
+      for(const [id,value] of Object.entries({arenaJ:saved.j,arenaSF:saved.initial,arenaSide:saved.color,arenaGames:saved.series}))
+        if(![...el(id).options].some(opt=>opt.value===value))return;
+      return saved;
+    }catch{}
+  }
+  async function play(resume) {
     const s = (session = {
       test: testing(),
       sample: [],
@@ -299,6 +323,7 @@ export function setupArena({
       learn: !testing() && el("arenaLearn").checked,
       paused: false,
     });
+    if(resume)for(const k of ["sample","skipped","wins","draws","losses","unfinished"])s[k]=resume[k];
     const j = el("arenaJ").value,
       initial = el("arenaSF").value,
       series = el("arenaGames").value,
@@ -311,7 +336,7 @@ export function setupArena({
           ? ladder.length
           : Number(series);
     if (s.test)
-      el("estimate").textContent = describe([], Number(initial), false, 0);
+      el("estimate").textContent = describe(s.sample, Number(initial), false, s.skipped);
     else el("estimate").textContent = "";
     s.update = s.learn && database.canLearn();
     s.treeLearn=s.learn&&j==="tree"&&currentNet.mayTrain();
@@ -319,7 +344,7 @@ export function setupArena({
     s.fixedNet=currentNet();
     el("lastLesson").textContent="";
     el("gameGain").textContent=s.learn?"Waiting for a finished game…":"Learning off · weights fixed";
-    archive = [];
+    archive = resume?.archive || [];
     flip = el("arenaSide").value === "b";
     resetBoard(0);
     show(s);
@@ -351,7 +376,7 @@ export function setupArena({
         await s.coach.init();
       }
       if (!(await active(s))) return;
-      for (let n = 0; !count || n < count; n++) {
+      for (let n = resume?.next || 0; !count || n < count; n++) {
         const sf = series === "ladder" ? ladder[n] : initial;
         el("arenaSF").value = sf;
         if (n) resetBoard(n);
@@ -457,6 +482,24 @@ export function setupArena({
         }
         board.setHeader("Result", score);
         archive.push(board.pgn());
+        if(s.test && n%2){
+          const {sample,skipped,wins,draws,losses,unfinished}=s;
+          try{
+            if(n+1<count){
+              localStorage.setItem(runKey,JSON.stringify({initial,j,series,color:el("arenaSide").value,
+                sample,skipped,wins,draws,losses,unfinished,next:n+1,archive,model:netID(s.fixedNet)}));
+            }else{
+              forgetRun();
+              const result=estimate(sample,Number(initial));
+              if(result && j==="tree"){
+                const key=scope("vg-arena-ratings");
+                const history=JSON.parse(localStorage.getItem(key)||"[]");
+                const row={...result,time:Date.now(),opponent:initial,version:s.fixedNet.hybrid80?"8.0":"7.9.10"};
+                localStorage.setItem(key,JSON.stringify([row,...history].slice(0,30)));
+              }
+            }
+          }catch{advice.textContent="Storage unavailable · Arena progress is in memory only."}
+        }
         paired = true;
         show(s);
         const outcome = victor
@@ -482,7 +525,7 @@ export function setupArena({
           if(s.treeLearn){
             if(result.network){
               result.tree.accepted=currentNet.promote(result.network);
-              message.push(result.tree.accepted?"Local MCTS activated":"Local save failed");
+              message.push(result.tree.accepted?"Local MCTS activated":"Update declined or save unavailable");
             }else message.push(result.tree?"MCTS unchanged":"MCTS needs 10 positions");
           }else if(j==="tree")message.push("Select My local training to continue that model");
           const note=(s.taught-before)+" studied · "+(s.corrections-oldCorrections)+" corrections · "+(s.reused-oldReused)+" reused · "+ message.join(" · ");
@@ -518,12 +561,12 @@ export function setupArena({
       status.textContent = "Finish or pause the other training session first.";
       return;
     }
+    forgetRun();
     play();
   };
-  stop.onclick = () =>
-    halt("Stopped · completed games and saved lessons kept.");
+  stop.onclick = () => {forgetRun();halt("Stopped · completed games and saved lessons kept.")};
   dialog.addEventListener("close", () => {
-    if (session) halt("Stopped · saved lessons kept.");
+    if(session){forgetRun();halt("Stopped · saved lessons kept.")}
   });
   el("arenaFlip").onclick = () => {
     flip = !flip;
@@ -574,5 +617,14 @@ export function setupArena({
     buttons();
     dialog.showModal();
     dialog.scrollTop = 0;
+    const resume=interrupted();
+    if(resume && !session && available()){
+      el("arenaGames").value=resume.series;
+      el("arenaJ").value=resume.j;
+      el("arenaSide").value=resume.color;
+      el("arenaSF").value=resume.initial;
+      configure();
+      play(resume);
+    }
   };
 }

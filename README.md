@@ -1,4 +1,4 @@
-# Gambit 6.0.0
+# Gambit 6.7.0
 
 ![The Gambit home screen with the castle, ivory knight and walnut queen](docs/landing.jpg)
 
@@ -24,7 +24,7 @@ Open **Train → Coach Jonathan · 5 games**. Watch MCTS play Stockfish 1400 wit
 
 - **Train → Neural training** selects a network and runs self-play.
 - **Train → Train on files** imports PGN, gzip or Zstandard games and can use Stockfish labels.
-- **Train → Test my model** compares Forge against its original network.
+- **Train → Check Forge policy** measures performance on 96 reference positions before and after applying your Forge training.
 - **Arena** sets custom opponents, speed and frozen benchmarks of 20, 100 or 500 games.
 - **Kingdom → The Vault** backs up local progress and models.
 

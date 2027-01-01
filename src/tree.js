@@ -1,13 +1,11 @@
+import { positionalNet, hybrid, value70 } from "#historical-evaluators";
 import model80 from "../models/hybrid80.json" with {type:"json"};
 import { spatial80 } from "./hybrid80.js";
 import { fastOutput } from "./speed7910.js";
 import { hybridVotes, replyReserve, screenReplies } from "./hybrid.js";
 import { encodeValue, valueLogit } from "./value56.js";
 import { evaluations } from "./evaluationCache.js";
-import positionalNet from "../models/value56.json" with { type: "json" };
-import hybrid from "../models/hybrid60.json" with { type: "json" };
 import advanced from "../models/hybrid65.json" with { type: "json" };
-import value70 from "../models/value70.json" with { type: "json" };
 import value77 from "../models/value77.json" with { type: "json" };
 import { vectorUpdates } from "./simd79.js";
 import { auxiliary } from "./auxiliary70.js";
@@ -54,11 +52,17 @@ export function upgradePreview(net) {
 
 export function networkChoice(saved, hasLocal) {
   if (previewChoices.includes(saved)) return "search7910";
-  if (["search50", "search53", "search56", "search57", "search592", "hybrid60", "hybrid65",
-    ...generations].includes(saved)) return saved;
-  if (["trained", "baseline", "residual"].includes(saved)) return "trained";
-  if (["student45", "search44", "distilled"].includes(saved)) return "student45";
-  return hasLocal ? "local" : defaultNetwork;
+  if (saved === "search7910" || saved === defaultNetwork) return saved;
+  if ((!saved || saved === "local") && hasLocal) return "local";
+  return defaultNetwork;
+}
+
+// Both releases build on the same trained policy. Upgrade older personal
+// heads without discarding the player's gradients or replay history.
+export function currentModel(head) {
+  if (!validNet(head)) return null;
+  const flags = ["search50","search53","search56","search57","search592","hybrid60","hybrid65",...generations.slice(0,-1)];
+  return {...head, ...Object.fromEntries(flags.map(key=>[key,true]))};
 }
 
 export function newNet(rng = Math.random) {
@@ -76,7 +80,7 @@ export function validNet(n) {
     a.length === k &&
     a.every((x) => Number.isFinite(x) && Math.abs(x) <= 10);
   return (
-    !!n &&
+    !!n && (n.label===undefined || typeof n.label==="string" && n.label.length<=40) &&
     generations.every((key,i) => !i || n[key] === undefined ||
       (n[key] === true && n[generations[i-1]] === true)) &&
     (n.dual70 === undefined || (n.dual70 === true && n.hybrid65 === true &&
@@ -289,7 +293,7 @@ export function treeSearch(
   {
     neural,
     childScores,
-    hints, preferences,
+    hints, preferences, onDepth,
     branch = 0,
     simulations = 100,
     ms = Infinity,
@@ -486,7 +490,7 @@ export function treeSearch(
       net.search799 ? Math.min(180000, 1100 + (contested ? 110 : 90)*simulations) :
       net.search795 ? Math.min(64000, 900 + (contested ? 85 : 65)*simulations) :
       net.dual70 ? Math.min(48000, 700 + 52 * simulations) : Math.min(8000, 480 + 24 * simulations),
-      net.dual70,net,childScores,{hints,branch,preferences}) : null;
+      net.dual70,net,childScores,{hints,branch,preferences,onDepth:onDepth && (info=>onDepth({...info,visits:root.n-1-reused}))}) : null;
   const verified = analysis?.votes ?? (net.search53 && !root.mate && !forced
     ? hybridVotes(board, edges, original, end, net.search56, {
         progressive: net.search57, strategic: net.search592, accumulator,

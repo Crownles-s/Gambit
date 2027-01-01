@@ -189,9 +189,9 @@ test("8.0 is the default without overriding local training or saved choices", ()
   assert.equal(networkChoice(null, true), "local");
   assert.equal(networkChoice("local", true), "local");
   for (const id of ["trained", "baseline", "residual"])
-    assert.equal(networkChoice(id, true), "trained");
+    assert.equal(networkChoice(id, true), "hybrid80");
   for (const id of ["student45", "search44", "distilled"])
-    assert.equal(networkChoice(id, true), "student45");
+    assert.equal(networkChoice(id, true), "hybrid80");
 });
 
 import { saveNetwork, replaceEntries } from "../src/storage.js";
@@ -365,7 +365,7 @@ import candidate50 from "../models/mcts-v5.0.json" with { type: "json" };
 const smothered = "5r1k/6pp/7N/3Q4/8/8/8/K7 w - - 0 1";
 
 test("5.0 proves Qg8+ Rxg8 Nf7# in both play and training", () => {
-  assert.equal(networkChoice("search50", true), "search50");
+  assert.equal(networkChoice("search50", true), "hybrid80");
   for (const Board of [Chess, FastBoard]) {
     const board = new Board(smothered);
     const hash = board.hash();
@@ -402,7 +402,7 @@ test("5.0 requires proof before overriding search", () => {
 });
 
 import { phasePriors } from "../src/distilled.js";
-import previous45 from "../models/mcts-v4.5.json" with { type: "json" };
+import previous45 from "./fixtures/mcts-v4.5.json" with { type: "json" };
 
 test("5.0 has distinct weights and symmetric opening and passed-pawn priorities", () => {
   assert.equal(candidate50.replay50, 4096);
@@ -467,8 +467,8 @@ test("5.3 values king activity in endings and keeps search targets normalized", 
   const result = treeSearch(board, model, { simulations: 8 });
   assert.ok(Math.abs(result.example.target.reduce((a,b) => a+b, 0) - 1) < 1e-10);
   assert.ok(result.example.target.filter(Boolean).length <= 4);
-  assert.equal(networkChoice("search53", true), "search53");
-  assert.equal(networkChoice("search50", false), "search50");
+  assert.equal(networkChoice("search53", true), "hybrid80");
+  assert.equal(networkChoice("search50", false), "hybrid80");
 });
 
 test("5.3 compares learning steps without updating the original or training on checks", () => {

@@ -5,7 +5,7 @@ import { readFileSync } from "node:fs";
 import { createHash } from "node:crypto";
 import { validNet, treeSearch, update } from "../src/tree.js";
 import { spawnSync } from "node:child_process";
-import champion from "../src/treeWeights.json" with { type: "json" };
+import champion from "./fixtures/treeWeights.json" with { type: "json" };
 const archive = spawnSync("git", ["show", "v4.5.0:models/mcts-v3.2.json"]);
 const residual =
   archive.status === 0

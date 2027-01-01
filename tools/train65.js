@@ -5,7 +5,7 @@ import { encodeValue } from "../src/value56.js";
 import { scale } from "../src/neural60.js";
 import { width, channels as C, blocks, patch65, tower, newTape, jointPolicy,
   endpoints, encodeMoves, outcomes, valid65 } from "../src/neural65.js";
-import base from "../models/hybrid60.json" with {type:"json"};
+import base from "../tests/fixtures/hybrid60.json" with {type:"json"};
 
 const files = JSON.parse(zstdDecompressSync(readFileSync("docs/distill/samples.zst")));
 const parse = s => s.trim().split("\n").map(JSON.parse);

@@ -78,7 +78,7 @@ test("calibration fits totals over different levels and avoids unbounded ratings
   assert.throws(() => fitRating([{ rating: 1400, n: 50, score: 51 }]));
 });
 test("the gate refuses stale weights, uncertain results or worse held-out accuracy", () => {
-  const bytes = readFileSync("src/treeWeights.json");
+  const bytes = readFileSync("tests/fixtures/treeWeights.json");
   const next = Buffer.from(
     JSON.stringify({ ...JSON.parse(bytes), games: 1200 }),
   );

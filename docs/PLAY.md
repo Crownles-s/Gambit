@@ -19,6 +19,14 @@ Enable **Premoves** in the duel setup. While Jonathan thinks, click a piece and 
 - Each reply triggers one legality check. The first illegal move clears the rest. A premoved pawn promotes to a queen. For underpromotion, wait for your turn.
 - A successful timed premove uses 0.1 seconds before the clock increment. Leaving the board clears the queue. Premoves only apply to Jonathan duels.
 
+## Study room
+
+Choose **Study room** on the home screen. **Progress** combines your duel results and coaching themes with shared training statistics. Review accuracy is 100 minus the mean loss of winning chances in percentage points, excluding forced moves. Reference agreement measures training performance. Arena Elo estimates come from finished Stockfish benchmarks.
+
+Use **Games** to search, bookmark, group and review games or import and export a single PGN. **Openings** shows the next moves in personal duels. **Analysis** accepts a FEN or an edited board. Choose a piece to place, switch to legal moves and analyse the position with either release.
+
+During a duel, Backspace removes the last premove. Escape clears the queue.
+
 ## Review and practice
 
 Choose **Analyze**, select a reviewed move and press **Explore**. Play moves on the study board or select the played or best continuation. Choose **Back** to try another move at the same point. The branches remain available until you close the study. **Start** returns to the first position. Your original game stays intact.
@@ -29,7 +37,7 @@ Choose **Analyze**, select a reviewed move and press **Explore**. Play moves on 
 
 ## Choosing Jonathan’s MCTS model
 
-Open **Train → Neural self-play → Jonathan engine**. Choose **6.5 · Residual CNN + NNUE (default)**, **6.0 · NNUE + CNN**, **5.9.2 · Strategic search**, **5.7 · Short clocks**, **5.6 · Spatial evaluation**, **5.3 · Hybrid search**, **5.0 · Fine-tuned network**, **4.5 · Previous network** or **3.1 · Classic network**. **My local training** appears when a saved model exists. Old 3.0 and 3.2 selections move to 3.1. Old 3.4 and 4.4 selections move to 4.5. Switching networks preserves local training. In 5.9.2, 6.0 and 6.5, choose Balanced, Attacking or Positional for duels. Adaptive mode also uses your recorded replies, checks and captures. Training and Arena matches use balanced play. Close the dialog and choose **Begin the duel → MCTS** or select MCTS in the Arena. Adaptive also uses this network.
+Open **Train → Neural self-play → Jonathan engine**. Select **8.0** (default), **7.9.10** or your saved local training. Model manager exports the selection, imports a compatible model, names local training and compares checkpoints on 96 reference positions.
 
 An existing local model stays available after updating. If you start a training game from a bundled network with local training already present, confirm replacement only if you want the next completed game to take its place. Use **Kingdom → The vault** first to keep a copy. The comparison shown under Train comes from the [release matches](v45/README.md) and stays fixed while you play.
 
@@ -37,7 +45,7 @@ An existing local model stays available after updating. If you start a training 
 
 Choose **Openings → Mate in one**. Find any checkmate for the side shown. **Show move** points to Stockfish’s solution. **Next puzzle** cycles through 22 positions. For perfect endgame practice choose **Openings → Endgames → Bishops**.
 
-During an MCTS duel, the move message reports how many workers contributed. On supported devices 4.5, 5.0, 5.3, 5.6, 5.7, 5.9.2, 6.0 and 6.5 can run the shared root convolutions through WebGPU. If unavailable, slow or inconsistent with the CPU, the worker calculates them locally on CPU. Clock pressure reduces the search budget. The Arena uses a single search so its measurements can differ from live duels.
+Expand **Jonathan’s search** in a duel to see the main worker’s completed search depth, line, evaluation and candidate moves. The played move includes the other workers’ votes. In Settings, adjust simulation budget, untimed search time, cache entries and worker limits. WebGPU is optional and falls back to CPU.
 
 ## New in 3.0
 
@@ -114,7 +122,7 @@ There is no preset database byte or game limit. The browser reads chunks and che
 
 **Moves played** imitates a sampled human move. Pick **Stockfish** to replace that move with the engine’s preferred legal move from the same position. Start with 2,500 nodes for speed or 16,000 for a longer search. This updates the local neural move weights.
 
-**Test against original** runs four Gentle games using two openings with colors reversed. Games unfinished after 100 additional half-moves are reported separately. Four games are a quick check, too few to establish an Elo change.
+**Check Forge policy** measures first choices and policy loss on 96 reference positions before and after applying your training.
 
 ### Read the dashboard
 
@@ -158,7 +166,7 @@ See the [desktop installation, BOT connection and build guide](DESKTOP.md).
 
 ## Tactical search and continuous self-play
 
-1. Open **Train → Neural self-play → Jonathan engine**. Choose **6.5 · Residual CNN + NNUE (default)**, **6.0 · NNUE + CNN**, **5.9.2 · Strategic search**, **5.7 · Short clocks**, **5.6 · Spatial evaluation**, **5.3 · Hybrid search**, **5.0 · Fine-tuned network**, **4.5 · Previous network** or **3.1 · Classic network**. Switching models does not overwrite training.
+1. Open **Train → Neural self-play → Jonathan engine**. Select **8.0** (default), **7.9.10** or your saved local training. Model manager exports the selection, imports a compatible model, names local training and compares checkpoints on 96 reference positions.
 2. To play, close the training panel and choose **Begin the duel → MCTS**. A selected local model stays active until you switch again.
 3. To train instead, select one, five or twenty games, or choose continuous training. Start training and keep the panel open. One worker plays both colors. Each finished game records a decision. Only a candidate that passes the checks replaces the active model. Turn on Autopilot for Stockfish teaching and phase-specific practice. The 160-ply cap allows a policy update without a result target. Choose **Pause training** to hold the current game in memory. **Stop** or closing the Forge discards the unfinished game. Use **Continue** to play the remainder of a series after a reload.
 4. **Undo last training session** restores the previous local checkpoint. If this was the first session, it restores a copy of the selected starting network. For long-term backups export the Vault before training.

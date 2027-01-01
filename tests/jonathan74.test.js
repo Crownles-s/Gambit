@@ -18,7 +18,7 @@ const v71 = {...base,search53:true,search56:true,search57:true,search592:true,
 const v74 = {...v71,cnn72:true,tactics73:true,learn74:true};
 
 test("new versions survive save selection and require their preceding components", () => {
-  for (const id of ["reuse71","cnn72","tactics73","learn74"]) assert.equal(networkChoice(id,true),id);
+  for (const id of ["reuse71","cnn72","tactics73","learn74"]) assert.equal(networkChoice(id,true),"hybrid80");
   assert.ok(validNet(v74));
   assert.ok(!validNet({...v71,learn74:true}));
   assert.ok(!validNet({...v74,dual70:undefined}));

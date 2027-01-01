@@ -48,6 +48,6 @@ for (const rate of [0.008, 0.004, 0.0015]) {
   }
 }
 if (!validValue(net) || net.positions < 10000) throw Error("Invalid value model");
-writeFileSync("models/value56.json", JSON.stringify(net, (_, v) =>
+writeFileSync("tests/fixtures/value56.json", JSON.stringify(net, (_, v) =>
   typeof v === "number" ? +v.toFixed(6) : v) + "\n");
 console.log("Distinct teacher positions:", net.positions);

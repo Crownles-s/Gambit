@@ -43,7 +43,7 @@ def check(page, url, extended):
     click("#book .close")
     click("#train")
     click("#treePanel > summary")
-    page.select_option("#treeChoice", "student45")
+    page.select_option("#treeChoice", "search7910")
     click("#treePanel > summary")
     click("#training .close")
     click("#play")
@@ -76,11 +76,11 @@ def check(page, url, extended):
     click("#home")
     click("#train")
     click("#treePanel > summary")
-    assert page.locator("#treeChoice option:not([hidden])").count()==23
-    page.select_option("#treeChoice", "trained")
-    assert "30,000 rated games" in page.inner_text("#treeNote")
-    page.select_option("#treeChoice", "student45")
-    assert "40k teacher" in page.inner_text("#treeNote")
+    assert page.locator("#treeChoice option:not([hidden])").count()==2
+    page.select_option("#treeChoice", "hybrid80")
+    assert "10M Lichess" in page.inner_text("#treeNote")
+    page.select_option("#treeChoice", "search7910")
+    assert "1M Lichess" in page.inner_text("#treeNote")
     click("#treeTrain")
     page.wait_for_function("document.querySelector('#treeNote').textContent.includes('Playing')")
     if extended:

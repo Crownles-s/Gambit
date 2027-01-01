@@ -24,13 +24,13 @@ function shader(channels) {
  }`;
 }
 let pipeline,
-  disabled = false,
+  retryAt = 0,
   busy = false;
 async function setup() {
   const adapter = await navigator.gpu.requestAdapter();
   if (!adapter) throw Error("GPU unavailable");
   const device = await adapter.requestDevice();
-  device.lost.then(() => (disabled = true));
+  device.lost.then(recover);
   const U = GPUBufferUsage;
   const create = (size, usage = U.STORAGE | U.COPY_DST) =>
     device.createBuffer({ size, usage });
@@ -89,14 +89,18 @@ async function setup() {
     return result;
   };
 }
+function recover(){
+  pipeline=undefined;
+  retryAt=performance.now()+30000;
+}
 export async function gpuRoot(board, timeout = 80) {
-  if (disabled || busy || !globalThis.navigator?.gpu) return;
+  if (performance.now()<retryAt || busy || !globalThis.navigator?.gpu) return;
   busy = true;
   pipeline ??= setup();
   const work = pipeline
     .then((run) => run(board))
     .catch(() => {
-      disabled = true;
+      recover();
     })
     .finally(() => (busy = false));
   let timer;

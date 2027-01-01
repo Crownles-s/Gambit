@@ -1,8 +1,14 @@
 {
   "name": "gambit",
-  "version": "6.0.0",
+  "version": "6.7.0",
   "private": true,
   "type": "module",
+  "imports": {
+    "#historical-evaluators": {
+      "node": "./tests/fixtures/evaluators.js",
+      "default": "./src/currentOnly.js"
+    }
+  },
   "scripts": {
     "desktop": "node tools/desktop.js",
     "dev": "vite",

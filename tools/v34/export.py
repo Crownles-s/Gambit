@@ -2,7 +2,7 @@ from pathlib import Path
 import json, hashlib, shutil, sys
 
 run = Path(sys.argv[1])
-model = json.loads(Path("src/treeWeights.json").read_text())
+model = json.loads(Path("tests/fixtures/treeWeights.json").read_text())
 model["distilled"] = True
 model["safety"] = True
 for src, name in [("spatial", "spatial34"), ("book", "openings34")]:

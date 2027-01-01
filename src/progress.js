@@ -1,3 +1,4 @@
+import { summarize } from "./analysis.js";
 import { phase, diagnosis, turningPoints, priority } from "./mentor.js";
 export function digest(rows, side) {
   const phases = {};
@@ -11,9 +12,10 @@ export function digest(rows, side) {
   }
   const missed = turningPoints(own, side).map(({ row }) => ({
     fen: row.played.before,
-    theme: diagnosis(row).theme,
+    ...diagnosis(row),
   }));
-  return { phases, missed };
+  const you=summarize(rows,side), opponent=summarize(rows,side==="w"?"b":"w");
+  return { phases, missed, accuracy:you.total?100-you.loss:null, band:you.band, opponentBand:opponent.band };
 }
 function outcome(games) {
   const wins = games.filter((g) => g.outcome === "Win").length;

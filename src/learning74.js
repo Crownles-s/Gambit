@@ -1,3 +1,4 @@
+import extended from "../models/check67.json" with {type:"json"};
 import checks from "../models/check74.json" with {type:"json"};
 import { FastBoard } from "./fastBoard.js";
 import { sample, predictTree } from "./tree.js";
@@ -31,6 +32,7 @@ function balancedPanel(round) {
 export function validationPanel(net, round) {
   const start = (round % 12)*32;
   const selected=net.search799 ? balancedPanel(round) : checks.slice(start,start+32);
+  if(net.search7910) selected.push(...extended.slice((round%24)*64,(round%24+1)*64));
   return selected.map(([fen,move,cp]) => {
     if (!heldOut(fen.split(" ").slice(0,4).join(" "))) throw Error("Training overlap");
     const b = new FastBoard(fen), moves = b.moves({ verbose:true });
@@ -87,7 +89,7 @@ export function preferCheckpoint(current, previous, round) {
 }
 
 export function analytics(history) {
-  const rows = history.filter(r => r.reference && r.reference.before?.n===32 &&
+  const rows = history.filter(r => r.reference && [32,96].includes(r.reference.before?.n) &&
     Number.isInteger(r.reference.before.hits) &&
     Number.isFinite(r.reference.after?.loss) && Number.isFinite(r.reference.before.loss));
   if (!rows.length) return "";
@@ -95,7 +97,7 @@ export function analytics(history) {
   const gain = saved.reduce((sum,r)=>sum+r.reference.before.loss-r.reference.after.loss,0);
   const trained = saved.reduce((sum,r)=>sum+r.trained,0);
   const hits = rows.reduce((sum,r)=>sum+r.reference.before.hits,0);
-  return "7.4 and later · "+rows.length+" checks · "+(100*hits/(32*rows.length)).toFixed(1)+
+  return "Reference positions · "+rows.length+" checks · "+(100*hits/(rows.reduce((n,r)=>n+r.reference.before.n,0))).toFixed(1)+
     "% first choices matched before training · "+saved.length+" saved"+
     (trained ? " · "+(100*gain/trained).toFixed(5)+" policy loss reduction per 100 training positions" : "");
 }

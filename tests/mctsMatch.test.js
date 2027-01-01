@@ -5,7 +5,7 @@ import { readFileSync } from "node:fs";
 import { FastBoard } from "../tools/treeFast.js";
 import { treeSearch, sample } from "../src/tree.js";
 import { loadPolicy } from "../src/policy.js";
-import weights from "../src/treeWeights.json" with { type: "json" };
+import weights from "./fixtures/treeWeights.json" with { type: "json" };
 import fixtures from "../docs/mcts/fixtures.json" with { type: "json" };
 
 test("All 50 paired starting positions are distinct and non-terminal", () => {
@@ -46,7 +46,7 @@ test("Headless features, decisions and visits match the web engine", () => {
 });
 
 // The checked-in PGNs are a permanent record. Local model experiments may
-// replace src/treeWeights.json, so don't bind this test to the active weights.
+// replace tests/fixtures/treeWeights.json, so don't bind this test to the active weights.
 test("Release PGNs have matching opening pairs and reproduce both scores", () => {
   const results = JSON.parse(readFileSync("docs/mcts/results.json"));
   for (const stage of ["before", "after"]) {

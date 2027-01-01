@@ -41,7 +41,7 @@ def report(root, out, distilled=False):
         path = root / (model + ".json")
         digest = sha256(path.read_bytes()).hexdigest()
         if stage == "before":
-            assert path.read_bytes() == Path("src/treeWeights.json").read_bytes()
+            assert path.read_bytes() == Path("tests/fixtures/treeWeights.json").read_bytes()
         assert digest == (root / stage / "weights.sha256").read_text().strip()
         records = []
         pgns = []

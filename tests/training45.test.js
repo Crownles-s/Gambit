@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { Chess } from "chess.js";
 import fit from "../docs/v45/fit.json" with { type: "json" };
 import results from "../docs/v45/results.json" with { type: "json" };
-import net from "../models/mcts-v4.5.json" with { type: "json" };
+import net from "./fixtures/mcts-v4.5.json" with { type: "json" };
 import { control as base } from "../tools/controls.js";
 import { validNet } from "../src/tree.js";
 test("4.5 fits a separate valid network and records legal training traces", () => {

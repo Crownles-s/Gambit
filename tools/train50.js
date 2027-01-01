@@ -3,7 +3,7 @@ import { readFileSync, writeFileSync } from "node:fs";
 import { zstdDecompressSync } from "node:zlib";
 import { FastBoard } from "../src/fastBoard.js";
 import { sample, predictTree, update, validNet } from "../src/tree.js";
-import base from "../models/mcts-v4.5.json" with { type: "json" };
+import base from "../tests/fixtures/mcts-v4.5.json" with { type: "json" };
 
 const archive = JSON.parse(zstdDecompressSync(readFileSync("docs/distill/samples.zst")));
 const rows = Array.from({ length: 8 }, (_, i) =>

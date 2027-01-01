@@ -1,57 +1,44 @@
+import { Chess } from "chess.js";
+import checks from "../models/check67.json" with { type: "json" };
 import { asset } from "./assets.js";
 import { loadPolicy } from "./policy.js";
-import { replay, choose } from "./engine.js";
 
-// Match the openings and side assignments. No Stockfish or lesson overrides.
+// Score the same independent positions before and after applying Forge rows.
+// A user-supplied PGN may overlap this sample, so this is a reference check.
 export async function runTrial(rows, signal, notify) {
-  const buffer = await (
-    await fetch(asset("./policy.bin"), { signal })
-  ).arrayBuffer();
-  const candidate = loadPolicy(buffer),
-    base = loadPolicy(buffer);
-  candidate.reset(rows);
-  let won = 0,
-    lost = 0,
-    draw = 0,
-    capped = 0;
-  const tally = () =>
-    won +
-    " wins · " +
-    lost +
-    " losses · " +
-    draw +
-    " draws · " +
-    capped +
-    " unfinished";
-  for (const moves of [
-    ["e4", "c5", "Nf3", "d6"],
-    ["d4", "d5", "c4", "e6"],
-  ]) {
-    for (const side of ["w", "b"]) {
-      const board = replay(moves);
-      for (let i = 0; !board.isGameOver() && i < 100; i++) {
-        if (i % 4 === 0) {
-          notify(
-            "Game " +
-              (won + lost + draw + capped + 1) +
-              " of 4 · ply " +
-              i +
-              " · " +
-              tally(),
-          );
-          await new Promise((resolve) => setTimeout(resolve, 1));
-          if (signal.aborted) return notify("Stopped · " + tally());
-        }
-        board.move(
-          choose(board, board.turn() === side ? candidate : base, "gentle"),
-        );
-      }
-      if (board.isCheckmate()) {
-        if (board.turn() === side) lost++;
-        else won++;
-      } else if (board.isDraw()) draw++;
-      else capped++;
+  const response = await fetch(asset("./policy.bin"), { signal });
+  const weights = await response.arrayBuffer();
+  const policies = [loadPolicy(weights), loadPolicy(weights)];
+  policies[1].reset(rows);
+  const count = 96;
+  const hits = [0, 0],
+    loss = [0, 0];
+  for (let i = 0; i < count; i++) {
+    if (i % 8 === 0) {
+      notify("Checking " + i + " / " + count);
+      await new Promise((resolve) => setTimeout(resolve, 1));
+      if (signal.aborted) return notify("Stopped");
+    }
+    const [fen, move] = checks[i];
+    const b = new Chess(fen),
+      moves = b.moves({ verbose: true });
+    const target = moves.findIndex((m) => m.lan === move);
+    if (target < 0) throw Error("Missing reference move");
+    for (const j of [0, 1]) {
+      const logits = policies[j](b, moves);
+      const high = Math.max(...logits);
+      if (logits[target] === high) hits[j]++;
+      loss[j] +=
+        high -
+        logits[target] +
+        Math.log(logits.reduce((sum, x) => sum + Math.exp(x - high), 0));
     }
   }
-  notify("Trained model · " + tally() + " · 100-ply limit");
+  notify(
+    count +
+      " reference positions · original → trained · first choices " +
+      hits.join(" → ") +
+      " · policy loss (lower is better) " +
+      loss.map((n) => (n / count).toFixed(3)).join(" → "),
+  );
 }

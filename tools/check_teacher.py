@@ -1,4 +1,4 @@
-"""Stockfish label and paired-trial smoke test for the portable build."""
+"""Stockfish label and reference smoke test for the portable build."""
 from pathlib import Path
 import argparse
 from playwright.sync_api import sync_playwright
@@ -21,6 +21,6 @@ if __name__ == "__main__":
         assert "4 learned" in page.inner_text("#databaseStatus")
         assert "Stockfish" in page.text_content("#runList")
         page.click("#benchmark")
-        page.wait_for_function("document.querySelector('#trialStatus').textContent.includes('100-ply')",timeout=90000)
+        page.wait_for_function("document.querySelector('#trialStatus').textContent.includes('reference positions')",timeout=90000)
         print(page.inner_text("#trialStatus"))
         browser.close()

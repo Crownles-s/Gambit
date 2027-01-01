@@ -7,7 +7,7 @@ import { auxiliary, decodeAuxiliary } from "../src/auxiliary70.js";
 import { Accumulator } from "../src/neural60.js";
 import { networkChoice, validNet, sample, treeSearch } from "../src/tree.js";
 import base from "../models/mcts-v5.0.json" with { type:"json" };
-import weights from "../models/value70.json" with { type:"json" };
+import weights from "./fixtures/value70.json" with { type:"json" };
 import asset from "../models/auxiliary70.json" with { type:"json" };
 
 const previous = { ...base, search53:true, search56:true, search57:true,
@@ -17,7 +17,7 @@ const net = { ...previous, dual70:true };
 test("7.0 preserves named models and local training across upgrades", () => {
   assert.equal(networkChoice(null, false), "hybrid80");
   assert.equal(networkChoice(null, true), "local");
-  for (const id of ["dual70", "hybrid65", "hybrid60"]) assert.equal(networkChoice(id, true), id);
+  for (const id of ["dual70", "hybrid65", "hybrid60"]) assert.equal(networkChoice(id, true), "hybrid80");
   assert.ok(validNet(structuredClone(net)));
   assert.ok(!validNet({ ...net, hybrid65:false }));
 });

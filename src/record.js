@@ -10,14 +10,51 @@ const fresh = (name) => ({
   played: 0,
 });
 let state = { active: 0, players: [fresh("Player")] };
-try {
-  const saved = JSON.parse(localStorage.getItem(key));
-  if (saved?.players?.[saved.active]) state = saved;
-} catch {}
+const recoveryKey = key + "-backup";
+function readProfile(id) {
+  try {
+    const data = JSON.parse(localStorage.getItem(id));
+    if (
+      Number.isSafeInteger(data?.active) &&
+      Array.isArray(data.players) &&
+      data.players[data.active] &&
+      data.players.every(
+        (p) =>
+          typeof p?.name === "string" &&
+          Array.isArray(p.archive) &&
+          Array.isArray(p.puzzles),
+      )
+    )
+      return data;
+  } catch {}
+}
+const primary = readProfile(key);
+if (primary) state = primary;
+else {
+  const backup = readProfile(recoveryKey);
+  if (backup) {
+    state = backup;
+    try {
+      localStorage.setItem(key, JSON.stringify(backup));
+    } catch {}
+  }
+}
 export const player = () => state.players[state.active];
 export function persist() {
   try {
-    localStorage.setItem(key, JSON.stringify(state));
+    const bytes = JSON.stringify(state);
+    try {
+      localStorage.setItem(key, bytes);
+    } catch {
+      // The primary takes priority when the profile outgrows its mirror.
+      if (!localStorage.getItem(recoveryKey)) return false;
+      localStorage.removeItem(recoveryKey);
+      localStorage.setItem(key, bytes);
+    }
+    try {
+      localStorage.setItem(recoveryKey, bytes);
+    } catch {}
+
     return true;
   } catch {
     return false;

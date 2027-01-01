@@ -19,7 +19,7 @@ test("7.9.9 respects named versions, local choices and checkpoint boundaries",()
   assert.ok(!validNet({...net,search795:undefined}));
   assert.equal(networkChoice(null,false),"hybrid80");
   assert.equal(networkChoice(null,true),"local");
-  for(const name of ["search795","search799"])assert.equal(networkChoice(name,true),name);
+  for(const name of ["search795","search799"])assert.equal(networkChoice(name,true),"hybrid80");
   assert.ok(!compatibleCheckpoint({...net,games:net.games+1},previous));
 });
 

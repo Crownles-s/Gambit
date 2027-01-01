@@ -9,7 +9,7 @@ import { validNet, previewChoices } from "./tree.js";
 const court = "gambit-court-v1";
 const allowed = (k) =>
   k === court ||
-  /^vg-(sound|premoves|budget|tree|tree-revert|tree-choice|tree-style|tree-history|tree-decision|tree-coach|tree-ponder|tree-checkpoints|clock|(?:game|lessons-v1|pending-reviews|arena-ledger)(?:-[1-9]\d*)?)$/.test(
+  /^vg-(sound|premoves|budget|tree|tree-revert|tree-choice|tree-style|tree-history|tree-decision|tree-coach|tree-background|tree-ponder|tree-checkpoints|clock|(?:game|lessons-v1|pending-reviews|arena-ledger)(?:-[1-9]\d*)?)$/.test(
     k,
   );
 const keys = () => Object.keys(localStorage).filter(allowed);
@@ -122,7 +122,7 @@ export function validate(data) {
     if (k === "vg-tree-checkpoints")
       check(Array.isArray(v) && v.length <= 3 &&
         v.every(item => Number.isSafeInteger(item?.time) && validNet(item.net)));
-    if (k === "vg-tree-coach" || k === "vg-tree-ponder") check(typeof v === "boolean");
+    if (k === "vg-tree-background" || k === "vg-tree-coach" || k === "vg-tree-ponder") check(typeof v === "boolean");
     if (k === "vg-tree-decision")
       check(typeof v === "string" && v.length < 1000);
     if (k === "vg-premoves") check(typeof v === "boolean");
@@ -274,12 +274,13 @@ export function vault(busy) {
           allowed(key) ||
           key === "vg-tree-state" ||
           key === "vg-tree-run" ||
-          /^vg-(recovery|checkpoints)(-\d+)?$/.test(key)
+          /^vg-(recovery|checkpoints|arena-pairs|arena-ratings)(-\d+)?$/.test(key)
         )
           updates.set(key, null);
       }
       for (const [key, value] of Object.entries(data.local))
         updates.set(key, JSON.stringify(value));
+      updates.set(court+"-backup",null);
       const undo = replaceEntries(localStorage, updates);
       try {
         await access(db, data.forge);
@@ -289,6 +290,7 @@ export function vault(busy) {
           "Restore failed. Previous data retained. Check storage space.",
         );
       }
+      try{localStorage.setItem(court+"-backup",JSON.stringify(data.local[court]))}catch{}
       location.reload();
     });
 }

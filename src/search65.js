@@ -84,8 +84,25 @@ export function exchangeScore(board, move, depth = 5) {
 
 // MCTS supplies the root order and a preference between close alternatives.
 // A deadline interrupts the current iteration without replacing the last one.
-export function refine(board, edges, votes, accumulator, end, limit, dual = false, net = {}, childScores, {hints,branch,preferences}={}) {
-  const pool=[];
+export function refine(board, edges, votes, accumulator, end, limit, dual = false, net = {}, childScores, {hints,branch,preferences,onDepth}={}) {
+  const pool=[], scores=[];
+  // Follow only legal transposition-table replies from a completed iteration.
+  function publishLine(depth, best, root){
+    const order=root.map((r,i)=>({move:r.move,score:scores[i]})).sort((a,b)=>b.score-a.score);
+    const pv=[];
+    let move=order[0].move;
+    try {
+      while(move && pv.length<Math.min(depth,6)){
+        board._makeMove(move);
+        pv.push(lan(move));
+        const reply=table.get(board._hash)?.choice;
+        move=reply==null ? null : board._moves().find(m=>code(m)===reply);
+      }
+    } finally {
+      for(let i=0;i<pv.length;i++)board._undoMove();
+    }
+    onDepth({depth,nodes,score:best,pv,candidates:order.slice(0,4).map(r=>lan(r.move))});
+  }
   const shared=net.search7910 ? hints : undefined;
   const advanced = !!net.search799;
   const started = performance.now();
@@ -341,7 +358,7 @@ export function refine(board, edges, votes, accumulator, end, limit, dual = fals
   try {
     for (let depth = 1; depth <= (dual ? 14 : 8); depth++) {
       root.sort((a,b) => b.order - a.order);
-      const scores = [];
+      scores.length=0;
       let best = -Infinity;
       for (const r of root) {
         make(r.move);
@@ -384,6 +401,7 @@ export function refine(board, edges, votes, accumulator, end, limit, dual = fals
           Math.exp((r.plan??0)/135-Math.min(60, gap / (net.search7910 ? 44 : 65) + Math.max(0, gap - 50) / 15));
       });
       completed = depth;
+      if(onDepth)publishLine(depth,best,root);
       if (best > mate - 100) break;
       if (advanced) {
         // Every late challenger has been tested against the leader. A

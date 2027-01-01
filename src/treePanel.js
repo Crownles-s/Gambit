@@ -4,52 +4,59 @@ import { Chess } from "chess.js";
 import { LocalEngine } from "./stockfish.js";
 import { historyRows, summary, teacherValue, phaseStats } from "./autopilot.js";
 import { prefs } from "./gameShell.js";
-import { analytics, compatibleCheckpoint } from "./learning74.js";
+import {
+  analytics,
+  compatibleCheckpoint,
+  validationPanel,
+  measure,
+  byCategory,
+  categoryRegression,
+  regressed,
+} from "./learning74.js";
 import { localTable } from "./syzygy.js";
 import search50 from "../models/mcts-v5.0.json";
-import student45 from "../models/mcts-v4.5.json";
-import localMatch from "../docs/local60/results.json";
-import trial from "../docs/v491/results.json";
-import historic from "../docs/distill/results.json";
-import { fitRating } from "./benchmark.js";
-import trained from "./treeWeights.json";
 import TreeWorker from "./treeWorker.js?worker&inline";
-import { defaultNetwork, networkChoice, validNet, upgradePreview } from "./tree.js";
+import {
+  defaultNetwork,
+  networkChoice,
+  validNet,
+  currentModel,
+  upgradePreview,
+} from "./tree.js";
 const el = (id) => document.getElementById(id);
 export function treePanel(storage, review) {
-  // Keep model IDs stable for existing profiles and backups.
-  const search53 = { ...search50, search53: true };
-  const search56 = { ...search53, search56: true };
-  const search57 = { ...search56, search57: true };
-  const search592 = { ...search57, search592: true };
-  const hybrid60 = { ...search592, hybrid60: true };
-  const hybrid65 = { ...hybrid60, hybrid65: true };
-  const dual70 = { ...hybrid65, dual70: true };
-  const reuse71 = { ...dual70, reuse71:true };
-  const cnn72 = { ...reuse71, cnn72:true };
-  const tactics73 = { ...cnn72, tactics73:true };
-  const learn74 = { ...tactics73, learn74:true };
-  const search75 = { ...learn74, search75:true };
-  const fusion76 = { ...search75, fusion76:true };
-  const large77 = { ...fusion76, large77:true };
-  const phase78 = { ...large77, phase78:true };
-  const parallel79 = { ...phase78, parallel79:true };
-  const search795 = { ...parallel79, search795:true };
-  const search799 = { ...search795, search799:true };
-  const search7910 = { ...search799, search7910:true };
-  const hybrid80 = { ...search7910, hybrid80:true };
-  const models = { trained, student45, search50, search53, search56, search57, search592,
-    hybrid60, hybrid65, dual70, reuse71, cnn72, tactics73, learn74,
-    search75, fusion76, large77, phase78, parallel79, search795, search799,
-    search7910, hybrid80 };
+  const search7910 = currentModel(search50);
+  const models = { search7910, hybrid80: { ...search7910, hybrid80: true } };
+  function migrate(net) {
+    const head = currentModel(upgradePreview(net));
+    return head ? { ...search7910, ...head } : null;
+  }
   const stored = storage.read("tree-checkpoints");
-  let checkpoints = Array.isArray(stored) ? stored.map(item => ({...item,net:upgradePreview(item?.net)})).filter(item =>
-    Number.isSafeInteger(item?.time) && validNet(item.net)).slice(0,3) : [];
-  const snapshot = el("treeSnapshot"), recover = el("treeRecover");
+  let checkpoints = Array.isArray(stored)
+    ? stored
+        .map((item) => ({ ...item, net: migrate(item?.net) }))
+        .filter(
+          (item) => Number.isSafeInteger(item?.time) && validNet(item.net),
+        )
+        .slice(0, 3)
+    : [];
+  const snapshot = el("treeSnapshot"),
+    recover = el("treeRecover");
   function showCheckpoints() {
     el("treeSnapshots").hidden = !checkpoints.length;
-    snapshot.replaceChildren(...checkpoints.map(({time,net},i) =>
-      new Option(new Date(time).toLocaleString()+" · "+net.games+" games",String(i))));
+    snapshot.replaceChildren(
+      ...checkpoints.map(
+        ({ time, net }, i) =>
+          new Option(
+            (net.label ? net.label + " · " : "") +
+              new Date(time).toLocaleString() +
+              " · " +
+              net.games +
+              " games",
+            String(i),
+          ),
+      ),
+    );
   }
   function persistNetwork(candidate, fallback, choice) {
     try {
@@ -57,10 +64,15 @@ export function treePanel(storage, review) {
       let next;
       if (!candidate) next = [];
       else if (prior && (candidate.learn74 || prior.learn74)) {
-        next = [{time:Date.now(),net:prior}, ...checkpoints.filter(item =>
-          item.net !== candidate && item.net !== prior)].slice(0,3);
+        next = [
+          { time: Date.now(), net: prior },
+          ...checkpoints.filter(
+            (item) => item.net !== candidate && item.net !== prior,
+          ),
+        ].slice(0, 3);
       }
-      if (!saveNetwork(localStorage,candidate,fallback,choice,next)) return false;
+      if (!saveNetwork(localStorage, candidate, fallback, choice, next))
+        return false;
       if (next) {
         checkpoints = next;
         showCheckpoints();
@@ -70,7 +82,11 @@ export function treePanel(storage, review) {
       return false;
     }
   }
-  const saved = upgradePreview(storage.read("tree"));
+  const active = migrate(storage.read("tree"));
+  const saved =
+    active ?? checkpoints[0]?.net ?? migrate(storage.read("tree-revert"));
+  const recovered = !active && !!saved;
+  if (recovered) storage.write("tree", saved);
   if (validNet(saved)) models.local = saved;
   const oldChoice = storage.read("tree-choice");
   const selected = networkChoice(oldChoice, !!models.local);
@@ -90,6 +106,11 @@ export function treePanel(storage, review) {
   coach.checked = storage.read("tree-coach") === true;
   coach.onchange = () => storage.write("tree-coach", coach.checked);
   let teacher, resume, paused;
+  const background = el("treeBackground");
+  background.checked = storage.read("tree-background") === true;
+  background.onchange = () =>
+    storage.write("tree-background", background.checked);
+  let foreground = false;
   const pause = el("treePause");
   function unpause() {
     resume?.();
@@ -177,22 +198,45 @@ export function treePanel(storage, review) {
         value.after.toFixed(5)
       : "";
     const comparison = report.compared
-      ? " \u00b7 " + report.compared + " candidates compared" +
+      ? " \u00b7 " +
+        report.compared +
+        " candidates compared" +
         (saved ? " \u00b7 " + report.step + "\u00d7 learning rate" : "")
       : "";
-    const match = report.match;
-    const challenge = match
-      ? ` · Challenger: ${match.wins} wins, ${match.draws} draws, ${match.losses} losses, ${match.capped} unfinished`
-      : "";
-    const replay = report.replayed === undefined ? "" :
-      " · " + report.replayed + " lessons replayed" +
-      (saved ? " · " + report.retained + " retained" : "");
+    const replay =
+      report.replayed === undefined
+        ? ""
+        : " · " +
+          report.replayed +
+          " lessons replayed" +
+          (saved ? " · " + report.retained + " retained" : "");
     const reference = report.reference;
-    const guard = reference ? " · Reference loss "+reference.before.loss.toFixed(5)+
-      " → "+reference.after.loss.toFixed(5)+" · "+reference.after.hits+"/32 first choices" : "";
-    const groups = reference?.groups ? Object.entries(reference.groups)
-      .map(([name,row])=>" · "+name+" "+row.hits+"/"+row.n).join("") : "";
-    decision.textContent = metrics + extra + evaluation + comparison + challenge + replay + guard + groups + " · " + outcome;
+    const guard = reference
+      ? " · Reference loss " +
+        reference.before.loss.toFixed(5) +
+        " → " +
+        reference.after.loss.toFixed(5) +
+        " · " +
+        reference.after.hits +
+        "/" +
+        reference.after.n +
+        " first choices"
+      : "";
+    const groups = reference?.groups
+      ? Object.entries(reference.groups)
+          .map(([name, row]) => " · " + name + " " + row.hits + "/" + row.n)
+          .join("")
+      : "";
+    decision.textContent =
+      metrics +
+      extra +
+      evaluation +
+      comparison +
+      replay +
+      guard +
+      groups +
+      " · " +
+      outcome;
     const reason =
       new Date().toLocaleString() +
       " · " +
@@ -207,7 +251,7 @@ export function treePanel(storage, review) {
   }
   let job,
     completed = 0,
-    previous = upgradePreview(storage.read("tree-revert"));
+    previous = migrate(storage.read("tree-revert"));
   if (!validNet(previous)) previous = null;
   function buttonText() {
     run.textContent =
@@ -222,13 +266,14 @@ export function treePanel(storage, review) {
   const current = () => models[picker.value];
   const ponder = el("treePonder");
   ponder.checked = storage.read("tree-ponder") === true;
-  ponder.onchange = () => storage.write("tree-ponder",ponder.checked);
+  ponder.onchange = () => storage.write("tree-ponder", ponder.checked);
   current.ponder = () => !!current().reuse71 && ponder.checked;
   const style = el("treeStyle");
   const savedStyle = storage.read("tree-style");
-  if (["balanced", "attacking", "positional"].includes(savedStyle)) style.value = savedStyle;
+  if (["balanced", "attacking", "positional"].includes(savedStyle))
+    style.value = savedStyle;
   style.onchange = () => storage.write("tree-style", style.value);
-  current.personality = () => current().search592 ? style.value : "balanced";
+  current.personality = () => (current().search592 ? style.value : "balanced");
   const continueRun = el("treeContinue");
   function pendingRun() {
     const record = storage.read("tree-run");
@@ -240,42 +285,6 @@ export function treePanel(storage, review) {
     storage.write("tree-run", null);
     continueRun.hidden = true;
   }
-  const delta = trial.training;
-  const sign = (n) => (n > 0 ? "+" + n : String(n));
-  const calibrate = (score) =>
-    fitRating([{ rating: trial.stockfishSettings[0], n: trial.games, score }]);
-  const historicalBands = Object.entries(historic.before.levels).map(
-    ([rating, score]) => ({ rating: +rating, score, n: 100 }),
-  );
-  const { champion, student } = localMatch.models;
-  el("treeResult").textContent =
-    "Local benchmark · 3.1 scored " +
-    champion.points +
-    "/500 and 4.5 scored " +
-    student.points +
-    "/500 against Stockfish Lite 1400. Each played both colors from 250 openings at 8 simulations vs 500 nodes. Search and weights both differ.";
-  const earlierTrial =
-    "3.1 → 4.9.1 trial · 500 games each · " +
-    trial.before.points +
-    " → " +
-    trial.after.points +
-    " points · " +
-    sign(delta.elo) +
-    " Elo (paired 95% interval " +
-    delta.interval.join(" to ") +
-    "). " +
-    (trial.passed ? "Passed the first comparison." : "No promotion.");
-  el("treeCalibration").textContent =
-    earlierTrial +
-    " Stockfish 19 Lite at 1400 · 8 simulations vs 500 nodes per move. Estimated performance " +
-    calibrate(trial.before.points) +
-    " → " +
-    calibrate(trial.after.points) +
-    " on this scale. In the separate 40-simulation trial, 3.1 scored " +
-    historic.before.points +
-    "/500 across five settings (1320–2000), a fitted rating of " +
-    fitRating(historicalBands) +
-    ". Search budgets differ. These figures do not predict an online rating or rate your local model.";
   function stop(msg = "") {
     if (job) {
       storage.write("tree-state", msg);
@@ -287,8 +296,10 @@ export function treePanel(storage, review) {
     coach.disabled = false;
     recover.disabled = false;
     el("treeRestore").disabled = false;
+    el("modelManager").disabled = false;
     job?.terminate();
     job = null;
+    el("train").removeAttribute("data-running");
     picker.disabled = false;
     picker.querySelector('[value="local"]').hidden = !models.local;
     picker.querySelector('[value="local"]').disabled = !models.local;
@@ -306,37 +317,28 @@ export function treePanel(storage, review) {
         (pending.total ? " / " + pending.total : "") +
         " complete";
     const model = current();
+    el("modelStatus").textContent = "";
+    el("modelName").value = model.label || "";
+    el("modelCompare").disabled = !checkpoints.length;
+    picker.querySelector('[value="local"]').textContent =
+      models.local?.label || "My local training";
     let description = "";
     el("treeStyleField").hidden = !model.search592;
     ponder.parentElement.hidden = !model.reuse71;
     recover.parentElement.hidden = !model.learn74;
-    if (model.hybrid80) description = "8.0 · 1,024-unit NNUE, 128-channel CNN and learned fusion";
-    else if (model.search7910) description = "7.9.10 · Coordinated search, adaptive openings and mistake review";
-    else if (model.search799) description = "7.9.9 · Selective search, endgames and targeted replay";
-    else if (model.search795) description = "7.9.5 · Adaptive tactical search and dual evaluation";
-    else if (model.parallel79) description = "7.9 · SIMD evaluation and coordinated search workers";
-    else if (model.phase78) description = "7.8 · Opening development, passed pawns and rook endings";
-    else if (model.large77) description = "7.7 · GPU-trained NNUE and expanded lesson replay";
-    else if (model.fusion76) description = "7.6 · Learned weighting of two position evaluations";
-    else if (model.search75) description = "7.5 · Search pruning, aspiration windows and larger cache";
-    else if (model.learn74) description = "7.4 · Tactical policy, adaptive lessons and validation checkpoints";
-    else if (model.tactics73) description = "7.3 · General policy with a specialist trained on Lichess tactics";
-    else if (model.cnn72) description = "7.2 · 96-channel spatial policy with channel attention";
-    else if (model.reuse71) description = "7.1 · Search tree reuse and optional pondering";
-    else if (model.dual70) description = "7.0 · 512-unit NNUE, residual CNN and independent auxiliary evaluation · " +
-      (model.replay65?.length ?? 0) + " saved lessons";
-    else if (model.hybrid65) description = "6.5 · 256-unit NNUE and 64-channel residual CNN · " +
-      (model.replay65?.length ?? 0) + " saved lessons";
-    else if (model.hybrid60) description = "6.0 NNUE evaluation and CNN move policy";
-    else if (model.search592) description = "5.9.2 strategic search and challenger matches";
-    else if (model.search57) description = "5.7 adaptive time and reply checks";
-    else if (model.search56) description = "5.6 hybrid search and spatial value network";
-    else if (model.search53) description = "5.3 hybrid search and adaptive learning";
-    else if (model.search50) description = "5.0 search and fine-tuned network";
+    if (model.hybrid80)
+      description = "8.0 · 1,024-unit NNUE, 128-channel CNN and learned fusion";
+    else if (model.search7910)
+      description =
+        "7.9.10 · Coordinated search, adaptive openings and mistake review";
     note.textContent =
       (description ? description + " \u00b7 " : "") +
-      (model.large77 ? (model.hybrid80 ? "10M" : "1M") + " Lichess training positions · " + (model.replay65?.length ?? 0) +
-        " / 1,024 saved lessons · " : "") +
+      (model.large77
+        ? (model.hybrid80 ? "10M" : "1M") +
+          " Lichess training positions · " +
+          (model.replay65?.length ?? 0) +
+          " / 1,024 saved lessons · "
+        : "") +
       (model.extra45
         ? model.extra45 + " additional Stockfish positions · "
         : "") +
@@ -384,7 +386,8 @@ export function treePanel(storage, review) {
   function restorePoint(point) {
     if (!point || !validNet(point.net)) return;
     const backup = models.local ?? current();
-    if (!persistNetwork(point.net,backup)) return stop("Restore failed · model unchanged");
+    if (!persistNetwork(point.net, backup))
+      return stop("Restore failed · model unchanged");
     previous = backup;
     models.local = point.net;
     select("local");
@@ -393,11 +396,14 @@ export function treePanel(storage, review) {
     stop();
   }
   el("treeRestore").onclick = () => {
-    if (!job && confirm("Restore this checkpoint and keep the current model for undo?"))
+    if (
+      !job &&
+      confirm("Restore this checkpoint and keep the current model for undo?")
+    )
       restorePoint(checkpoints[Number(snapshot.value)]);
   };
   showCheckpoints();
-  stop();
+  stop(recovered ? "Recovered from the latest valid checkpoint" : "");
   run.onclick = () => start(null);
   continueRun.onclick = () => {
     const pending = pendingRun();
@@ -427,6 +433,8 @@ export function treePanel(storage, review) {
     rounds.disabled = true;
     revert.hidden = true;
     const worker = (job = new TreeWorker());
+    el("train").setAttribute("data-running", "");
+    el("modelManager").disabled = true;
     pause.hidden = false;
     coach.disabled = true;
     recover.disabled = true;
@@ -437,16 +445,24 @@ export function treePanel(storage, review) {
       quietTraining:
         prefs.gentleTraining !== false || prefs.power === "Battery",
     });
+    worker.postMessage({ foreground });
     let recoveryPoint;
     const startGame = () => {
-      recoveryPoint = recover.checked && picker.value === "local" && current().learn74
-        ? checkpoints.find(item => compatibleCheckpoint(current(),item.net)) : undefined;
-      const lastRound = history.find(r => Number.isSafeInteger(r.reference?.round))?.reference.round;
+      recoveryPoint =
+        recover.checked && picker.value === "local" && current().learn74
+          ? checkpoints.find((item) =>
+              compatibleCheckpoint(current(), item.net),
+            )
+          : undefined;
+      const lastRound = history.find((r) =>
+        Number.isSafeInteger(r.reference?.round),
+      )?.reference.round;
       worker.postMessage({
         model: current(),
-        review: coach.checked && current().search7910 ? review?.due() : undefined,
+        review:
+          coach.checked && current().search7910 ? review?.due() : undefined,
         focus: phaseStats(history).focus,
-        round: lastRound === undefined ? 0 : (lastRound+1)%12,
+        round: lastRound === undefined ? 0 : (lastRound + 1) % 24,
         checkpoint: recoveryPoint?.net,
       });
     };
@@ -455,9 +471,13 @@ export function treePanel(storage, review) {
     worker.onmessage = async ({ data }) => {
       if (paused) await paused;
       if (job !== worker) return;
-      if (data.review) { review?.record(data.review); return; }
+      if (data.review) {
+        review?.record(data.review);
+        return;
+      }
       if (data.rollback && recoveryPoint) {
-        decision.textContent = "Previous checkpoint scored better on both recovery checks.";
+        decision.textContent =
+          "Previous checkpoint scored better on both recovery checks.";
         return restorePoint(recoveryPoint);
       }
       if (data.teach) {
@@ -478,8 +498,23 @@ export function treePanel(storage, review) {
           if (job !== worker) return;
           if (reply.depth < 4 || teacherValue(reply.score) === null)
             throw Error("Shallow teacher search");
+          let played;
+          if (data.candidate) {
+            if (data.candidate === reply.move) played = reply.score;
+            else {
+              const forced = await teacher.search(new Chess(data.teach), {
+                nodes: 8000,
+                fresh: true,
+                candidates: [data.candidate],
+              });
+              if (job !== worker) return;
+              if (forced.move === data.candidate && forced.depth >= 4)
+                played = forced.score;
+            }
+          }
           worker.postMessage({
             reply: true,
+            played,
             move: reply.move,
             score: reply.score,
           });
@@ -497,10 +532,6 @@ export function treePanel(storage, review) {
         return;
       }
       if (job !== worker) return;
-      if (data.challenge) {
-        note.textContent = "Checking new model · game " + data.challenge + " / 4";
-        return;
-      }
       if (!data.report) {
         note.textContent =
           "Playing · " + data.ply + " / 160 plies · " + data.san;
@@ -524,17 +555,15 @@ export function treePanel(storage, review) {
           data.report,
           data.report.regression
             ? "Reference check declined · model unchanged"
-            : data.report.match?.losses > data.report.match?.wins
-            ? "Challenger lost · model unchanged"
             : data.report.insufficient
-            ? "Too few teacher checks · model unchanged"
-            : data.report.teacherAfter > data.report.teacherBefore
-              ? "Stockfish loss increased · model unchanged"
-              : data.report.value?.after > data.report.value?.before
-                ? "Value error increased · model unchanged"
-                : data.report.n
-                  ? "No improvement · model unchanged"
-                  : "Model unchanged",
+              ? "Too few teacher checks · model unchanged"
+              : data.report.teacherAfter > data.report.teacherBefore
+                ? "Stockfish loss increased · model unchanged"
+                : data.report.value?.after > data.report.value?.before
+                  ? "Value error increased · model unchanged"
+                  : data.report.n
+                    ? "No improvement · model unchanged"
+                    : "Model unchanged",
         );
       }
       progress.textContent =
@@ -588,12 +617,26 @@ export function treePanel(storage, review) {
     stop();
   };
   el("training").addEventListener("close", () => {
-    if (job) stop("Forge closed · unfinished game discarded");
+    if (job && !background.checked)
+      stop("Forge closed · unfinished game discarded");
   });
   current.mayTrain = () => !job && (!models.local || picker.value === "local");
   current.promote = (candidate) => {
     if (!current.mayTrain() || !validNet(candidate)) return false;
     const fallback = current();
+    const rows = validationPanel(fallback, (fallback.coached ?? 0) % 24);
+    if (
+      regressed(measure(fallback, rows), measure(candidate, rows)) ||
+      categoryRegression(
+        byCategory(fallback, rows),
+        byCategory(candidate, rows),
+      )
+    ) {
+      decision.textContent =
+        "Arena update declined · reference performance fell";
+      storage.write("tree-decision", decision.textContent);
+      return false;
+    }
     if (!persistNetwork(candidate, fallback)) return false;
     previous = fallback;
     models.local = candidate;
@@ -601,6 +644,79 @@ export function treePanel(storage, review) {
     discardRun();
     stop("Arena update active");
     return true;
+  };
+  current.foreground = (active) => {
+    if (foreground === active) return;
+    foreground = active;
+    job?.postMessage({ foreground });
+  };
+  current.version = (key) => models[key];
+  const status = el("modelStatus");
+  el("modelRename").onclick = () => {
+    const label = el("modelName").value.trim();
+    if (job || !label || picker.value !== "local") {
+      status.textContent = "Select a local model and enter a name.";
+      return;
+    }
+    const named = { ...current(), label };
+    if (!saveNetwork(localStorage, named, undefined))
+      return (status.textContent = "Save failed");
+    models.local = named;
+    stop();
+    status.textContent = "Name saved";
+  };
+  el("modelExport").onclick = () => {
+    const link = document.createElement("a");
+    link.download =
+      "Jonathan-" + (current().hybrid80 ? "8.0" : "7.9.10") + ".json";
+    link.href = URL.createObjectURL(
+      new Blob([JSON.stringify(current())], { type: "application/json" }),
+    );
+    link.click();
+    setTimeout(() => URL.revokeObjectURL(link.href), 2000);
+  };
+  el("modelImport").onchange = async (event) => {
+    const file = event.target.files[0];
+    event.target.value = "";
+    if (!file || job) return;
+    try {
+      if (file.size > 1000000) throw Error();
+      const net = JSON.parse(await file.text());
+      if (
+        job ||
+        !validNet(net) ||
+        !net.search7910 ||
+        (net.hybrid80 !== undefined && net.hybrid80 !== true)
+      )
+        throw Error();
+      if (
+        models.local &&
+        !confirm("Replace your local model and keep the previous one for undo?")
+      )
+        return;
+      for (const row of net.replay65 ?? []) new Chess(row.fen).move(row.move);
+      restorePoint({ net });
+      status.textContent =
+        models.local === net ? "Imported local model" : "Unable to save model";
+    } catch {
+      status.textContent = "Choose a valid Jonathan 8.0 or 7.9.10 JSON export.";
+    }
+  };
+  el("modelCompare").onclick = () => {
+    const other = checkpoints[Number(snapshot.value)]?.net;
+    if (!other || job) return;
+    const score = (net) => measure(net, validationPanel(net, 0));
+    const a = score(current()),
+      b = score(other);
+    status.textContent =
+      "First choices on 96 reference positions · selected " +
+      a.hits +
+      " · checkpoint " +
+      b.hits +
+      " · policy loss (lower is better) " +
+      a.loss.toFixed(3) +
+      " / " +
+      b.loss.toFixed(3);
   };
   current.busy = () => !!job;
   return current;

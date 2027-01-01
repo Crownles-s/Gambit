@@ -134,6 +134,7 @@
           <button id="openFriends"><img src="./pieces/light-knight.png" alt="" />Friends</button>
           <button id="openLichess" data-open="lichess"><img src="./pieces/light-queen.png" alt="" />Lichess</button>
         </div>
+        <button id="openStudio">Study room <span>Progress · Games · Analysis</span></button>
         <button id="firstLesson" hidden>Learn the first three moves ›</button>
         <button id="lastDuel" hidden>Review last duel</button>
       </div>
@@ -147,7 +148,11 @@
       <aside>
         <h2 id="status" aria-live="polite">Your move</h2>
         <p id="message" role="status"></p>
-        <button hidden id="clearQueue" title="Clear premoves · right-click or Escape" aria-label="Clear premoves"></button>
+        <details id="thinking" hidden>
+          <summary>Jonathan’s search</summary>
+          <div id="liveLine"></div>
+        </details>
+        <button hidden id="clearQueue" title="Backspace undoes one premove · right-click or Escape clears all" aria-label="Clear premoves"></button>
         <button id="opening">
           <span id="title"></span><i data-lucide="book-open"></i>
         </button>
@@ -778,6 +783,46 @@
         ><button id="nextDrill">Next puzzle</button>
       </div>
     </dialog>
+    <dialog id="studio" aria-labelledby="studioTitle">
+      <button class="close" aria-label="Close study room">×</button>
+      <small class="eyebrow" id="studioPlayer"></small>
+      <h2 id="studioTitle">Study room</h2>
+      <div id="studioTabs">
+        <button data-pane="overview">Progress</button><button data-pane="library">Games</button>
+        <button data-pane="explorer">Openings</button><button data-pane="sandbox">Analysis</button>
+      </div>
+      <section id="overview"></section>
+      <section id="library" hidden>
+        <div class="studioRow">
+          <input type="search" id="findGame" placeholder="Opening, moves or collection" aria-label="Search games">
+          <select id="gameFilter" aria-label="Filter games">
+            <option>All games</option><option>Bookmarked</option><option>Win</option><option>Draw</option><option>Loss</option>
+          </select>
+          <button id="loadStudy">Import PGN</button><input type="file" id="studyFile" accept=".pgn,.txt" hidden>
+        </div>
+        <p id="gameNotice" role="status"></p><div id="gameList"></div>
+      </section>
+      <section id="explorer" hidden></section>
+      <section id="sandbox" hidden>
+        <div id="studioBoard" aria-label="Analysis board"></div>
+        <div class="studioOptions">
+          <div class="studioRow"><button id="studioBack">Undo</button><button id="studioStart">Start position</button><button id="studioFlip">Flip</button></div>
+          <label>Move or place a piece
+            <select id="studioTool"><option value="">Play legal moves</option><option value="-">Erase</option></select>
+          </label>
+          <div class="studioRow">
+            <label>Turn <select id="studioTurn"><option value="w">White</option><option value="b">Black</option></select></label>
+            <label>Promote to <select id="studioPromote"><option value="q">Queen</option><option value="r">Rook</option><option value="b">Bishop</option><option value="n">Knight</option></select></label>
+            <button id="studioClear">Clear</button>
+          </div>
+          <div class="studioRow"><input id="studioFen" aria-label="FEN position" spellcheck="false"><button id="studioLoad">Load FEN</button></div>
+          <label>Jonathan <select id="studioVersion"><option value="hybrid80">8.0</option><option value="search7910">7.9.10</option></select></label>
+          <div class="studioRow"><button id="studioThink" class="ink">Analyse</button><button disabled id="studioPlay">Play suggestion</button></div>
+          <p id="studioNote" role="status"></p>
+          <div id="studioLines"></div>
+        </div>
+      </section>
+    </dialog>
     <dialog id="training">
       <button class="close" aria-label="Close"><i data-lucide="x"></i></button>
       <img width="64" alt="" src="./pieces/light-knight.png" />
@@ -805,27 +850,6 @@
         <label
           >Jonathan engine
           <select id="treeChoice">
-            <option value="trained">3.1 · Classic network</option>
-            <option value="student45">4.5 · Previous network</option>
-            <option value="search50">5.0 · Fine-tuned network</option>
-            <option value="search53">5.3 · Hybrid search</option>
-            <option value="search56">5.6 · Spatial evaluation</option>
-            <option value="search57">5.7 · Short clocks</option>
-            <option value="search592">5.9.2 · Strategic search</option>
-            <option value="hybrid60">6.0 · NNUE + CNN</option>
-            <option value="hybrid65">6.5 · Residual CNN + NNUE</option>
-            <option value="dual70">7.0 · Dual evaluation</option>
-            <option value="reuse71">7.1 · Search reuse</option>
-            <option value="cnn72">7.2 · Spatial attention</option>
-            <option value="tactics73">7.3 · Tactical specialist</option>
-            <option value="learn74">7.4 · Adaptive training</option>
-            <option value="search75">7.5 · Selective search</option>
-            <option value="fusion76">7.6 · Learned evaluation fusion</option>
-            <option value="large77">7.7 · Million-position NNUE</option>
-            <option value="phase78">7.8 · Opening and endgame play</option>
-            <option value="parallel79">7.9 · Parallel search and SIMD</option>
-            <option value="search795">7.9.5 · Adaptive tactical search</option>
-            <option value="search799">7.9.9 · Selective search and endgames</option>
             <option value="search7910">7.9.10 · Tuned search and evaluation</option>
             <option value="hybrid80" selected>8.0 · Neural fusion (default)</option>
             <option value="local" hidden disabled>My local training</option>
@@ -851,7 +875,7 @@
         </label>
         <small>Every fifth distinct position is reserved for evaluation. Pause keeps the current game. Stop discards it and keeps completed games.</small>
         <label><input type="checkbox" id="treeCoach"> Autopilot · ask Stockfish Lite about uncertain moves</label>
-        <small>Updates must reduce search loss. Autopilot checks up to four separate positions, or eight in 7.4. Version 7.4 also checks 32 positions from a rotating reference set.</small>
+        <small>Updates must reduce search loss and pass 96 rotating reference checks. Autopilot also reviews up to eight held-out moves with Stockfish Lite.</small>
         <label hidden><input type="checkbox" id="treeRecover"> Restore a checkpoint from the same version if it scores better on both recovery checks</label>
         <div id="treeSnapshots" hidden>
           <label>Recent training checkpoints<select id="treeSnapshot"></select></label>
@@ -874,10 +898,16 @@
           <ul id="treePhases"></ul>
           <ol id="treeLog" tabindex="0" aria-label="Recent training decisions"></ol>
         </details>
-        <p id="treeResult"></p>
-        <details><summary>How strong is Jonathan?</summary>
-          <p id="treeCalibration"></p>
-        </details>
+        <fieldset id="modelManager">
+          <legend>Model manager</legend>
+          <label>Model name <input id="modelName" maxlength="40" placeholder="My training"></label>
+          <button id="modelRename">Save name</button>
+          <button id="modelExport">Export selected</button>
+          <label>Import local model <input type="file" id="modelImport" accept=".json"></label>
+          <button id="modelCompare">Compare checkpoint</button>
+          <p id="modelStatus" role="status"></p>
+        </fieldset>
+        <label><input type="checkbox" id="treeBackground"> Keep training when the Forge closes · slower during play</label>
       </details>
       <div class="trainingModes" role="group" aria-label="Training mode">
         <button id="selfTab" aria-pressed="true" aria-controls="selfPanel">
@@ -966,9 +996,9 @@
           Finish with saved moves
         </button>
         <p id="databaseCount" class="credit"></p>
-        <button id="benchmark" class="link">Test against original</button>
+        <button id="benchmark" class="link">Check Forge policy</button>
         <p class="credit" id="trialStatus" role="status">
-          Four games, both colors · Gentle against the original network
+          Compare first choices and policy loss on 96 reference positions.
         </p>
         <details id="forgeHistory">
           <summary>Training history</summary>
@@ -1135,7 +1165,7 @@
     <dialog id="about">
       <button class="close" aria-label="Close"><i data-lucide="x"></i></button>
       <h2>Knight of the Board</h2>
-      <small class="eyebrow">Gambit · 6.0.0</small>
+      <small class="eyebrow">Gambit · 6.7.0</small>
       <p>
         Jonathan’s spatial policy learned from historical games, engine
         self-play and 21,639
@@ -1146,11 +1176,11 @@
         additional self-play games. After a duel, keep the tab open while
         Stockfish checks his moves and saves corrections on your device.
       </p>
-      <p class="credit">Jonathan 7.0 combines his own network with
+      <p class="credit">Jonathan combines his own network with
         <a href="https://github.com/official-stockfish/networks/blob/master/nn-37f18f62d772.nnue" target="_blank" rel="noopener">CC0 auxiliary weights</a>
         for a second opinion on positions. Jonathan searches and selects moves locally.</p>
       <button id="credits">Download license notices</button>
-      <p class="credit">Jonathan 7.7 and later use a network trained on one million positions from the
+      <p class="credit">Jonathan 8.0 trained on ten million positions and 7.9.10 on one million positions from the
         <a href="https://database.lichess.org/#evals" target="_blank" rel="noopener">CC0 Lichess evaluation database</a>.</p>
       <p class="credit">The 7.3 tactical policy learned from CC0
         <a href="https://database.lichess.org/#puzzles" target="_blank" rel="noopener">Lichess puzzles</a>.

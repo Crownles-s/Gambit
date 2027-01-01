@@ -5,7 +5,7 @@ run=${1:?Pass an unused run directory}
 data=${2:-data}
 mkdir -p "$(dirname "$run")"
 mkdir "$run"
-cp src/treeWeights.json "$run/supervised.json"
+cp tests/fixtures/treeWeights.json "$run/supervised.json"
 bash tools/gauntlet.sh "$run/supervised.json" "$run/before"
 python tools/treeCorpus.py "$data/2013-01.zst" "$run/corpus.jsonl" 4
 pids=()

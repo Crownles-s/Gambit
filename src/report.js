@@ -279,7 +279,7 @@ function stats(id, name, side) {
     make(
       "small",
       total
-        ? "Avg. loss " + loss.toFixed(1) + " · " + errors + " major"
+        ? Math.max(0,100-loss).toFixed(1)+"% accuracy · Avg. loss " + loss.toFixed(1) + " · " + errors + " major"
         : "Awaiting moves",
     ),
   );
@@ -347,7 +347,9 @@ function pick(index, best = false) {
   const route = best ? row.best.variation?.[1] : info.reply;
   if (route && el("replyArrow").checked)
     arrow(el("reviewBoard"), route, flipped);
-  el("coachText").textContent = info.tag + " · " + info.text;
+  const punishment=!best && row.loss>=3 && row.actual.variation?.length>1
+    ? " After "+m.san+", "+row.alternative.slice(1,5).join(" ")+" · "+row.loss.toFixed(1)+" points of winning chances lost." : "";
+  el("coachText").textContent = info.tag + " · " + info.text + punishment;
   localTable(new Chess(m.before)).then(tb=>{
     if(tb && current?.rows[selected]===row)
       el("coachText").textContent=info.tag+" · "+info.text+" · Offline Syzygy recommends "+tb.san+" ("+tb.label+")";

@@ -1,8 +1,6 @@
 import { readFileSync } from "node:fs";
 import { createHash } from "node:crypto";
 import { validNet } from "../src/tree.js";
-import { validValue } from "../src/value56.js";
-import { validHybrid } from "../src/neural60.js";
 import { valid80 } from "../src/hybrid80.js";
 import { valid65 } from "../src/neural65.js";
 import { loadPolicy } from "../src/policy.js";
@@ -24,7 +22,6 @@ export function verifyPortable(html) {
     return gate.version===80 && gate.dataset===hybrid80.dataset &&
       gate.weights.length===24 && gate.weights.every(Number.isFinite);
   });
-  check("models/hybrid60.json", bytes => validHybrid(JSON.parse(bytes)));
   check("models/hybrid65.json", bytes => valid65(JSON.parse(bytes)));
   for (const version of [72,73]) {
     check("models/policy"+version+".json", bytes => {
@@ -34,6 +31,7 @@ export function verifyPortable(html) {
     });
     check("public/ort/policy"+version+".onnx", bytes => bytes.includes("board") && bytes.includes("policy"));
   }
+  check("models/check67.json", bytes => JSON.parse(bytes).length === 1536);
   check("models/check74.json", bytes => JSON.parse(bytes).length === 384);
   check("models/fusion76.json",bytes => {
     const gates = JSON.parse(bytes);
@@ -45,20 +43,12 @@ export function verifyPortable(html) {
       net.embedding.length===768*512 && net.embedding.every(x => Number.isInteger(x) && Math.abs(x)<32768) &&
       [net.bias,net.head,net.context].every((v,i) => v.length===(i===2?7:512) && v.every(Number.isFinite));
   });
-  check("models/value70.json", bytes => {
-    const net = JSON.parse(bytes);
-    return net.version === 70 && net.embedding.length === 768 * 512 &&
-      net.embedding.every(n => Number.isInteger(n) && Math.abs(n) <= 32767) &&
-      [net.bias, net.head, net.context].every((v,i) =>
-        v.length === (i === 2 ? 7 : 512) && v.every(Number.isFinite));
-  });
   check("models/auxiliary70.json", bytes => {
     const net = JSON.parse(bytes);
     return createHash("sha256").update(Buffer.from(net.data, "base64")).digest("hex") ===
       "37f18f62d772f3107e1d6aaca3898c130c3c86f2ab63e6555fbbca20635a899d";
   });
-  check("models/value56.json", bytes => validValue(JSON.parse(bytes)));
-  for (const file of ["src/treeWeights.json", "models/mcts-v4.5.json", "models/mcts-v5.0.json"])
+  for (const file of ["models/mcts-v5.0.json"])
     check(file, (bytes) => validNet(JSON.parse(bytes)));
   for (const file of [
     "models/spatial34.json",

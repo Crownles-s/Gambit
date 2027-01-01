@@ -30,7 +30,7 @@ const rows = Array.from({ length: 8 }, (_, i) =>
 if (rows.length !== 40000) throw Error("Incomplete archive");
 const held = rows.slice(-4000),
   exclude = new Set(held.map(key));
-const base = { ...read("src/treeWeights.json"), ...flags34, search44: true };
+const base = { ...read("tests/fixtures/treeWeights.json"), ...flags34, search44: true };
 let net = structuredClone(base),
   seed = 45117;
 const rng = () =>

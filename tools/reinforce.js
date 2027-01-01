@@ -4,7 +4,7 @@ import { newNet, sample, update, treeSearch, validNet } from "../src/tree.js";
 const [
   games = "8",
   output = "runs/tree.json",
-  base = "src/treeWeights.json",
+  base = "tests/fixtures/treeWeights.json",
   visits = "16",
 ] = process.argv.slice(2);
 if (

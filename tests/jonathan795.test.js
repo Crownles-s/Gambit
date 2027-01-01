@@ -18,7 +18,7 @@ const latest = {...legacy,...Object.fromEntries(versions.map(id=>[id,true]))};
 test("7.9.5 remains available after the 7.9.9 upgrade",()=>{
   assert.equal(networkChoice(null,false),"hybrid80");
   assert.equal(networkChoice(null,true),"local");
-  for(const key of ["learn74",...versions]) assert.equal(networkChoice(key,true),key);
+  for(const key of ["learn74",...versions]) assert.equal(networkChoice(key,true),"hybrid80");
   assert.ok(validNet(latest));
   assert.ok(!validNet({...latest,large77:undefined}));
   assert.ok(!compatibleCheckpoint({...latest,games:latest.games+1},legacy));

@@ -6,7 +6,7 @@ import { Accumulator, channels, convolution, moveSquares, patches, validHybrid }
 import { encodeValue } from "../src/value56.js";
 import { networkChoice, predictTree, sample, treeSearch, update } from "../src/tree.js";
 import { hybridVotes } from "../src/hybrid.js";
-import weights from "../models/hybrid60.json" with { type: "json" };
+import weights from "./fixtures/hybrid60.json" with { type: "json" };
 import base from "../models/mcts-v5.0.json" with { type: "json" };
 
 const previous = { ...base, search53: true, search56: true, search57: true, search592: true };
@@ -73,8 +73,8 @@ test("sparse policy convolution agrees with dense 3x3 filters for either perspec
 });
 
 test("6.0 keeps both neural branches active during search and local training", () => {
-  assert.equal(networkChoice("search592", true), "search592");
-  assert.equal(networkChoice("hybrid60", true), "hybrid60");
+  assert.equal(networkChoice("search592", true), "hybrid80");
+  assert.equal(networkChoice("hybrid60", true), "hybrid80");
   const board = new FastBoard();
   const fast = treeSearch(board, model, { simulations: 12 });
   const normal = treeSearch(new Chess(), model, { simulations: 12 });

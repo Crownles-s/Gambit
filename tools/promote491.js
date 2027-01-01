@@ -47,7 +47,7 @@ if (
 ) {
   const root = process.argv[2] || "runs/491";
   const dir = process.argv[3] || "docs/v491";
-  const dest = "src/treeWeights.json";
+  const dest = "tests/fixtures/treeWeights.json";
   const report = JSON.parse(readFileSync(dir + "/results.json"));
   const candidate = readFileSync(root + "/student.json");
   const incumbent = readFileSync(dest);

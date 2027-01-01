@@ -1,3 +1,4 @@
+import { describeSearch, setupStudio } from "./studio.js";
 import { citadel } from "./citadel.js";
 import { startCourt, portrait, prefs, quiet, syncAudio } from "./gameShell.js";
 import "./tablePanel.js";
@@ -114,9 +115,9 @@ const pieces = {
   b: "bishop",
 };
 const levels = {
-  tree: "Experimental · A policy and value network guides Monte Carlo tree search. Train it under Train → Neural self-play.",
+  tree: "Jonathan combines Monte Carlo tree search with tactical analysis. Select 8.0 or 7.9.10 in Train → Neural self-play.",
   adaptive:
-    "Jonathan adapts to your opening replies, checks and captures. Versions 7.0 and later check tactics independently. Earlier versions use Stockfish Lite.",
+    "Jonathan adapts to your opening replies, checks and captures. Both versions check tactics independently.",
   elo: "Estimated strength. Lower levels use the learned policy. Higher levels add Stockfish assistance. Max removes the strength limit.",
   gentle:
     "Jonathan follows the neural network and takes any immediate checkmate.",
@@ -260,6 +261,8 @@ function sizeBoard() {
   style.setProperty("--sprite-inset",Math.floor((side-sprite)/2)/ratio+"px");
 }
 window.addEventListener("resize",sizeBoard);
+window.visualViewport?.addEventListener("resize",sizeBoard);
+document.addEventListener("fullscreenchange",()=>requestAnimationFrame(sizeBoard));
 new MutationObserver(sizeBoard).observe(document.body,{attributes:true,attributeFilter:["class"]});
 function watchScale(){
   sizeBoard();
@@ -644,6 +647,14 @@ board.oncontextmenu = (e) => {
   clearQueue();
 };
 document.addEventListener("keydown", (e) => {
+  if(e.key==="Backspace" && queue.length && playing() && !document.querySelector("dialog[open]") &&
+    !e.target.closest("input,textarea,select,[contenteditable]")){
+    e.preventDefault();
+    queue.pop();
+    selected=null;
+    render();
+    return;
+  }
   if (
     e.key === "Escape" &&
     playing() &&
@@ -652,6 +663,7 @@ document.addEventListener("keydown", (e) => {
     clearQueue();
 });
 function render(move) {
+  currentNet.foreground(playing() && !done());
   clearHint();
   const position = displayed();
   const future = queue.length ? preview(game, queue) : null;
@@ -675,6 +687,13 @@ function render(move) {
     cell.dataset.square = square;
     if (future && queue.some((m) => m.to === square || m.from === square))
       cell.classList.add("queued");
+    const queuedIndex=future?queue.findIndex(m=>m.to===square):-1;
+    if(queuedIndex>=0){
+      const marker=document.createElement("span");
+      marker.className="premoveNumber";
+      marker.textContent=String(queuedIndex+1);
+      cell.append(marker);
+    }
     cell.tabIndex = square === (focused || (flipped ? "e7" : "e2")) ? 0 : -1;
     cell.classList.toggle("dark", Boolean((row + col) % 2));
     cell.classList.toggle("last", last?.to === square || last?.from === square);
@@ -705,6 +724,11 @@ function render(move) {
   }
   if (focused) squareCell(focused)?.focus({ preventScroll: true });
   if (move && !quiet()) {
+    if(position.inCheck() && prefs.flourish){
+      board.querySelector(".check")?.animate(
+        [{boxShadow:"inset 0 0 0 4px #ffc87b"},{boxShadow:"inset 0 0 0 1px transparent"}],
+        {duration:320});
+    }
     if(move.captured){
       const victim=sprite({type:move.captured,color:position.turn()});
       victim.className="takenGhost";
@@ -908,7 +932,7 @@ function commit(move, animate = true) {
     engineNote = "Premove cancelled · choose another move";
   }
   render(animate ? played : null);
-  chime(played.captured ? 260 : game.inCheck() ? 750 : 490);
+  chime(game.inCheck() ? 750 : played.promotion ? 840 : played.captured ? 260 : played.isKingsideCastle() || played.isQueensideCastle() ? 580 : 490);
   if (done()) {
     showEnd();
     return;
@@ -917,7 +941,10 @@ function commit(move, animate = true) {
 }
 const probeTable = tableClient();
 let onlineEndings = false, duelProbe;
+let watchdog;
 function cancelBot() {
+  clearTimeout(watchdog);
+  el("thinking").hidden=true;
   duelProbe?.abort();
   duelProbe = null;
   queue.length = 0;
@@ -935,7 +962,7 @@ function cancelBot() {
   engine = null;
   engineNote = "";
 }
-async function respond() {
+async function respond(retry=false) {
   if (!playing() || ourTurn() || done() || pending) return;
   pending = true;
   const id = ++request,
@@ -1104,10 +1131,11 @@ async function respond() {
       game.inCheck(),
       playedMoves.length,
     );
-    const limit = selectedNet?.search799 && clock
+    const custom=prefs.think || (prefs.power==="Performance"?Math.round(normalLimit*1.5):prefs.power==="Battery"?Math.min(600,normalLimit):normalLimit);
+    const limit = selectedNet && !clock ? custom : selectedNet?.search799 && clock
       ? clockLimit(normalLimit,legalMoves,playedMoves.at(-1),game.inCheck())
       : normalLimit;
-    const cap = workerCount(level, limit, navigator.hardwareConcurrency, prefs);
+    const cap = retry ? 1 : workerCount(level, limit, navigator.hardwareConcurrency, prefs);
     const threads = selectedNet?.search7910 ? allocate(cap,legalMoves,game.inCheck()) : cap;
     const preferences = selectedNet?.search7910 ?
       openingPreferences(rows, player().archive, playedMoves.map(m=>m.san), legalMoves, game.turn()) : undefined;
@@ -1128,6 +1156,7 @@ async function respond() {
     };
     const receive = async ({ data }) => {
       if (data.id !== id || request !== id) return;
+      clearTimeout(watchdog);
       if (data.error || !data.move) {
         console.error(data.error);
         fail();
@@ -1188,6 +1217,7 @@ async function respond() {
         () => {
           if (id !== request) return;
           pending = false;
+          if(selectedNet) live.textContent=(live.textContent==="Searching…"?"":live.textContent+" · ")+"Played "+data.move+" · "+data.visits+" simulations";
           offline = data.offline;
           if(payload.net?.search7910 && data.depth && lessons.review(game,data.move,reviewPhase(game.fen()))){
             saveLessons();
@@ -1206,7 +1236,10 @@ async function respond() {
       ort: !window.gambitFiles && location.protocol !== "file:" ? asset("./ort/") : undefined,
       ponder: level === "tree" && !clock && prefs.power !== "Battery" &&
         !document.hidden && currentNet.ponder(),
-      gpu: prefs.gpu !== false && prefs.power !== 'Battery',
+      live: !!selectedNet,
+      simulations:prefs.simulations,
+      cache:prefs.power==="Battery"?512:prefs.cache,
+      gpu: !retry && prefs.gpu !== false && prefs.power !== 'Battery',
       budget: limit,
       id,
       level,
@@ -1236,10 +1269,26 @@ async function respond() {
       if (results.length >= threads) finishSearch();
       else timer ??= setTimeout(finishSearch, 120);
     };
-    worker.onmessage = threads > 1 ? (event) => {
+    const live=el("liveLine");
+    el("thinking").hidden=!selectedNet;
+    live.textContent=retry?"Retrying on CPU…":"Searching…";
+    worker.onmessage = event => {
+      if(id!==request || event.data.id!==id || doneSearch)return;
+      if(event.data.info){
+        live.textContent=describeSearch(game.fen(),event.data.info);
+        return;
+      }
+      if(threads===1)return receive(event);
       if (event.data.id === id) primaryFinished = true;
       collect(event);
-    } : receive;
+    };
+    watchdog=setTimeout(()=>{
+      if(id!==request || doneSearch || !pending)return;
+      if(results.length)return finishSearch();
+      if(retry)return fail();
+      cancelBot();
+      respond(true);
+    },limit+10000);
     worker.postMessage(payload);
     for (let i = 1; i < threads; i++) {
       try {
@@ -1278,6 +1327,7 @@ function activate(square, animate = true) {
         promotion: piece === "p" && "18".includes(square[1]) ? "q" : undefined,
       });
       selected = null;
+      chime(360);
       render();
     } else if (map.get(square)?.color === side && selected !== square)
       select(square);
@@ -1466,6 +1516,7 @@ el("home").onclick = () => {
   selected = null;
   el("landing").hidden = false;
   el("match").hidden = true;
+  currentNet.foreground(false);
   landingLabel();
 };
 el("play").onclick = () => (started && !done() ? showBoard() : setup());
@@ -1912,6 +1963,7 @@ learnFinished(remember);
 const reviewSaved = (text) =>
   importGame(text, (board) => (book ? identify(board, book)?.ply || 0 : 0));
 vault(() => pending || !!trainer || database.active() || currentNet.busy());
+setupStudio({storage,currentNet,sprite,reviewSaved,EngineWorker,asset,prefs});
 setupFriends(reviewSaved);
 setupArena({
   currentNet,

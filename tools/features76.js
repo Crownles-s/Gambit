@@ -1,6 +1,6 @@
 // Fit two gates on a subset of the training split, one per NNUE generation.
 import { readFileSync, writeFileSync } from "node:fs";
-import old from "../models/value70.json" with {type:"json"};
+import old from "../tests/fixtures/value70.json" with {type:"json"};
 import large from "../models/value77.json" with {type:"json"};
 import { Accumulator } from "../src/neural60.js";
 import { auxiliary } from "../src/auxiliary70.js";

@@ -15,6 +15,10 @@ const speculation = new SearchSession();
 let pendingPonder;
 self.onmessage = async ({ data }) => {
   clearTimeout(pendingPonder);
+  if([512,2048,4096,8192].includes(data.cache) && evaluations.limit!==data.cache){
+    evaluations.entries.clear();
+    evaluations.limit=data.cache;
+  }
   const { moves, level, url, id } = data;
   try {
     weights ??= fetch(url, { signal: AbortSignal.timeout(8000) })
@@ -31,7 +35,7 @@ self.onmessage = async ({ data }) => {
       profile = data.profile;
       trained = null;
     }
-    const game = replay(moves, data.net?.search56 ? FastBoard : Chess);
+    const game = data.fen ? new FastBoard(data.fen) : replay(moves, data.net?.search56 ? FastBoard : Chess);
     const signature = JSON.stringify(data.examples);
     if (policy && trained !== signature) {
       policy.reset(profile?.rows);
@@ -74,9 +78,10 @@ self.onmessage = async ({ data }) => {
         style: data.style,
         neural,
         branch: data.branch,
-        simulations: data.net.dual70
+        onDepth: data.live && !data.branch ? info=>self.postMessage({id,info}) : undefined,
+        simulations: data.simulations || (data.net.dual70
           ? Math.max(16, Math.min(2048, Math.floor(budget * 0.65)))
-          : level === "adaptive" ? 100 : 220,
+          : level === "adaptive" ? 100 : 220),
         ms: data.net.search592 ? Math.max(0, budget - (performance.now() - started)) : budget,
       });
       self.postMessage({

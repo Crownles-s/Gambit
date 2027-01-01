@@ -8,8 +8,8 @@ import { FastBoard } from "../src/fastBoard.js";
 import { decision } from "./promote491.js";
 import { evaluate } from "../src/apprentice.js";
 
-const base = readFileSync("src/treeWeights.json"),
-  student = readFileSync("models/mcts-v4.5.json");
+const base = readFileSync("tests/fixtures/treeWeights.json"),
+  student = readFileSync("tests/fixtures/mcts-v4.5.json");
 const models = [JSON.parse(base), JSON.parse(student)];
 const files = JSON.parse(
   zstdDecompressSync(readFileSync("docs/distill/samples.zst")),

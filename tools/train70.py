@@ -68,4 +68,4 @@ with torch.no_grad():
     net = dict(version=70, embedding=w.int().flatten().tolist(),
                bias=model.features.bias.tolist(), head=model.head.weight.flatten().tolist(),
                context=model.context.tolist(), samples={k: len(v) for k, v in rows.items()})
-    Path("models/value70.json").write_text(json.dumps(net, separators=(",", ":")) + "\n")
+    Path("tests/fixtures/value70.json").write_text(json.dumps(net, separators=(",", ":")) + "\n")

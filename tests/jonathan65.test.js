@@ -18,8 +18,8 @@ const net = { ...base, search53:true, search56:true, search57:true, search592:tr
 test("6.5 has valid weights, normalized outcome probabilities and independent promotion logits", () => {
   assert.ok(valid65(weights));
   assert.ok(!valid65({ ...weights, layers:[] }));
-  assert.equal(networkChoice("hybrid60", true), "hybrid60");
-  assert.equal(networkChoice("hybrid65", true), "hybrid65");
+  assert.equal(networkChoice("hybrid60", true), "hybrid80");
+  assert.equal(networkChoice("hybrid65", true), "hybrid80");
   const board = new FastBoard("7k/P7/8/8/8/8/8/K7 w - - 0 1");
   const moves = board.moves({verbose:true});
   const input = sample(board, moves, net);

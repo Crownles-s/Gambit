@@ -5,7 +5,7 @@ import {Chess} from 'chess.js';
 import {loadPolicy} from '../src/policy.js';
 import {Lessons} from '../src/memory.js';
 import {studyGame,improved,evaluate} from '../src/apprentice.js';
-import champion from "../src/treeWeights.json" with {type:"json"};
+import champion from "./fixtures/treeWeights.json" with {type:"json"};
 import fixtures from "../docs/v491/fixtures.json" with {type:"json"};
 const b=new Chess(), rows=[];
 for(const move of "e4 e5 Nf3 Nc6 Bc4 Bc5 d3 Nf6 O-O d6 c3 O-O Re1 a6".split(" ")){

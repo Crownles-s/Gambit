@@ -10,7 +10,7 @@ cp -r src models docs tools package.json "$run/work/"
 ln -s "$PWD/node_modules" "$run/work/node_modules"
 ln -s "$PWD/public" "$run/work/public"
 cd "$run/work"
-cp src/treeWeights.json "$run/supervised.json"
+cp tests/fixtures/treeWeights.json "$run/supervised.json"
 bash tools/gauntlet.sh "$run/supervised.json" "$run/before"
 if [[ "${3:-}" == "--bundled" ]]; then
   python tools/v34/samples.py restore "$run/input"

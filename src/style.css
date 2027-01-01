@@ -2918,3 +2918,58 @@ body #setup.gameScreen[open]{--content:896px;container-type:inline-size}
 }
 #treeLog li { padding: 8px 0; border-top: 1px solid var(--border); }
 #treeHistory { margin-block: 12px; }
+
+/* Study room */
+#landing #openStudio {display:flex;width:100%;align-items:center;justify-content:space-between;gap:8px;margin-top:12px;padding:10px 12px;border:1px solid var(--border);background:#21191bdb;color:var(--paper);font:20px var(--serif)}
+#openStudio span {color:var(--muted);font:13px "DM Sans",sans-serif}
+#studio {width:min(940px,95vw);max-height:91dvh;padding:clamp(14px,3vw,34px);text-align:left}
+#studio h2 {margin:4px 0 16px;font:38px var(--display);color:var(--gold)}
+#studio .close {position:absolute;right:16px;top:12px;font-size:26px}
+#studioTabs,.studioRow {display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+#studioTabs {border-bottom:1px solid var(--border);margin-bottom:18px;gap:0}
+#studioTabs button {flex:1;padding:10px 4px;font:clamp(15px,2vw,20px) var(--serif);color:var(--muted)}
+#studioTabs button[aria-pressed=true] {background:#483025;color:var(--paper);box-shadow:inset 0 -3px var(--gold)}
+#studio :is(input,select),#modelManager :is(input,select) {min-width:0;max-width:100%;padding:8px;background:#181317;color:var(--paper);border:1px solid var(--border);font:14px "DM Sans",sans-serif}
+#studio select {padding-right:30px}
+#studio :is(p,article),#liveLine {font:15px/1.5 "DM Sans",sans-serif;overflow-wrap:anywhere;color:var(--muted)}
+#studio :is(#studioNote,#studioLines article),#liveLine {white-space:pre-line}
+#thinking {font:17px var(--serif);color:var(--gold);margin:8px 0}
+#studio :is(article,.studioOptions) {min-width:0}
+#overview,#sandbox {display:grid;gap:12px;grid-template-columns:repeat(2,minmax(0,1fr))}
+#studio article,#overview details {padding:14px;border:1px solid #614638;background:#1c1619}
+#overview details {grid-column:1/-1}
+#studio small,#studio strong {display:block}
+#studio small {color:var(--muted);font:13px "DM Sans",sans-serif}
+#studio strong {margin-top:6px;font:23px var(--serif);color:var(--paper)}
+#studio p {margin:8px 0}
+#studio :is(.studioRow,article,#explorer) button,#modelManager button {padding:7px 10px;background:#493129;color:var(--paper);border:1px solid var(--border);font:16px var(--serif)}
+#studio button:not(:disabled):hover,#landing #openStudio:hover {filter:brightness(1.25)}
+#studio button:disabled {opacity:.5}
+#studio :focus-visible {outline:2px solid var(--gold);outline-offset:-2px}
+.studyChart {height:48px;display:flex;align-items:end;gap:3px;border-bottom:1px solid var(--border);margin:12px 0}
+.studyChart span {flex:1;max-width:32px;background:linear-gradient(#f4cb85,#b36b45)}
+#studio .studioRow>div,#findGame,#studioFen {flex:1;min-width:120px}
+#gameList input {width:125px}
+#gameList article,#studioLines article,#explorer>button {margin-top:8px}
+#explorer>button {display:block;width:100%;text-align:left}
+#studioBoard {display:grid;grid-template-columns:repeat(8,1fr);grid-template-rows:repeat(8,1fr);aspect-ratio:1;align-self:start;border:3px solid #926947}
+#studioBoard button {display:grid;place-items:center;min-width:0;min-height:0;padding:0;border:0;aspect-ratio:1}
+#studioBoard .light {background:#edd2a0}
+#studioBoard .dark {background:#986047}
+#studioBoard button[aria-pressed=true] {background:#ce9e38;box-shadow:inset 0 0 0 3px #ffe599}
+#studioBoard img {display:block;width:90%;height:auto;image-rendering:pixelated}
+.studioOptions label,#modelManager label {display:block;margin:9px 0}
+#modelManager {min-width:0;border:1px solid var(--border);padding:12px}
+@media(max-width:720px){
+  #overview,#sandbox {grid-template-columns:1fr}
+  #studioBoard {width:min(100%,48dvh);justify-self:center}
+  #studio {padding:12px}
+  #openStudio span {font-size:11px}
+}
+@media(prefers-reduced-motion:no-preference){
+  body:not([data-motion="Off"]) #studio[open] section {animation:settle .16s ease-out}
+}
+
+#board .premoveNumber {position:absolute;right:3%;top:3%;z-index:3;border-radius:50%;background:#341c20;color:#ffdf9a;font:bold clamp(10px,1.2vw,16px)/1.5 "DM Sans",sans-serif;min-width:1.5em;pointer-events:none}
+#train[data-running]::before {content:"";display:inline-block;width:7px;height:7px;border-radius:50%;background:#a8d6a0;margin-right:6px}
+#studio #gameList article:focus-within {border-color:var(--gold)}
