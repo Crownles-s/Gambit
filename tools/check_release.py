@@ -76,7 +76,7 @@ def check(page, url, extended):
     click("#home")
     click("#train")
     click("#treePanel > summary")
-    assert page.locator("#treeChoice option:not([hidden])").count()==21
+    assert page.locator("#treeChoice option:not([hidden])").count()==22
     page.select_option("#treeChoice", "trained")
     assert "30,000 rated games" in page.inner_text("#treeNote")
     page.select_option("#treeChoice", "student45")

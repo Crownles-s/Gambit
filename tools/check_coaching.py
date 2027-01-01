@@ -21,7 +21,7 @@ with sync_playwright() as runner:
         p.click('#train')
         p.click('#treePanel > summary')
         assert p.input_value('#treeChoice')=='student45'
-        assert p.locator('#treeChoice option:not([hidden])').count()==21
+        assert p.locator('#treeChoice option:not([hidden])').count()==22
         p.click('#training .close')
         p.click('#openKingdom')
         p.wait_for_function('document.querySelector("#courtBreakdown").textContent.includes("1 of 1 reviewed")')

@@ -17,7 +17,7 @@ const net={...previous,search799:true};
 test("7.9.9 respects named versions, local choices and checkpoint boundaries",()=>{
   assert.ok(validNet(net));
   assert.ok(!validNet({...net,search795:undefined}));
-  assert.equal(networkChoice(null,false),"search799");
+  assert.equal(networkChoice(null,false),"search7910");
   assert.equal(networkChoice(null,true),"local");
   for(const name of ["search795","search799"])assert.equal(networkChoice(name,true),name);
   assert.ok(!compatibleCheckpoint({...net,games:net.games+1},previous));

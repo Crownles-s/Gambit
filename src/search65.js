@@ -1,3 +1,6 @@
+import { quietMoves } from "./speed7910.js";
+import { publish, suggestion } from "./coordination7910.js";
+import { pressure } from "./position7910.js";
 import { materialCount, endingBonus, endingScore } from "./endgame799.js";
 import { positionScore } from "./hybrid.js";
 import { auxiliary } from "./auxiliary70.js";
@@ -64,7 +67,9 @@ export function exchangeScore(board, move, depth = 5) {
 
 // MCTS supplies the root order and a preference between close alternatives.
 // A deadline interrupts the current iteration without replacing the last one.
-export function refine(board, edges, votes, accumulator, end, limit, dual = false, net = {}, childScores) {
+export function refine(board, edges, votes, accumulator, end, limit, dual = false, net = {}, childScores, {hints,branch,preferences}={}) {
+  const pool=[];
+  const shared=net.search7910 ? hints : undefined;
   const advanced = !!net.search799;
   const started = performance.now();
   let pieces = advanced ? materialCount(board) : 0;
@@ -79,7 +84,7 @@ export function refine(board, edges, votes, accumulator, end, limit, dual = fals
   const table = net.search75 ? modern : dual ? dualTable : classicTable;
   if (net.search75) {
     modern.age++;
-    modern.version = advanced ? 799 : net.search795 ? 795 : net.phase78 ? 78 : net.large77 ? 77 : net.fusion76 ? 76 : 75;
+    modern.version = net.search7910 ? 7910 : advanced ? 799 : net.search795 ? 795 : net.phase78 ? 78 : net.large77 ? 77 : net.fusion76 ? 76 : 75;
   }
   let pruned = 0, retries = 0;
   let consultations = 0;
@@ -92,7 +97,17 @@ export function refine(board, edges, votes, accumulator, end, limit, dual = fals
   const peak = Math.max(1, ...votes);
   for (const r of root) {
     r.prior = (votes[r.i] + 0.25 * edges[r.i].prior) / peak;
+    // At 7.9.10, compare positional plans once per root move. Keep the
+    // bounded preference out of tactical cutoffs and terminal scores.
+    if(net.search7910 && pieces>=7) {
+      board._makeMove(r.move);
+      try { r.plan=-pressure(board,pieces-Number(!!r.move.captured)); }
+      finally { board._undoMove(); }
+      r.prior+=r.plan/180;
+    }
+    if(net.search7910) r.prior+=preferences?.[lan(r.move)]??0;
     r.order = r.prior;
+    if(net.search7910 && branch) r.order+=((code(r.move)*31+branch*17)%43)/55;
     if (r.move.captured && performance.now() < end)
       r.order += Math.max(-1, Math.min(1, exchangeScore(board, r.move) / 300));
   }
@@ -117,7 +132,14 @@ export function refine(board, edges, votes, accumulator, end, limit, dual = fals
     board._undoMove();
   }
   function evaluate(mobility, alpha, beta) {
-    const base = positionScore(board, true, true) + (advanced && pieces<=10 ? endingBonus(board) : 0) + (net.phase78 ? phaseAdjustment(board) : 0);
+    const phase = net.phase78 && (!net.search7910 || pieces<=12 || pieces>=26);
+    const base = positionScore(board, true, true) + (advanced && pieces<=10 ? endingBonus(board) : 0) + (phase ? phaseAdjustment(board) : 0);
+    // The neural correction is clamped to 110 cp. Outside the auxiliary
+    // gate a bound is sufficient for a fail-high or fail-low.
+    if(net.search7910){
+      if(base-110>beta+220)return base-110;
+      if(base+110<alpha-220)return base+110;
+    }
     const neural = accumulator.evaluate(board, mobility) * 400;
     const local = base + Math.max(-110, Math.min(110, (neural - base) * 0.42));
     // Consult the independent net near the search window. Bound its influence
@@ -136,7 +158,7 @@ export function refine(board, edges, votes, accumulator, end, limit, dual = fals
     // For quiescence we only need a single legal move to rule out stalemate.
     // Check legality of the tactical subset as it is searched.
     const lazy = quiet && !check;
-    const moves = board._moves({ legal: !lazy });
+    const moves = net.search7910 && lazy ? quietMoves(board,pool,ply) : board._moves({ legal: !lazy });
     if (!moves.length) return check ? -mate + ply : 0;
     if (lazy && !moves.some(m => {
       board._makeMove(m);
@@ -195,6 +217,7 @@ export function refine(board, edges, votes, accumulator, end, limit, dual = fals
     }
     const previous = advanced ? code(board._history.at(-1).move) : 0;
     const counter = replies?.get(previous);
+    const hint=shared && !quiet && !nullLine ? suggestion(shared,hash) : undefined;
     const ordered = [];
     for (const m of moves) {
       const forcing = m.captured || m.promotion;
@@ -204,6 +227,7 @@ export function refine(board, edges, votes, accumulator, end, limit, dual = fals
         forcing ? 100000 + 16 * gain(m) - price[m.piece] :
         id === killers[ply] ? 80000 : history[m.from * 128 + m.to];
       if(advanced && id!==cached?.choice) {
+        if(id===hint)rank+=500000;
         if (forcing && !quiet && depth>=2 && m.captured && price[m.piece]>gain(m) &&
             exchangeScore(board,m,2)<0) rank-=120000;
         if (!forcing) rank+=(counter===id?60000:0)+(continuation.get(previous*100000+id)??0);
@@ -262,6 +286,7 @@ export function refine(board, edges, votes, accumulator, end, limit, dual = fals
         break;
       }
     }
+    if (shared && !quiet && !nullLine) publish(shared,hash,choice,depth);
     if (!quiet && !nullLine) remember(table, hash, { path:advanced ? historyKey() : undefined, fresh: board._halfMoves === 0, depth, score:best, choice,
       bound:best <= initial ? "upper" : best >= beta ? "lower" : "exact" });
     return best;
@@ -300,10 +325,10 @@ export function refine(board, edges, votes, accumulator, end, limit, dual = fals
       last = votes.map(() => 0);
       root.forEach((r,i) => {
         const gap = best - scores[i];
-        r.order = scores[i] + r.prior;
+        r.order = scores[i] + r.prior + (r.plan??0)*0.25;
         r.previous = scores[i];
-        last[r.i] = (dual ? 1 + 0.28 * r.prior : r.prior + 0.04) *
-          Math.exp(-Math.min(60, gap / 65 + Math.max(0, gap - 50) / 15));
+        last[r.i] = (dual ? 1 + (net.search7910 ? 0.43 : 0.28) * r.prior : r.prior + 0.04) *
+          Math.exp((r.plan??0)/135-Math.min(60, gap / (net.search7910 ? 44 : 65) + Math.max(0, gap - 50) / 15));
       });
       completed = depth;
       if (best > mate - 100) break;

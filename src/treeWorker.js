@@ -99,6 +99,19 @@ self.onmessage = async ({ data: net }) => {
       applyTeacher(row, move, score);
     }
   }
+  // Keep stored answers outside the search and validation split.
+  if(autopilot && model.search7910 && net.review?.length){
+    const review=[];
+    for(const fen of net.review.slice(0,2)){
+      if(paused)await paused;
+      let position;
+      try { position=new Chess(fen+" 1"); } catch { continue; }
+      if(position.isGameOver())continue;
+      const choice=treeSearch(position,model,{simulations:16,ms:100});
+      if(choice?.move && (choice.depth || choice.mate))review.push([fen,choice.move]);
+    }
+    self.postMessage({review});
+  }
   const result = fitSelfPlay(model, trace, focus, net.round);
   if (net.checkpoint && preferCheckpoint(model, net.checkpoint, net.round)) {
     self.postMessage({ rollback:true });

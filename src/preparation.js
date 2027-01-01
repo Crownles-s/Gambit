@@ -4,50 +4,8 @@ import { player } from "./record.js";
 import { identify } from "./openings.js";
 import { repertoireButton } from "./drills.js";
 
-const branch = () => ({ count: 0, next: new Map(), games: 0, points: 0 });
-export function lineTree(lines, personal = false) {
-  const root = branch();
-  for (const row of lines) {
-    if (personal && !row.versusBot) continue;
-    const tokens = row.pgn
-      .replace(/^\[.*$/gm, "")
-      .trim()
-      .split(/\s+/);
-    let node = root;
-    for (const move of tokens) {
-      if (/^\d+\.+$/.test(move)) continue;
-      if (!move || ["1-0", "0-1", "1/2-1/2", "*"].includes(move)) break;
-      if (!node.next.has(move)) node.next.set(move, branch());
-      node = node.next.get(move);
-      node.count++;
-      if (personal) {
-        node.games++;
-        node.points +=
-          row.outcome === "Win" ? 1 : row.outcome === "Draw" ? 0.5 : 0;
-      }
-    }
-  }
-  return root;
-}
-export function continuations(book, archive, history) {
-  for (const san of history) {
-    book = book?.next.get(san);
-    archive = archive?.next.get(san);
-  }
-  const choices = new Set([
-    ...(book?.next.keys() || []),
-    ...(archive?.next.keys() || []),
-  ]);
-  return Array.from(choices, (san) => ({
-    san,
-    count: book?.next.get(san)?.count || 0,
-    games: archive?.next.get(san)?.games || 0,
-    points: archive?.next.get(san)?.points || 0,
-  })).sort(
-    (a, b) =>
-      b.count - a.count || b.games - a.games || a.san.localeCompare(b.san),
-  );
-}
+import { lineTree, continuations } from "./repertoire7910.js";
+export { lineTree, continuations };
 export function notation(history) {
   return history.map((m, i) => (i % 2 ? "" : i / 2 + 1 + ". ") + m).join(" ");
 }

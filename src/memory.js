@@ -1,3 +1,6 @@
+const reviewed = item => Number.isSafeInteger(item?.attempts) && item.attempts>0 &&
+  item.attempts<=1000000 && Number.isSafeInteger(item.clean) && item.clean>=0 && item.clean<=item.attempts;
+const due = (item,now) => item?.correction && (!reviewed(item) || !Number.isFinite(item.due) || item.due<=now);
 // Include the halfmove clock because endgame move values can depend on it.
 export const position = (game) => game.fen().split(" ").slice(0, 5).join(" ");
 const frequency = (item) =>
@@ -94,7 +97,7 @@ export class Lessons {
     replaces,
     lossCp,
     mateError,
-    repeats,
+    repeats, attempts, clean, streak, due, phase,
   }) {
     const old = this.records.get(fen);
     if (
@@ -114,6 +117,7 @@ export class Lessons {
       same ? frequency(old) : 0,
       frequency({ correction, repeats }),
     );
+    if(same && old?.correction && reviewed(old))correction=true;
     const metadata = correction
       ? {
           ...(impact === 1000
@@ -143,6 +147,10 @@ export class Lessons {
           (old.full !== full ? old.full : old.nodes >= nodes)))
     )
       return false;
+    if (same && old?.correction && reviewed(old) && !reviewed({attempts,clean})) {
+      ({attempts,clean,streak,due,phase}=old);
+      correction=true;
+    }
     this.records.delete(fen);
     this.records.set(fen, {
       fen,
@@ -152,6 +160,7 @@ export class Lessons {
       full,
       correction,
       ...metadata,
+      ...(correction && reviewed({attempts,clean}) ? {attempts,clean,streak,due,phase} : {}),
     });
     if (this.records.size > capacity) {
       // Protect recurring and costly errors before comparing depth.
@@ -167,6 +176,40 @@ export class Lessons {
       if (victim.fen === fen) return false;
     }
     return true;
+  }
+  // Record the engine choice before correction. Stored answers never override
+  // tactical search. Only count each attempt once per scheduled review.
+  review(game, move, phase, now=Date.now()) {
+    const row=this.records.get(position(game));
+    if(!due(row,now) || !game.moves({verbose:true}).some(m=>m.lan===move))return false;
+    if(!reviewed(row)){row.attempts=0;row.clean=0;}
+    if(row.attempts>=1000000)return false;
+    const hit=move===row.move;
+    row.attempts++;
+    row.clean+=Number(hit);
+    row.streak=hit ? Math.min(5,(Number.isInteger(row.streak) && row.streak>=0?row.streak:0)+1) : 0;
+    row.due=now+[1/24,1,3,7,14,30][row.streak]*86400000;
+    row.phase=phase;
+    return true;
+  }
+  scheduledExamples(now=Date.now()){
+    const scheduled=this.reviewQueue(now);
+    const other=this.curriculum(capacity).filter(r=>!scheduled.includes(r) && (!r.correction || !reviewed(r) || due(r,now)));
+    return [...other.slice(-(96-scheduled.length)),...scheduled];
+  }
+  progress() {
+    const counts={Opening:[0,0],Middle:[0,0],Ending:[0,0]};
+    for(const row of this.records.values()){
+      if(!row.correction || !reviewed(row) || !Object.hasOwn(counts,row.phase))continue;
+      counts[row.phase][0]+=row.clean;
+      counts[row.phase][1]+=row.attempts;
+    }
+    return Object.entries(counts).filter(([,v])=>v[1])
+      .map(([phase,[hits,n]])=>phase+" "+hits+"/"+n).join(" · ");
+  }
+  reviewQueue(now=Date.now()){
+    return this.list().filter(r=>due(r,now)).sort((a,b)=>
+      (priority(b)+Number(b.streak===0)*2)-(priority(a)+Number(a.streak===0)*2)).slice(0,16);
   }
   curriculum(limit = 96) {
     // Stable ordering keeps newer lessons last among equally frequent mistakes.
@@ -224,6 +267,9 @@ export async function importLessons(doc, Chess) {
       throw Error("Invalid position");
     if (entry.correction === true) {
       const saved = result.records.get(fen);
+      if(reviewed(entry) && ["Opening","Middle","Ending"].includes(entry.phase) &&
+          Number.isSafeInteger(entry.due) && Number.isInteger(entry.streak) && entry.streak>=0 && entry.streak<=5)
+        Object.assign(saved,{attempts:entry.attempts,clean:entry.clean,due:entry.due,streak:entry.streak,phase:entry.phase});
       if (frequency(entry) > 1) saved.repeats = frequency(entry);
       if (entry.mateError === true) saved.mateError = true;
       else if (severity(entry)) saved.lossCp = severity(entry);

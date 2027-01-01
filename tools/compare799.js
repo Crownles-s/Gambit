@@ -1,4 +1,5 @@
-// node tools/compare799.js [opening pairs] [milliseconds per move]
+// node tools/compare799.js [opening pairs] [milliseconds per move] [--latest] [--fresh]
+// --latest compares 7.9.10 against 7.9.9. --fresh selects a disjoint fixture offset at equal pair counts.
 // Each worker owns one pair. No resignation, scoring by material or network calls.
 import { Worker, isMainThread, parentPort, workerData } from "node:worker_threads";
 import { availableParallelism } from "node:os";
@@ -9,14 +10,13 @@ import { loadPolicy } from "../src/policy.js";
 import { endingMove, probe } from "../src/endings.js";
 import { estimate } from "../src/benchmark.js";
 import { category } from "../src/learning74.js";
-import base from "../models/mcts-v5.0.json" with {type:"json"};
+import { incumbent, previous, latest, preferences } from "./versions7910.js";
 import fixtures from "../docs/mcts/fixtures.json" with {type:"json"};
 import checks from "../models/check74.json" with {type:"json"};
 
-const incumbent={...base,search53:true,search56:true,search57:true,search592:true,
-  hybrid60:true,hybrid65:true,dual70:true,reuse71:true,cnn72:true,tactics73:true,
-  learn74:true,search75:true,fusion76:true,large77:true,phase78:true,parallel79:true,search795:true};
-const nets=[incumbent,{...incumbent,search799:true}];
+const modern=process.argv.includes("--latest");
+const nets=modern?[previous,latest]:[incumbent,previous];
+const names=modern?["7.9.9","7.9.10"]:["7.9.5","7.9.9"];
 if (!nets.every(validNet)) throw Error("Invalid network");
 const ms=Number(process.argv[3]??50), pairs=Number(process.argv[2]??6);
 if(!Number.isInteger(ms)||ms<10||!Number.isInteger(pairs)||pairs<1||pairs>fixtures.length)
@@ -24,7 +24,7 @@ if(!Number.isInteger(ms)||ms<10||!Number.isInteger(pairs)||pairs<1||pairs>fixtur
 const simulations=Math.max(16,Math.min(2048,Math.floor(ms*0.65)));
 const bytes=readFileSync("public/policy.bin");
 const policy=loadPolicy(bytes.buffer.slice(bytes.byteOffset,bytes.byteOffset+bytes.byteLength));
-const search=(b,i)=>treeSearch(b,nets[i],{policy,ms,simulations});
+const search=(b,i)=>treeSearch(b,nets[i],{policy,ms,simulations,preferences:nets[i].search7910?preferences(b):undefined});
 function warmup(){
   for(const i of [0,1,1,0])search(new FastBoard(),i);
 }
@@ -53,7 +53,7 @@ function conversion(i) {
 
 if(!isMainThread){
   warmup();
-  const [eco,name,line]=fixtures[Math.floor(workerData*fixtures.length/pairs)];
+  const [eco,name,line]=fixtures[Math.floor((workerData+(process.argv.includes("--fresh")?0.75:modern?0.5:0))*fixtures.length/pairs)];
   const games=[], stats=nets.map(()=>({moves:0,depth:0,nodes:0,time:0}));
   for(const color of workerData%2 ? ["b","w"] : ["w","b"]){
     const b=new FastBoard();
@@ -92,7 +92,7 @@ if(!isMainThread){
       row[0]+=Number(search(b,i).move===target);
       if(Object.values(rows).every(a=>a[1]===8))break;
     }
-    console.log(i?"7.9.9":"7.9.5","teacher matches / positions",rows,"converted within 32 plies",conversion(i));
+    console.log(names[i],"teacher matches / positions",rows,"converted within 32 plies",conversion(i));
   }
   if(process.argv.includes("--positions-only")) process.exitCode=0;
   else await match();
@@ -105,7 +105,7 @@ async function match(){
     while(next<pairs){
       const index=next++;
       const pair=await new Promise((resolve,reject)=>{
-        const worker=new Worker(new URL(import.meta.url),{workerData:index,argv:[String(pairs),String(ms)]});
+        const worker=new Worker(new URL(import.meta.url),{workerData:index,argv:process.argv.slice(2)});
         worker.once("message",resolve);
         worker.once("error",reject);
         worker.once("exit",code=>reject(Error("Worker ended without results: "+code)));
@@ -117,7 +117,7 @@ async function match(){
   await Promise.all(Array.from({length:Math.min(3,availableParallelism(),pairs)},run));
   for(const i of [0,1]){
     const sum=key=>results.reduce((n,r)=>n+r.stats[i][key],0);
-    console.log(i?"7.9.9":"7.9.5",{meanDepth:sum("depth")/sum("moves"),
+    console.log(names[i],{meanDepth:sum("depth")/sum("moves"),
       tacticalNodesPerSearchSecond:Math.round(sum("nodes")*1000/sum("time")),
       meanMs:sum("time")/sum("moves")});
   }

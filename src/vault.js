@@ -4,7 +4,7 @@ import { decodeProfile, encodeProfile } from "./forge.js";
 import { player, profiles } from "./record.js";
 import { Chess } from "chess.js";
 import { historyRows, validCoachGame } from "./autopilot.js";
-import { validNet } from "./tree.js";
+import { validNet, previewChoices } from "./tree.js";
 
 const court = "gambit-court-v1";
 const allowed = (k) =>
@@ -152,6 +152,7 @@ export function validate(data) {
           "parallel79",
           "search795",
           "search799",
+          "search7910", ...previewChoices,
           "distilled",
           "residual",
           "trained",

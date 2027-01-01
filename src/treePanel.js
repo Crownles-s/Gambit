@@ -14,9 +14,9 @@ import historic from "../docs/distill/results.json";
 import { fitRating } from "./benchmark.js";
 import trained from "./treeWeights.json";
 import TreeWorker from "./treeWorker.js?worker&inline";
-import { defaultNetwork, networkChoice, validNet } from "./tree.js";
+import { defaultNetwork, networkChoice, validNet, upgradePreview } from "./tree.js";
 const el = (id) => document.getElementById(id);
-export function treePanel(storage) {
+export function treePanel(storage, review) {
   // Keep model IDs stable for existing profiles and backups.
   const search53 = { ...search50, search53: true };
   const search56 = { ...search53, search56: true };
@@ -36,11 +36,13 @@ export function treePanel(storage) {
   const parallel79 = { ...phase78, parallel79:true };
   const search795 = { ...parallel79, search795:true };
   const search799 = { ...search795, search799:true };
+  const search7910 = { ...search799, search7910:true };
   const models = { trained, student45, search50, search53, search56, search57, search592,
     hybrid60, hybrid65, dual70, reuse71, cnn72, tactics73, learn74,
-    search75, fusion76, large77, phase78, parallel79, search795, search799 };
+    search75, fusion76, large77, phase78, parallel79, search795, search799,
+    search7910 };
   const stored = storage.read("tree-checkpoints");
-  let checkpoints = Array.isArray(stored) ? stored.filter(item =>
+  let checkpoints = Array.isArray(stored) ? stored.map(item => ({...item,net:upgradePreview(item?.net)})).filter(item =>
     Number.isSafeInteger(item?.time) && validNet(item.net)).slice(0,3) : [];
   const snapshot = el("treeSnapshot"), recover = el("treeRecover");
   function showCheckpoints() {
@@ -67,7 +69,7 @@ export function treePanel(storage) {
       return false;
     }
   }
-  const saved = storage.read("tree");
+  const saved = upgradePreview(storage.read("tree"));
   if (validNet(saved)) models.local = saved;
   const oldChoice = storage.read("tree-choice");
   const selected = networkChoice(oldChoice, !!models.local);
@@ -204,7 +206,7 @@ export function treePanel(storage) {
   }
   let job,
     completed = 0,
-    previous = storage.read("tree-revert");
+    previous = upgradePreview(storage.read("tree-revert"));
   if (!validNet(previous)) previous = null;
   function buttonText() {
     run.textContent =
@@ -307,7 +309,8 @@ export function treePanel(storage) {
     el("treeStyleField").hidden = !model.search592;
     ponder.parentElement.hidden = !model.reuse71;
     recover.parentElement.hidden = !model.learn74;
-    if (model.search799) description = "7.9.9 · Selective search, endgames and targeted replay";
+    if (model.search7910) description = "7.9.10 · Coordinated search, adaptive openings and mistake review";
+    else if (model.search799) description = "7.9.9 · Selective search, endgames and targeted replay";
     else if (model.search795) description = "7.9.5 · Adaptive tactical search and dual evaluation";
     else if (model.parallel79) description = "7.9 · SIMD evaluation and coordinated search workers";
     else if (model.phase78) description = "7.8 · Opening development, passed pawns and rook endings";
@@ -439,6 +442,7 @@ export function treePanel(storage) {
       const lastRound = history.find(r => Number.isSafeInteger(r.reference?.round))?.reference.round;
       worker.postMessage({
         model: current(),
+        review: coach.checked && current().search7910 ? review?.due() : undefined,
         focus: phaseStats(history).focus,
         round: lastRound === undefined ? 0 : (lastRound+1)%12,
         checkpoint: recoveryPoint?.net,
@@ -449,6 +453,7 @@ export function treePanel(storage) {
     worker.onmessage = async ({ data }) => {
       if (paused) await paused;
       if (job !== worker) return;
+      if (data.review) { review?.record(data.review); return; }
       if (data.rollback && recoveryPoint) {
         decision.textContent = "Previous checkpoint scored better on both recovery checks.";
         return restorePoint(recoveryPoint);

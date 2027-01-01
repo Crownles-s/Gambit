@@ -70,6 +70,7 @@ self.onmessage = async ({ data }) => {
       speculation.reset();
       const result = treeSearch(game, data.net, {
         ...context, line:moves, childScores:data.childScores,
+        hints:data.hints, preferences:data.preferences,
         style: data.style,
         neural,
         branch: data.branch,

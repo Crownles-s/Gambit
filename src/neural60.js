@@ -73,6 +73,7 @@ export class Accumulator {
     let result = c[0] * row[width * 2] * (offset ? -0.01 : 0.01) +
       c[1] * us.k + c[2] * us.q + c[3] * them.k + c[4] * them.q +
       c[5] * board.inCheck() + c[6] * (mobility / 40);
+    if(this.output)return this.output(row,offset,result);
     for (let i = 0; i < width; i++) {
       const h = Math.min(1, Math.max(0, net.bias[i] + row[offset + i] / scale));
       result += net.head[i] * h * h;

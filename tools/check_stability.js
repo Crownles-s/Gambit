@@ -66,7 +66,7 @@ try {
     });
   }
   await p.goto(url, { timeout: 60000 });
-  if (source) assert.equal(await p.inputValue("#treeChoice"), "search799");
+  if (source) assert.equal(await p.inputValue("#treeChoice"), "search7910");
   await p.waitForSelector("#intro", { state: "hidden" });
   await p.click("#train");
   await p.click("#treePanel > summary");
@@ -105,7 +105,7 @@ try {
       kept++;
     }
     const choice = await p.inputValue("#treeChoice");
-    if (source) assert.equal(choice, kept ? "local" : "search799");
+    if (source) assert.equal(choice, kept ? "local" : "search7910");
     assert.deepEqual(errors, []);
     assert(Date.now() - last < 120000, "Browser stalled or computer suspended");
     last = Date.now();

@@ -1,6 +1,9 @@
 import { citadel } from "./citadel.js";
 import { startCourt, portrait, prefs, quiet, syncAudio } from "./gameShell.js";
 import "./tablePanel.js";
+import { sharedHints, allocate } from "./coordination7910.js";
+import { openingPreferences } from "./repertoire7910.js";
+import { positionPhase as reviewPhase } from "./phase.js";
 import { childTables } from "./endgame799.js";
 import { localTable } from "./syzygy.js";
 import { adorn } from "./court.js";
@@ -308,7 +311,19 @@ let budget = [0, 1000, 3000, 10000, 30000, 60000].includes(
 let engineNote = "",
   rating = "1200";
 const database = databasePanel();
-const currentNet = treePanel(storage);
+const currentNet = treePanel(storage,{
+  due:()=>lessons.reviewQueue().slice(0,2).map(r=>r.fen),
+  record(results){
+    let changed=false;
+    for(const [fen,move] of results){
+      const item=lessons.records.get(fen);
+      if(!item?.correction)continue;
+      const phase=item.phase??reviewPhase(fen+" 11");
+      if(lessons.review(new Chess(fen+" 1"),move,phase))changed=true;
+    }
+    if(changed){saveLessons();countLessons();}
+  },
+});
 
 let clock = null,
   flag = null;
@@ -1081,7 +1096,7 @@ async function respond() {
     if(id!==request) return;
     const available = clock ? remaining(clock, game.turn(), game.turn()) : null;
     const playedMoves = game.history({verbose:true});
-    const legalMoves = game.moves({verbose:!!(selectedNet?.search799 && clock)});
+    const legalMoves = game.moves({verbose:!!(selectedNet?.search7910 || (selectedNet?.search799 && clock))});
     const normalLimit = searchBudget(
       available,
       clock?.inc || 0,
@@ -1092,7 +1107,10 @@ async function respond() {
     const limit = selectedNet?.search799 && clock
       ? clockLimit(normalLimit,legalMoves,playedMoves.at(-1),game.inCheck())
       : normalLimit;
-    const threads = workerCount(level, limit, navigator.hardwareConcurrency, prefs);
+    const cap = workerCount(level, limit, navigator.hardwareConcurrency, prefs);
+    const threads = selectedNet?.search7910 ? allocate(cap,legalMoves,game.inCheck()) : cap;
+    const preferences = selectedNet?.search7910 ?
+      openingPreferences(rows, player().archive, playedMoves.map(m=>m.san), legalMoves, game.turn()) : undefined;
     const results = [];
     let primaryFinished = false, doneSearch = false,
       timer;
@@ -1171,6 +1189,10 @@ async function respond() {
           if (id !== request) return;
           pending = false;
           offline = data.offline;
+          if(payload.net?.search7910 && data.depth && lessons.review(game,data.move,reviewPhase(game.fen()))){
+            saveLessons();
+            countLessons();
+          }
           commit(data.move);
         },
         Math.max(
@@ -1190,6 +1212,8 @@ async function respond() {
       level,
       moves: playedMoves.map(m=>m.lan),
       net: selectedNet,
+      preferences,
+      hints:selectedNet?.search7910 ? sharedHints(threads) : undefined,
       childScores,
       style: level === "adaptive" ? player().style : undefined,
       personality: currentNet.personality(),
@@ -1198,7 +1222,7 @@ async function respond() {
         game.fen().split(" ").slice(0, 5).join(" "),
       )?.correction,
       profile: database.forWorker(worker),
-      examples: lessons.curriculum(),
+      examples: selectedNet?.search7910 ? lessons.scheduledExamples() : lessons.curriculum(),
       url: asset("./policy.bin"),
     };
     const collect = ({ data }) => {
@@ -1519,7 +1543,8 @@ function countLessons() {
   el("memoryCount").textContent =
     lessons.records.size +
     " / 2,048 positions · " + lessons.recurring() + " repeated corrections · " + lessons.costly() + " mate or 300+ cp errors · " +
-    (saved ? "on this device" : "session only");
+    (saved ? "on this device" : "session only") +
+    (lessons.progress() ? " · Review matches · "+lessons.progress() : "");
   el("forget").disabled = el("backup").disabled =
     !!trainer || !lessons.records.size;
   el("restore").disabled = !!trainer;
@@ -1739,6 +1764,8 @@ function showLine(move, line, prefix) {
 }
 function remember(board, result) {
   if (lessons.learn(board, result)) {
+    const row=lessons.records.get(board.fen().split(" ").slice(0,5).join(" "));
+    if(row?.correction && !row.phase)row.phase=reviewPhase(board.fen());
     saveLessons();
     return true;
   }

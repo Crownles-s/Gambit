@@ -1,3 +1,4 @@
+import { fastOutput } from "./speed7910.js";
 import { hybridVotes, replyReserve, screenReplies } from "./hybrid.js";
 import { encodeValue, valueLogit } from "./value56.js";
 import { evaluations } from "./evaluationCache.js";
@@ -27,16 +28,30 @@ function dot(a, b) {
   return total;
 }
 const vector = (n, f) => Array.from({ length: n }, (_, i) => f(i));
-export const defaultNetwork = "search799";
+export const defaultNetwork = "search7910";
 const scratch = newTape();
 const generations = ["dual70", "reuse71", "cnn72", "tactics73", "learn74",
-  "search75", "fusion76", "large77", "phase78", "parallel79", "search795", "search799"];
+  "search75", "fusion76", "large77", "phase78", "parallel79", "search795", "search799",
+  "search7910"];
 function valueState(board, net) {
   const weights = net.large77 ? value77 : net.dual70 ? value70 : net.hybrid65 ? advanced : hybrid;
-  return new Accumulator(board, weights, net.parallel79 ? vectorUpdates(weights.embedding) : null);
+  const state = new Accumulator(board, weights, net.parallel79 ? vectorUpdates(weights.embedding) : null);
+  if (net.search7910) state.output=fastOutput(weights);
+  return state;
+}
+
+// Accept stored choices from the six local development milestones.
+// Retain learned weights and replay history when loading those profiles.
+export const previewChoices = ["speed7910","team7911","book7912","position7913","memory7914","search7915"];
+export function upgradePreview(net) {
+  if (!net?.search799 || !net.speed7910) return net;
+  const upgraded = { ...net, search7910:true };
+  for (const id of previewChoices) delete upgraded[id];
+  return upgraded;
 }
 
 export function networkChoice(saved, hasLocal) {
+  if (previewChoices.includes(saved)) return "search7910";
   if (["search50", "search53", "search56", "search57", "search592", "hybrid60", "hybrid65",
     ...generations].includes(saved)) return saved;
   if (["trained", "baseline", "residual"].includes(saved)) return "trained";
@@ -264,6 +279,7 @@ export function treeSearch(
   {
     neural,
     childScores,
+    hints, preferences,
     branch = 0,
     simulations = 100,
     ms = Infinity,
@@ -342,6 +358,7 @@ export function treeSearch(
             (bonus?.[i] || 0) * (depth ? 0.55 : 1) +
             (enhanced ? forcingBonus(moves[i]) : 0) +
             (positional?.[i] ?? 0) +
+            (!depth && net.search7910 ? preferences?.[moves[i].lan] ?? 0 : 0) +
             (!depth && branch && !net.parallel79 ? 0.14 * Math.sin((i + 1) * branch * 9) : 0),
         ),
       );
@@ -454,10 +471,11 @@ export function treeSearch(
   if (net.search57 && !root.mate && !forced) screenReplies(board, edges, original, net.search799 ? tacticalEnd : end);
   const analysis = net.hybrid65 && !root.mate && !forced
     ? refine(board, edges, original, accumulator, end,
+      net.search7910 ? Math.min(240000, 1500 + (contested ? 135 : 110)*simulations) :
       net.search799 ? Math.min(180000, 1100 + (contested ? 110 : 90)*simulations) :
       net.search795 ? Math.min(64000, 900 + (contested ? 85 : 65)*simulations) :
       net.dual70 ? Math.min(48000, 700 + 52 * simulations) : Math.min(8000, 480 + 24 * simulations),
-      net.dual70,net,childScores) : null;
+      net.dual70,net,childScores,{hints,branch,preferences}) : null;
   const verified = analysis?.votes ?? (net.search53 && !root.mate && !forced
     ? hybridVotes(board, edges, original, end, net.search56, {
         progressive: net.search57, strategic: net.search592, accumulator,
