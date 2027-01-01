@@ -100,7 +100,50 @@ export function startCourt({
   pause,
   resume,
 }) {
-  const saved = storage.read("courtOptions") || {};
+  const safe = location.hash === "#safe";
+  const saved = safe
+    ? {
+        power: "Battery",
+        gpu: false,
+        workers: "1",
+        motion: "Off",
+        intro: false,
+        scale: 100,
+        cursor: false,
+      }
+    : storage.read("courtOptions") || {};
+  const restart = () => {
+    if (storageBusy()) {
+      $("prefHelp").textContent =
+        "Stop the current search or training before restarting.";
+      return;
+    }
+    if (
+      !confirm(
+        safe
+          ? "Restart with saved settings?"
+          : "Restart temporarily with basic display settings and GPU disabled?",
+      )
+    )
+      return;
+    location.hash = safe ? "" : "safe";
+    location.reload();
+  };
+  $("safeMode").textContent = safe ? "Exit safe mode" : "Safe mode";
+  $("safeMode").onclick = restart;
+  $("safeExit").hidden = !safe;
+  $("safeExit").onclick = restart;
+  document.addEventListener("keydown", (e) => {
+    if (
+      e.key === "F8" &&
+      !e.repeat &&
+      $("match").hidden &&
+      !document.querySelector("dialog[open]")
+    ) {
+      e.preventDefault();
+      restart();
+    }
+  });
   const screens = {
     training: "Training",
     book: "Openings",
@@ -169,6 +212,10 @@ export function startCourt({
       ["fps", "Show FPS", true, false],
       ["cursor", "Pixel cursor", true, true],
       ["intro", "Title intro", true, true],
+      ["hideEval", "Hide live evaluation", true, false],
+      ["hideHints", "Hide hints", true, false],
+      ["hideFaces", "Hide duel portraits", true, false],
+      ["hideLog", "Hide move list", true, false],
     ],
     [
       ["frame", "Carved frame", true, true],
@@ -254,7 +301,7 @@ export function startCourt({
     });
   }
   function save() {
-    storage.write("courtOptions", prefs);
+    if (!safe) storage.write("courtOptions", prefs);
   }
   pages.forEach((items, n) => {
     const page = document.createElement("section");
@@ -438,6 +485,8 @@ export function startCourt({
       "power",
     ])
       root.dataset[key] = prefs[key];
+    for (const key of ["hideEval", "hideHints", "hideFaces", "hideLog"])
+      root.classList.toggle(key, prefs[key]);
     root.dataset.motion = quiet() ? "Off" : prefs.motion;
     $("pref-music").title = prefs.music + "%";
     $("pref-ambient").title = prefs.ambient + "%";

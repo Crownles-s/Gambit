@@ -83,7 +83,7 @@
         <button>Display</button><button>Board</button><button>Jonathan</button><button>Audio</button><button>Storage</button>
       </div>
       <div id="prefPages"></div>
-      <div id="prefActions"><button id="resetCategory">Reset this tab</button><button id="setupAgain">Setup guide</button></div>
+      <div id="prefActions"><button id="resetCategory">Reset this tab</button><button id="setupAgain">Setup guide</button><button id="safeMode">Safe mode</button></div>
       <small id="prefHelp">F11 fullscreen · P pause · F focus · S settings</small>
     </dialog>
     <output hidden id="frameRate"></output>
@@ -151,6 +151,7 @@
           <span id="suggestion"></span>
           <button id="guidedSetup">Set up Gambit</button><button id="skipSetup">Skip</button>
         </section>
+        <button hidden id="safeExit">Safe mode · restore preferences</button>
         <button hidden id="recoveryNotice"></button>
         <button id="firstLesson" hidden>Learn the first three moves ›</button>
         <button id="lastDuel" hidden>Review last duel</button>
@@ -167,7 +168,7 @@
         <p id="message" role="status"></p>
         <details id="thinking" hidden>
           <summary>Jonathan’s search</summary>
-          <div id="liveLine"></div>
+          <div id="liveLine"></div><output id="searchMonitor"></output>
         </details>
         <button hidden id="clearQueue" title="Backspace undoes one premove · right-click or Escape clears all" aria-label="Clear premoves"></button>
         <button id="opening">
@@ -513,7 +514,7 @@
             <fieldset>
               <legend>Jonathan</legend>
               <div class="arenaFields">
-                <label>Version<select id="advVersion"><option value="hybrid80">8.0</option><option value="search7910">7.9.10</option></select></label>
+                <label>Version<select id="advVersion"><option value="hybrid80">8.0</option><option value="search85">8.5</option></select></label>
                 <label>CPU workers<select id="advWorkers"></select></label>
                 <label>Simulations per worker<input type="number" id="advSims" min="1" max="32768" value="256" required></label>
                 <label>Move limit · ms<input type="number" id="advTime" min="20" max="60000" value="2000" required></label>
@@ -557,7 +558,7 @@
             <div id="advSummary"></div>
             <div id="advBar" role="meter" aria-label="White evaluation" aria-valuemin="0" aria-valuemax="100"><div></div></div>
             <div id="advLine"></div>
-            <div id="advMetrics"></div>
+            <output id="arenaMonitor"></output><div id="advMetrics"></div>
             <div id="advCurve"></div>
             <small id="advInterval"></small>
             <details><summary>Results by colour, opening and phase</summary><div id="advBreakdown"></div></details>
@@ -666,7 +667,7 @@
           <label class="preChoice"><input type="checkbox" id="duelTable" /> Online tablebases</label>
           <small>Send the position to Lichess only when local tables miss.</small>
         </div>
-        <label id="thinking"
+        <label id="deepBudget"
           >Time per move
           <select id="budget" name="budget">
             <option value="0">Adaptive · 3–10 s</option>
@@ -887,9 +888,14 @@
             <button id="studioClear">Clear</button>
           </div>
           <div class="studioRow"><input id="studioFen" aria-label="FEN position" spellcheck="false"><button id="studioLoad">Load FEN</button></div>
-          <label>Jonathan <select id="studioVersion"><option value="hybrid80">8.0</option><option value="search7910">7.9.10</option></select></label>
+          <label>Jonathan <select id="studioVersion"><option value="hybrid80">8.0</option><option value="search85">8.5</option></select></label>
           <div class="studioRow"><button id="studioThink" class="ink">Analyse</button><button disabled id="studioPlay">Play suggestion</button></div>
           <p id="studioNote" role="status"></p>
+          <div class="studioRow"><button id="playFen">Play from here</button><button id="copyFen">Copy FEN</button></div>
+          <details id="positionShelf"><summary>Saved positions</summary>
+            <div class="studioRow"><input maxlength="120" id="positionNote" placeholder="Position note" aria-label="Position note"><button id="savePosition">Save position</button></div>
+            <div id="positionList"></div>
+          </details>
           <div id="studioLines"></div>
         </div>
       </section>
@@ -921,7 +927,7 @@
         <label
           >Jonathan engine
           <select id="treeChoice">
-            <option value="search7910">7.9.10 · Tuned search and evaluation</option>
+            <option value="search85">8.5 · Adaptive search</option>
             <option value="hybrid80" selected>8.0 · Neural fusion (default)</option>
             <option value="local" hidden disabled>My local training</option>
           </select></label
@@ -1236,7 +1242,7 @@
     <dialog id="about">
       <button class="close" aria-label="Close"><i data-lucide="x"></i></button>
       <h2>Knight of the Board</h2>
-      <small class="eyebrow" id="edition">Gambit · 6.9.0</small>
+      <small class="eyebrow" id="edition">Gambit · 7.0.0</small>
       <p><button id="checkUpdates" class="ink">Check for updates</button></p>
       <p id="updateStatus" role="status">Checks GitHub for a newer stable release. Installation is manual.</p>
       <a hidden id="releaseLink" target="_blank" rel="noopener noreferrer">View release on GitHub</a>
@@ -1254,7 +1260,7 @@
         <a href="https://github.com/official-stockfish/networks/blob/master/nn-37f18f62d772.nnue" target="_blank" rel="noopener">CC0 auxiliary weights</a>
         for a second opinion on positions. Jonathan searches and selects moves locally.</p>
       <button id="credits">Download license notices</button>
-      <p class="credit">Jonathan 8.0 trained on ten million positions and 7.9.10 on one million positions from the
+      <p class="credit">Jonathan 8.0 and 8.5 share a network trained on ten million positions from the
         <a href="https://database.lichess.org/#evals" target="_blank" rel="noopener">CC0 Lichess evaluation database</a>.</p>
       <p class="credit">The 7.3 tactical policy learned from CC0
         <a href="https://database.lichess.org/#puzzles" target="_blank" rel="noopener">Lichess puzzles</a>.
@@ -1353,7 +1359,7 @@
       <p></p>
       <p id="jonEnd"></p><p id="learning" role="status"></p>
       <button class="cta" id="endReview">Analyze game</button>
-      <button id="again">Rematch</button
+      <button id="reverseDuel">Swap colours</button><button id="again">Rematch</button
       ><button class="close link">Review the game</button>
     </dialog>
     <script type="module" src="./src/main.js"></script>

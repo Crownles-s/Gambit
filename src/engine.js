@@ -73,8 +73,8 @@ function search(game, depth, alpha, beta, ctx, ply) {
   return alpha;
 }
 
-export function replay(moves, Board = Chess) {
-  const game = new Board();
+export function replay(moves, Board = Chess, startFen) {
+  const game = new Board(startFen);
   for (const move of moves) game.move(move);
   return game;
 }

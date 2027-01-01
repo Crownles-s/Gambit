@@ -16,7 +16,7 @@ with sync_playwright() as runner:
         page.click("#treePanel > summary")
     panel()
     assert page.input_value("#treeChoice") == "hybrid80"
-    page.select_option("#treeChoice", "search7910")
+    page.select_option("#treeChoice", "search85")
     assert "additional Stockfish" in page.inner_text("#treeNote")
     page.select_option("#treeRounds", "0")
     page.click("#treeTrain")

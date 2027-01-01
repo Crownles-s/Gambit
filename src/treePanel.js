@@ -26,7 +26,7 @@ import {
 const el = (id) => document.getElementById(id);
 export function treePanel(storage, review) {
   const search7910 = currentModel(search50);
-  const models = { search7910, hybrid80: { ...search7910, hybrid80: true } };
+  const models = { search85:{...search7910, hybrid80:true, search85:true}, hybrid80: { ...search7910, hybrid80: true } };
   function migrate(net) {
     const head = currentModel(upgradePreview(net));
     return head ? { ...search7910, ...head } : null;
@@ -89,7 +89,8 @@ export function treePanel(storage, review) {
   if (recovered) storage.write("tree", saved);
   if (validNet(saved)) models.local = saved;
   const oldChoice = storage.read("tree-choice");
-  const selected = networkChoice(oldChoice, !!models.local);
+  const choice=networkChoice(oldChoice,!!models.local);
+  const selected=choice==="search7910"?defaultNetwork:choice;
   if (oldChoice && selected !== oldChoice)
     storage.write("tree-choice", selected);
   const picker = el("treeChoice"),
@@ -326,7 +327,8 @@ export function treePanel(storage, review) {
     el("treeStyleField").hidden = !model.search592;
     ponder.parentElement.hidden = !model.reuse71;
     recover.parentElement.hidden = !model.learn74;
-    if (model.hybrid80)
+    if (model.search85) description="8.5 · Adaptive search, batched CNN and targeted training";
+    else if (model.hybrid80)
       description = "8.0 · 1,024-unit NNUE, 128-channel CNN and learned fusion";
     else if (model.search7910)
       description =
@@ -669,7 +671,7 @@ export function treePanel(storage, review) {
   el("modelExport").onclick = () => {
     const link = document.createElement("a");
     link.download =
-      "Jonathan-" + (current().hybrid80 ? "8.0" : "7.9.10") + ".json";
+      "Jonathan-" + (current().search85?"8.5":current().hybrid80 ? "8.0" : "7.9.10") + ".json";
     link.href = URL.createObjectURL(
       new Blob([JSON.stringify(current())], { type: "application/json" }),
     );
@@ -700,7 +702,7 @@ export function treePanel(storage, review) {
       status.textContent =
         models.local === net ? "Imported local model" : "Unable to save model";
     } catch {
-      status.textContent = "Choose a valid Jonathan 8.0 or 7.9.10 JSON export.";
+      status.textContent = "Choose a compatible Jonathan model export.";
     }
   };
   el("modelCompare").onclick = () => {

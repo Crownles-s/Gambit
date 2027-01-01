@@ -37,7 +37,7 @@ Choose **Analyze**, select a reviewed move and press **Explore**. Play moves on 
 
 ## Choosing Jonathan’s MCTS model
 
-Open **Train → Neural self-play → Jonathan engine**. Select **8.0** (default), **7.9.10** or your saved local training. Model manager exports the selection, imports a compatible model, names local training and compares checkpoints on 96 reference positions.
+Open **Train → Neural self-play → Jonathan engine**. Select **8.0** (default), **8.5** or your saved local training. Model manager exports the selection, imports a compatible model, names local training and compares checkpoints on 96 reference positions.
 
 An existing local model stays available after updating. If you start a training game from a bundled network with local training already present, confirm replacement only if you want the next completed game to take its place. Use **Kingdom → The vault** first to keep a copy. The comparison shown under Train comes from the [release matches](v45/README.md) and stays fixed while you play.
 
@@ -178,7 +178,7 @@ See the [desktop installation, BOT connection and build guide](DESKTOP.md).
 
 ## Tactical search and continuous self-play
 
-1. Open **Train → Neural self-play → Jonathan engine**. Select **8.0** (default), **7.9.10** or your saved local training. Model manager exports the selection, imports a compatible model, names local training and compares checkpoints on 96 reference positions.
+1. Open **Train → Neural self-play → Jonathan engine**. Select **8.0** (default), **8.5** or your saved local training. Model manager exports the selection, imports a compatible model, names local training and compares checkpoints on 96 reference positions.
 2. To play, close the training panel and choose **Begin the duel → MCTS**. A selected local model stays active until you switch again.
 3. To train instead, select one, five or twenty games, or choose continuous training. Start training and keep the panel open. One worker plays both colors. Each finished game records a decision. Only a candidate that passes the checks replaces the active model. Turn on Autopilot for Stockfish teaching and phase-specific practice. The 160-ply cap allows a policy update without a result target. Choose **Pause training** to hold the current game in memory. **Stop** or closing the Forge discards the unfinished game. Use **Continue** to play the remainder of a series after a reload.
 4. **Undo last training session** restores the previous local checkpoint. If this was the first session, it restores a copy of the selected starting network. For long-term backups export the Vault before training.
@@ -263,3 +263,14 @@ Open **Openings → Endgames → Check Syzygy**. The Windows desktop app install
 Under **Offline collection**, choose **Download / resume five pieces** only if wanted. Allow 1 GB free. Stop finishes the current file. Resume skips completed files. After a restart, use the same button to check for missing files. To reclaim space, close Gambit and remove only the five folder under %APPDATA%\GambitChess\Syzygy.
 
 For six or seven pieces, put trusted .rtbw and .rtbz pairs and required smaller endings together in one local folder, enter its full path and choose **Apply folder**. Subfolders are not scanned. Clear the field and apply to disconnect. Incomplete sets may produce no result. Online fallback sends the FEN to Lichess only when enabled. Without a result Jonathan continues normal search.
+
+
+## Study and recovery in Gambit 7
+
+Choose **Study room → Analysis**. Load a FEN or arrange the pieces, then select **Play from here** and choose a side. The initial position is included in the saved duel and PGN. **Saved positions** keeps 40 notes per player. Saving the same position again replaces its note.
+
+The mistake map groups reviewed turning points by the square you moved to. Select a square to revisit the latest example. Reviews created before 7.0 can lack destination data. Use the arrow keys, Home or End on the review graph to step through the moves.
+
+**Settings → Display** can hide hints, evaluation, portraits and the move list independently. Press F for a board-only view. For display problems, use **Safe mode** in Settings or press F8 on the home screen. This temporarily starts with reduced motion, a single CPU worker and GPU acceleration disabled. Return to the home screen to restore your saved display settings.
+
+**Arena → Benchmark history** compares two completed advanced runs. Different budgets and openings can change the results. The search monitor reports elapsed time and tactical nodes per second, including worker overhead. Frozen Arena benchmarks use the CPU. In duels, 8.5 can accelerate batches on WebGPU when enabled and the budget permits. It checks the initial batch against CPU inference and falls back if the result differs too much or the GPU is slow.

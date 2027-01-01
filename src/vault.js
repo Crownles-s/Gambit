@@ -1,3 +1,4 @@
+import {validShelf} from "./study70.js";
 import { startBackups, registerRestore } from "./backups.js";
 import { validPresets } from "./advanced.js";
 import { replaceEntries } from "./storage.js";
@@ -56,6 +57,7 @@ export function validate(data) {
         Array.isArray(p.puzzles) &&
         ["oak", "night", "grove", "ruby", "tide", "heath"].includes(p.theme),
     );
+    if(p.positions!=null)check(validShelf(p.positions));
     ints(p.wins, p.played, p.solved, p.stage ?? 0);
     for (const game of p.archive)
       check(
@@ -167,7 +169,7 @@ export function validate(data) {
           "search795",
           "search799",
           "search7910",
-          "hybrid80",
+          "hybrid80", "search85",
           ...previewChoices,
           "distilled",
           "residual",
@@ -185,7 +187,7 @@ export function validate(data) {
             v.level,
           ),
       );
-      const board = new Chess();
+      const board = new Chess(v.startFen);
       for (const m of v.moves) board.move(m);
       if (v.clock) ints(v.clock.w, v.clock.b, v.clock.inc);
     }

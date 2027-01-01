@@ -34,14 +34,14 @@ function prepare(net){
     stem:transpose(net["stem.weight"],C,planes*9),
     spatial:transpose(net["spatial.weight"],C,9),
     first:new Float32Array(64*C), second:new Float32Array(64*C),
-    mean:new Float32Array(C),gate:new Float32Array(C),
+    mean:new Float32Array(C),
     extras:new Uint8Array(256),
   };
 }
 
 export function spatial80(net,active,value){
   if(!kernels.has(net))kernels.set(net,prepare(net));
-  const {stem,spatial,first,second,mean,gate,extras}=kernels.get(net);
+  const {stem,spatial,first,second,mean,extras}=kernels.get(net);
   mean.fill(0);
   extras.fill(0);
   for(let s=0;s<64;s++){
@@ -79,6 +79,11 @@ export function spatial80(net,active,value){
       mean[c]+=second[i+c]/64;
     }
   }
+  return heads80(net,second,mean,value);
+}
+
+export function heads80(net,second,mean,value){
+  const gate=new Float32Array(C);
   for(let i=0;i<C;i++){
     let z=net["gate.bias"][i];
     for(let j=0;j<C;j++)z+=net["gate.weight"][i*C+j]*mean[j];

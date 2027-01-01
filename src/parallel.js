@@ -49,6 +49,8 @@ export function combine(rows) {
     mateIn: win?.mateIn,
     gpu: rows.some((r) => r.gpu),
     simd: rows.some((r) => r.simd),
+    hits:rows.reduce((s,r)=>s+(r.hits??0),0),
+    tableHits:rows.reduce((s,r)=>s+(r.tableHits??0),0),
     tacticalNodes: rows.reduce((n,r) => n+(r.tacticalNodes ?? 0),0),
     move:
       win?.mate ??

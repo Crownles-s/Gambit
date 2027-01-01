@@ -18,7 +18,8 @@ export function saveDuel(storage, scope, snapshot) {
   let rotated = true;
   if (
     Array.isArray(previous?.moves) &&
-    JSON.stringify(previous.moves) !== JSON.stringify(snapshot.moves)
+    (previous.startFen !== snapshot.startFen ||
+      JSON.stringify(previous.moves) !== JSON.stringify(snapshot.moves))
   ) {
     const history = storage.read(scope("checkpoints"));
     rotated = storage.write(scope("checkpoints"), [
@@ -40,7 +41,7 @@ export function recover(rows, levels) {
     )
       continue;
     try {
-      const game = replay(row.moves);
+      const game = replay(row.moves, undefined, row.startFen);
       const clock = row.clock ? { ...row.clock } : null;
       if (clock) {
         if (

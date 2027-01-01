@@ -1,3 +1,5 @@
+import { comparison, monitor } from "./study70.js";
+import { sharedHints } from "./coordination7910.js";
 import { positionPhase } from "./phase.js";
 import { combine } from "./parallel.js";
 import { variation } from "./analysis.js";
@@ -20,7 +22,9 @@ const el = (id) => document.getElementById(id);
 const number = (n) => Math.round(n).toLocaleString();
 const pct = (x) => (100 * x).toFixed(1) + "%";
 const version = (c) =>
-  ({ hybrid80: "8.0", search7910: "7.9.10", local: "Local" })[c.Version];
+  ({ search85: "8.5", hybrid80: "8.0", search7910: "7.9.10", local: "Local" })[
+    c.Version
+  ];
 const units = (n, c) =>
   c && !paired(c)
     ? n === 1
@@ -109,7 +113,7 @@ export function advancedControls(currentNet) {
     if (!local) opt?.remove();
     if (net)
       picker.value =
-        net === local ? "local" : net.hybrid80 ? "hybrid80" : "search7910";
+        net === local ? "local" : net.search85 ? "search85" : "hybrid80";
     refresh();
   }
   el("advancedFields").oninput = learn.onchange = refresh;
@@ -171,6 +175,11 @@ export function advancedControls(currentNet) {
   };
   el("loadPreset").onclick = () => {
     const saved = rows().find((r) => r.name === picker.value);
+    if (saved?.config.Version === "search7910") {
+      if (!confirm("Jonathan 7.9.10 has retired. Load these limits with 8.0?"))
+        return;
+      saved.config.Version = "hybrid80";
+    }
     if (!saved || !currentNet.version(saved.config.Version)) {
       note.textContent = "Preset or model unavailable.";
       return;
@@ -290,6 +299,59 @@ export function historyView() {
     root.textContent = "No completed benchmarks.";
     return;
   }
+  const rated = items
+    .slice(0, 30)
+    .filter(
+      (r) => r?.pairs > 0 && validSetup(r.config) && Number.isFinite(r.score),
+    );
+  if (rated.length >= 2) {
+    const box = document.createElement("section"),
+      output = document.createElement("p");
+    box.id = "compareRuns";
+    const picks = ["Benchmark A", "Benchmark B"].map((name, i) => {
+      const select = document.createElement("select");
+      select.setAttribute("aria-label", name);
+      rated.forEach((r, j) =>
+        select.add(
+          new Option(
+            j +
+              1 +
+              " · " +
+              new Date(r.time).toLocaleDateString() +
+              " · " +
+              budgetLabel(r.config),
+            String(j),
+          ),
+        ),
+      );
+      select.selectedIndex = i;
+      select.onchange = draw;
+      box.append(select);
+      return select;
+    });
+    function draw() {
+      const [a, b] = picks.map((s) => rated[Number(s.value)]);
+      const { same, delta } = comparison(a, b);
+      output.textContent =
+        "A vs B · " +
+        pct(a.score) +
+        " vs " +
+        pct(b.score) +
+        " · " +
+        report(a) +
+        " vs " +
+        report(b) +
+        (same
+          ? delta === null
+            ? " · No finite difference"
+            : " · " + (delta > 0 ? "+" : "") + delta + " Elo"
+          : " · Different settings. Compare with care.") +
+        " Opening samples may differ.";
+    }
+    box.append(output);
+    root.append(box);
+    draw();
+  }
   for (const r of items.slice(0, 30)) {
     if (!Number.isInteger(r?.pairs)) continue;
     row(
@@ -388,6 +450,7 @@ export function startAdvanced({
     last = null;
   let phaseReadings = {};
   let fresh = true;
+  el("arenaMonitor").textContent = "";
   el("advLine").textContent = "Waiting for a completed search depth…";
   el("advBar").firstElementChild.style.width = "50%";
   el("advBar").setAttribute("aria-valuenow", "50");
@@ -549,7 +612,7 @@ export function startAdvanced({
         "Storage full. Recent results may only be available in this session. Export PGN before leaving.";
     }
   }
-  function ask(w, branch, b, moves, net, profile, id) {
+  function ask(w, branch, b, moves, net, profile, id, hints) {
     return new Promise((resolve, reject) => {
       const finish = (error, result) => {
         clearTimeout(timer);
@@ -580,6 +643,7 @@ export function startAdvanced({
       w.postMessage({
         id,
         branch,
+        hints,
         level: "tree",
         moves,
         net,
@@ -619,12 +683,19 @@ export function startAdvanced({
         fresh = false;
         const id = ++serial,
           moves = board.history({ verbose: true }).map((m) => m.lan);
-        const tasks = [];
+        const tasks = [],
+          hints = selected.search85 ? sharedHints(c.Workers) : undefined;
         for (let i = 0; i < c.Workers; i++) {
           workers[i] ??= new EngineWorker();
-          tasks.push(ask(workers[i], i, board, moves, selected, profile, id));
+          tasks.push(
+            ask(workers[i], i, board, moves, selected, profile, id, hints),
+          );
         }
         result = combine(await Promise.all(tasks));
+        el("arenaMonitor").textContent = monitor(
+          result,
+          performance.now() - start,
+        );
         if (result.mate)
           showLine(
             "Jonathan",

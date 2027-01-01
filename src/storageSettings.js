@@ -43,7 +43,7 @@ export function storagePage(page, busy) {
     }
   };
   page.append(open, info, list, message);
-  const refreshBackups=backupPanel(page,busy);
+  const refreshBackups = backupPanel(page, busy);
   let generation = 0;
   return async function draw() {
     refreshBackups();
@@ -86,6 +86,20 @@ export function storagePage(page, busy) {
       };
     }
     try {
+      const used = Object.keys(localStorage).reduce(
+        (n, k) => n + 2 * (k.length + (localStorage.getItem(k)?.length || 0)),
+        0,
+      );
+      list.append(
+        element(
+          "p",
+          "Browser local storage · about " +
+            format(used) +
+            (used >= 4 * 1024 * 1024
+              ? " · High usage. Export a vault before starting another series."
+              : ""),
+        ),
+      );
       const local = (names) => names.map((key) => scope("vg-" + key));
       function group(title, keys) {
         const total = keys.reduce(
@@ -108,6 +122,18 @@ export function storagePage(page, busy) {
       );
       group("Learned corrections", local(["lessons-v1"]));
       const owner = player();
+      const positions = owner.positions;
+      item(
+        "Saved positions",
+        positions?.length ? size(JSON.stringify(positions)) : 0,
+        () => {
+          owner.positions = [];
+          if (!persist()) {
+            owner.positions = positions;
+            throw Error();
+          }
+        },
+      );
       item(
         "Game library and reviews",
         owner.archive.length ? size(JSON.stringify(owner.archive)) : 0,

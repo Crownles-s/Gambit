@@ -213,16 +213,17 @@ export async function learnFinished(
   archivedAt,
 ) {
   if (game && game.history().length > start) {
-    queue.push({ moves: game.history(), side, start, book, archivedAt });
+    queue.push({ startFen:game.getHeaders().FEN, moves: game.history(), side, start, book, archivedAt });
     persist(queue);
   }
   if (draining) return;
   draining = true;
   try {
     while (queue.length) {
-      const item = queue[0],
-        copy = new Chess();
+      const item = queue[0];
+      let copy;
       try {
+        copy=new Chess(item.startFen);
         for (const m of item.moves) copy.move(m);
       } catch {
         queue.shift();
@@ -308,6 +309,13 @@ function add(row, index) {
   bar.title = number + m.san + " · " + after.label;
   bar.setAttribute("aria-label", bar.title);
   bar.onclick = button.onclick;
+  bar.onkeydown=e=>{
+    const next=({ArrowLeft:index-1,ArrowRight:index+1,Home:0,End:current.rows.length-1})[e.key];
+    if(next===undefined)return;
+    const target=el("graph").children[next];
+    if(!target)return;
+    e.preventDefault();target.focus();pick(next);
+  };
   el("graph").append(bar);
   const white = current.side === "w";
   stats(
@@ -334,6 +342,8 @@ function add(row, index) {
 function pick(index, best = false) {
   const row = current?.rows[index];
   if (!row) return;
+  for(const [i,bar] of Array.from(el("graph").children).entries())
+    bar.setAttribute("aria-current",String(i===index));
   selected = index;
   alternative = best;
   const m = row.played,

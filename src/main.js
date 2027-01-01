@@ -1,3 +1,4 @@
+import {monitor} from "./study70.js";
 import { describeSearch, setupStudio } from "./studio.js";
 import { citadel } from "./citadel.js";
 import { startCourt, portrait, prefs, quiet, syncAudio } from "./gameShell.js";
@@ -238,7 +239,7 @@ document.onfullscreenchange = screenLabel;
 screenButton.onclick = () => setScreen(!borderless);
 if (nativeScreen) {
   screenLabel();
-  if (storage.read("borderless") !== false) setScreen(true);
+  if (location.hash!=="#safe" && storage.read("borderless") !== false) setScreen(true);
   document.addEventListener("keydown", e => {
     if (e.key === "F11" || (e.key === "Escape" && borderless &&
         !document.querySelector("dialog[open]") && !playing())) {
@@ -405,7 +406,7 @@ const playing = () => !el("match").hidden && !el("rest").open;
 const ourTurn = () => !review && playing() && !done() && game.turn() === side;
 function save(moves=history()) {
   const snapshot = {
-    checkpoint:Date.now(),
+    checkpoint:Date.now(), startFen:game.getHeaders().FEN,
     moves,
     clock,
     flag,
@@ -453,7 +454,7 @@ let book = null,
   current = null,
   bookError = false;
 function refreshOpening(log=displayed().history({verbose:true})) {
-  current = book ? identify(displayed(), book, log) : null;
+  current = book && !displayed().getHeaders().FEN ? identify(displayed(), book, log) : null;
   const label = el("title"),
     subtitle = document.createElement("small");
   subtitle.textContent = current
@@ -761,7 +762,7 @@ function render(move) {
         ? "Check"
         : offline
           ? "Model unavailable · using search"
-          : engineNote || colorName(game.turn()) + " to move");
+          : (!prefs.hideEval && engineNote) || colorName(game.turn()) + " to move");
   if (failed && !end) {
     const retry = document.createElement("button");
     retry.textContent = "Retry";
@@ -783,7 +784,7 @@ function render(move) {
     el("message").textContent =
       (last
         ? "After " +
-          Math.ceil(log.length / 2) +
+          last.before.split(" ")[5] +
           (last.color === "w" ? ". " : "… ") +
           last.san
         : "Starting position") +
@@ -795,12 +796,14 @@ function render(move) {
   for (const id of ["next", "latest"]) el(id).disabled = !review;
   const moves = el("moves");
   moves.replaceChildren();
-  for (let i = 0; i < full.length; i += 2) {
+  for (let i = 0; i < full.length;) {
     const line = document.createElement("div");
     const num = document.createElement("span");
-    num.textContent = i / 2 + 1 + ".";
+    const black=full[i].color==="b";
+    num.textContent = full[i].before.split(" ")[5]+(black?"…":".");
     line.append(num);
-    for (let j = i; j < Math.min(full.length, i + 2); j++) {
+    const next=Math.min(full.length,i+(black?1:2));
+    for (let j = i; j < next; j++) {
       const button = document.createElement("button");
       button.textContent = full[j].san;
       button.disabled = locked;
@@ -809,6 +812,7 @@ function render(move) {
       line.append(button);
     }
     moves.append(line);
+    i=next;
   }
   if (!full.length) moves.textContent = "No moves yet";
   const active = moves.querySelector('[aria-current="true"]');
@@ -821,7 +825,7 @@ function render(move) {
     !!clock ||
     !!review ||
     resigned ||
-    full.length <= (startPly || (side === "w" ? 0 : 1));
+    full.length <= startPly + ((full[startPly]?.color??game.turn())===side ? 0 : 1);
   el("export").disabled = !full.length && !resigned && !flag;
   el("resign").disabled = !!review || Boolean(end);
   refreshOpening(log);
@@ -889,6 +893,7 @@ function showEnd() {
       fall.onfinish=()=>star.remove();
     }
   }
+  worker?.terminate();worker=null;
   engine?.close();
   engine = null;
   el("learning").textContent = "";
@@ -1133,13 +1138,19 @@ async function respond(retry=false) {
       playedMoves.length,
     );
     const custom=prefs.think || (prefs.power==="Performance"?Math.round(normalLimit*1.5):prefs.power==="Battery"?Math.min(600,normalLimit):normalLimit);
-    const limit = selectedNet && !clock ? custom : selectedNet?.search799 && clock
+    let limit = selectedNet && !clock ? custom : selectedNet?.search799 && clock
       ? clockLimit(normalLimit,legalMoves,playedMoves.at(-1),game.inCheck())
       : normalLimit;
+    if(selectedNet?.search85 && clock){
+      const spare=Math.max(10,available-100);
+      const sharp=game.inCheck()||legalMoves.filter(m=>m.captured||m.promotion).length>=3;
+      limit=Math.max(10,Math.floor(Math.min(spare,limit*(sharp && available>5000?1.15:available<1800?.67:1))));
+    }
     const cap = retry ? 1 : workerCount(level, limit, navigator.hardwareConcurrency, prefs);
     const threads = selectedNet?.search7910 ? allocate(cap,legalMoves,game.inCheck()) : cap;
-    const preferences = selectedNet?.search7910 ?
-      openingPreferences(rows, player().archive, playedMoves.map(m=>m.san), legalMoves, game.turn()) : undefined;
+    const preferences = selectedNet?.search7910 && !game.getHeaders().FEN ?
+      openingPreferences(rows, player().archive, playedMoves.map(m=>m.san), legalMoves, game.turn(),selectedNet.search85) : undefined;
+    const searchStarted=performance.now();
     const results = [];
     let primaryFinished = false, doneSearch = false,
       timer;
@@ -1163,6 +1174,7 @@ async function respond(retry=false) {
         fail();
         return;
       }
+      if(payload.net)el("searchMonitor").textContent=monitor(data,performance.now()-searchStarted);
       if (level === "tree" || payload.net?.dual70)
         engineNote =
           "MCTS · " +
@@ -1244,6 +1256,7 @@ async function respond(retry=false) {
       budget: limit,
       id,
       level,
+      startFen:game.getHeaders().FEN,
       moves: playedMoves.map(m=>m.lan),
       net: selectedNet,
       preferences,
@@ -1442,10 +1455,10 @@ function showBoard() {
 }
 function setup(entry = null) {
   practice = entry?.game ? entry : null;
-  el("chooseSide").hidden = !!practice;
+  el("chooseSide").hidden = !!practice?.side;
   el("practiceName").hidden = !practice;
   el("practiceName").textContent = practice
-    ? practice.eco +
+    ? practice.custom ? practice.name : practice.eco +
       " · " +
       practice.name +
       " — You play " +
@@ -1454,7 +1467,7 @@ function setup(entry = null) {
       (practice.mate ? " This line ends in mate. Play the final move." : "")
     : "";
   el("options").querySelector(".cta").textContent = practice
-    ? "Auto-play opening"
+    ? practice.custom?"Begin the duel":"Auto-play opening"
     : "Begin the duel";
   el("replace").hidden = !(started && !done() && game.history().length > 0);
 
@@ -1478,7 +1491,7 @@ function updateOptions() {
   el("duelRecord").textContent=player().played?player().wins+" wins in "+player().played+" duels":"Your first duel";
   el("duelTableField").hidden = !!clockPick.value || !["tree","adaptive","deep"].includes(selectedLevel);
   el("timeHelp").hidden = !clockPick.value;
-  el("thinking").hidden = selectedLevel !== "deep";
+  el("deepBudget").hidden = selectedLevel !== "deep";
   el("ratingField").hidden = selectedLevel !== "elo";
 }
 el("options").onchange = updateOptions;
@@ -1487,6 +1500,7 @@ el("options").onsubmit = (e) => {
   const data = new FormData(e.target);
   cancelBot();
   el("setup").close();
+  el("searchMonitor").textContent="";
   game = practice?.game ?? new Chess();
   startPly = practice?.startPly ?? 0;
   side = practice?.side ?? data.get("side");
@@ -1524,6 +1538,12 @@ el("play").onclick = () => (started && !done() ? showBoard() : setup());
 el("navplay").onclick = () => (playing() ? setup() : el("play").click());
 el("lastDuel").onclick = () => showBoard();
 el("new").onclick = setup;
+el("reverseDuel").onclick = () => {
+  const opposite=side==="w"?"b":"w";
+  const copy=replay(history().slice(0,startPly),Chess,game.getHeaders().FEN);
+  el("over").close();
+  setup({game:copy,side:opposite,startPly,custom:true,name:"Same opening · You play "+colorName(opposite)});
+};
 el("again").onclick = () => {
   el("over").close();
   setup();
@@ -1663,7 +1683,7 @@ el("startTrain").onclick = async () => {
   let sample = row
     ? openingGame(row.pgn).game
     : origin === "current"
-      ? replay(displayed().history())
+      ? replay(displayed().history(),Chess,displayed().getHeaders().FEN)
       : new Chess();
   const session = (trainer = new LocalEngine(true));
   el("forget").textContent = "Clear learned moves";
@@ -1754,7 +1774,7 @@ function visit(ply) {
   if (pending) return;
   const moves = history();
   if (ply < 0 || ply > moves.length) return;
-  review = ply === moves.length ? null : replay(moves.slice(0, ply));
+  review = ply === moves.length ? null : replay(moves.slice(0, ply),Chess,game.getHeaders().FEN);
   resetDrag();
   selected = null;
   render();
@@ -1964,7 +1984,14 @@ learnFinished(remember);
 const reviewSaved = (text) =>
   importGame(text, (board) => (book ? identify(board, book)?.ply || 0 : 0));
 vault(() => pending || !!trainer || database.active() || currentNet.busy());
-setupStudio({storage,currentNet,sprite,reviewSaved,EngineWorker,asset,prefs});
+setupStudio({storage,currentNet,sprite,reviewSaved,EngineWorker,asset,prefs,
+  playPosition(board){
+    setup({game:board,startPly:0,custom:true,name:"Study position · "+colorName(board.turn())+" to move"});
+    el("options").elements.level.value="tree";
+    el("options").elements.side.value=board.turn();
+    updateOptions();
+  }
+});
 setupFriends(reviewSaved);
 setupArena({
   EngineWorker, currentNet,

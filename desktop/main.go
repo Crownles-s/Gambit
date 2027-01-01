@@ -9,7 +9,7 @@ import (
 	"path/filepath"
 )
 
-var version = "6.9.0"
+var version = "7.0.0"
 
 //go:embed Gambit.html
 var page []byte

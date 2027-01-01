@@ -48,8 +48,13 @@ export function persist() {
     } catch {
       // The primary takes priority when the profile outgrows its mirror.
       if (!localStorage.getItem(recoveryKey)) return false;
+      const mirror=localStorage.getItem(recoveryKey);
       localStorage.removeItem(recoveryKey);
-      localStorage.setItem(key, bytes);
+      try{localStorage.setItem(key,bytes)}
+      catch{
+        localStorage.setItem(recoveryKey,mirror);
+        return false;
+      }
     }
     try {
       localStorage.setItem(recoveryKey, bytes);

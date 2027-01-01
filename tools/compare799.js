@@ -10,17 +10,18 @@ import { loadPolicy } from "../src/policy.js";
 import { endingMove, probe } from "../src/endings.js";
 import { estimate } from "../src/benchmark.js";
 import { category } from "../src/learning74.js";
-import { incumbent, previous, latest, hybrid80, preferences } from "./versions7910.js";
+import { incumbent, previous, latest, hybrid80, search85, preferences } from "./versions7910.js";
 import fixtures from "../docs/mcts/fixtures.json" with {type:"json"};
 import checks from "../models/check74.json" with {type:"json"};
 
 // --v80 [--offset=N] runs a disjoint block against 7.9.10.
+const v85=process.argv.includes("--v85");
 const v80=process.argv.includes("--v80");
 const offset=Number(process.argv.find(x=>x.startsWith("--offset="))?.split("=")[1]??0);
 if(!Number.isSafeInteger(offset)||offset<0)throw Error("Invalid offset");
 const modern=process.argv.includes("--latest");
-const nets=v80?[latest,hybrid80]:modern?[previous,latest]:[incumbent,previous];
-const names=v80?["7.9.10","8.0"]:modern?["7.9.9","7.9.10"]:["7.9.5","7.9.9"];
+const nets=v85?[hybrid80,search85]:v80?[latest,hybrid80]:modern?[previous,latest]:[incumbent,previous];
+const names=v85?["8.0","8.5"]:v80?["7.9.10","8.0"]:modern?["7.9.9","7.9.10"]:["7.9.5","7.9.9"];
 if (!nets.every(validNet)) throw Error("Invalid network");
 const ms=Number(process.argv[3]??50), pairs=Number(process.argv[2]??6);
 if(!Number.isInteger(ms)||ms<10||!Number.isInteger(pairs)||pairs<1||pairs>fixtures.length)
@@ -61,7 +62,7 @@ function conversion(i) {
 
 if(!isMainThread){
   warmup();
-  const fraction=v80?0.25:process.argv.includes("--fresh")?0.75:modern?0.5:0;
+  const fraction=v85?0.375:v80?0.25:process.argv.includes("--fresh")?0.75:modern?0.5:0;
   const fixtureIndex=(offset+Math.floor((workerData+fraction)*fixtures.length/pairs))%fixtures.length;
   const [eco,name,line]=fixtures[fixtureIndex];
   const games=[], stats=nets.map(()=>({moves:0,depth:0,nodes:0,time:0}));

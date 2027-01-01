@@ -1,3 +1,4 @@
+import {history85, conversion85} from "./search85.js";
 import gate80 from "../models/fusion80.json" with {type:"json"};
 import { fuse80 } from "./hybrid80.js";
 import { quietMoves } from "./speed7910.js";
@@ -46,7 +47,7 @@ export class SearchTable {
 const modern = new SearchTable();
 // Exact static scores only. Draw history and terminal results are checked
 // before consulting this cache and never stored here.
-const static80 = new Array(65536);
+const static80 = new Array(65536), static85 = new Array(65536);
 export function freePawnPush(board) {
   const us=board.turn(), k=board._kings[us], step=us==="w"?-16:16;
   // With the king out of check, a pawn off every king ray cannot be pinned.
@@ -113,12 +114,12 @@ export function refine(board, edges, votes, accumulator, end, limit, dual = fals
   // Same reversible path within this search, or a new history after a
   // capture/pawn move. Bare position hashes still guide move ordering.
   const paths = [];
-  let path = "root:" + (modern.age+1);
+  let path = net.search85 ? history85(board,code,modern.age+1) : "root:" + (modern.age+1);
   function historyKey() { return board._halfMoves ? path : ""; }
   const table = net.search75 ? modern : dual ? dualTable : classicTable;
   if (net.search75) {
     modern.age++;
-    modern.version = net.hybrid80 ? 800 : net.search7910 ? 7910 : advanced ? 799 : net.search795 ? 795 : net.phase78 ? 78 : net.large77 ? 77 : net.fusion76 ? 76 : 75;
+    modern.version = net.search85 ? 850 : net.hybrid80 ? 800 : net.search7910 ? 7910 : advanced ? 799 : net.search795 ? 795 : net.phase78 ? 78 : net.large77 ? 77 : net.fusion76 ? 76 : 75;
   }
   let pruned = 0, retries = 0;
   let consultations = 0;
@@ -167,18 +168,23 @@ export function refine(board, edges, votes, accumulator, end, limit, dual = fals
     board._undoMove();
   }
   function evaluate(mobility, alpha, beta) {
+    const cache=net.search85?static85:static80;
     const slot=net.hybrid80 ? Number(board._hash&65535n) : -1;
-    if(net.hybrid80 && static80[slot]?.key===board._hash){
+    if(net.hybrid80 && cache[slot]?.key===board._hash){
       hits++;
-      return static80[slot].value;
+      return cache[slot].value;
     }
     const phase = net.phase78 && (!net.search7910 || pieces<=12 || pieces>=26);
-    const base = positionScore(board, true, true) + (advanced && pieces<=10 ? endingBonus(board) : 0) + (phase ? phaseAdjustment(board) : 0);
+    const base = (net.search85 && pieces<=10 ? conversion85(board) : 0) + positionScore(board, true, true) + (advanced && pieces<=10 ? endingBonus(board) : 0) + (phase ? phaseAdjustment(board) : 0);
     // The neural correction is clamped to 110 cp. Outside the auxiliary
     // gate a bound is sufficient for a fail-high or fail-low.
     if(net.search7910 && !net.hybrid80){
       if(base-110>beta+220)return base-110;
       if(base+110<alpha-220)return base+110;
+    }
+    if(net.search85){
+      if(base-320>=beta)return Math.floor(base-320);
+      if(base+320<=alpha)return Math.ceil(base+320);
     }
     const neural = accumulator.evaluate(board, mobility) * 400;
     if(net.hybrid80){
@@ -193,7 +199,7 @@ export function refine(board, edges, votes, accumulator, end, limit, dual = fals
         board.inCheck(),board._castling.w||board._castling.b);
       const anchor=base+Math.max(-120,Math.min(120,(forecast-base)*0.46));
       const value=Math.round(anchor+Math.max(-200,Math.min(200,(second-anchor)*0.61)));
-      static80[slot]={key:board._hash,value};
+      cache[slot]={key:board._hash,value};
       return value;
     }
     const local = base + Math.max(-110, Math.min(110, (neural - base) * 0.42));
@@ -357,6 +363,10 @@ export function refine(board, edges, votes, accumulator, end, limit, dual = fals
   }
   try {
     for (let depth = 1; depth <= (dual ? 14 : 8); depth++) {
+      if(net.search85 && branch && depth===1){
+        const ranked=[...root].sort((a,b)=>b.prior-a.prior);
+        ranked[branch%ranked.length].order+=100;
+      }
       root.sort((a,b) => b.order - a.order);
       scores.length=0;
       let best = -Infinity;
@@ -378,9 +388,9 @@ export function refine(board, edges, votes, accumulator, end, limit, dual = fals
           } else if (depth > 1 && scores.length >= (net.hybrid80 ? 2 : 4)) {
             // A late quiet candidate must first clear a reduced probe.
             // Verify a successful probe at the full depth before promotion.
-            const reduce=!!net.hybrid80 && depth>=3 && scores.length>=6 &&
+            const reduce=!!net.hybrid80 && depth>=3 && scores.length>=(net.search85 ? 4 : 6) &&
               !r.move.captured && !r.move.promotion && !board.inCheck() &&
-              r.prior<0.34 && r.previous<best-70;
+              r.prior<(net.search85?.5:.34) && r.previous<best-70;
             score = -search(depth - (reduce ? 2 : 1), -best - 1, -best, 1);
             if(reduce && score>best)score=-search(depth-1,-best-1,-best,1);
             if (score > best) score = -search(depth - 1, -Infinity, -best, 1);
@@ -428,7 +438,7 @@ export function refine(board, edges, votes, accumulator, end, limit, dual = fals
         stable=leader===previousBest && Math.abs(previousScore-best)<35 ? stable+1 : 0;
         previousBest=leader;
         previousScore=best;
-        const fraction=stable>=2 && gap>100 ? 0.54 : stable && gap>55 ? 0.80 : 1;
+        const fraction=net.search85 && (depth<4 || gap<65 || Math.abs(best)<60) ? 1 : stable>=2 && gap>100 ? 0.54 : stable && gap>55 ? 0.80 : 1;
         if(performance.now()-started >= (end-started)*fraction) break;
       }
     }

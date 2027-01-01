@@ -17,7 +17,7 @@ export function validSetup(c) {
       ([key, [lo, hi]]) =>
         Number.isInteger(c[key]) && c[key] >= lo && c[key] <= hi,
     ) &&
-    ["hybrid80", "search7910", "local"].includes(c.Version) &&
+    ["hybrid80", "search7910", "search85", "local"].includes(c.Version) &&
     ["random", "ordered", "standard"].includes(c.Opening) &&
     ["white", "black", "w", "b"].includes(c.Color) &&
     [0, 90, 450, 1000].includes(c.Speed)

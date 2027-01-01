@@ -1,3 +1,4 @@
+import { studyStats, validShelf, monitor } from "./study70.js";
 import { Chess } from "chess.js";
 import { variation } from "./analysis.js";
 import { parseGame } from "./judge.js";
@@ -59,6 +60,7 @@ export function setupStudio({
   currentNet,
   sprite,
   reviewSaved,
+  playPosition,
   EngineWorker,
   asset,
   prefs,
@@ -69,6 +71,7 @@ export function setupStudio({
   function editor() {
     return (sandbox ??= boardEditor({
       currentNet,
+      playPosition,
       sprite,
       EngineWorker,
       asset,
@@ -241,6 +244,58 @@ export function setupStudio({
               " · " +
               (item.advice || "Try a move before analysing."),
           ),
+        ),
+      );
+    const stats70 = studyStats(duels);
+    const heat = card(
+      "Mistake map",
+      "Move destinations",
+      "Selected turning points in newly reviewed duels. Choose a square to revisit the position.",
+    );
+    if (stats70.squares.size) {
+      const grid = node("div", "", "mistakeGrid");
+      const peak = Math.max(
+        ...Array.from(stats70.squares.values(), (v) => v.length),
+      );
+      for (const rank of "87654321")
+        for (const file of "abcdefgh") {
+          const sq = file + rank,
+            list = stats70.squares.get(sq) ?? [];
+          const cell = action(list.length ? String(list.length) : "", () =>
+            openPosition(list[0].fen, sq + " · " + list[0].theme),
+          );
+          cell.disabled = !list.length;
+          cell.title = sq + " · " + list.length + " turning points";
+          cell.setAttribute("aria-label", cell.title);
+          cell.style.setProperty(
+            "--heat",
+            String(0.18 + (0.78 * list.length) / peak),
+          );
+          grid.append(cell);
+        }
+      heat.append(grid);
+    }
+    const openingCard = card(
+      "Opening results",
+      "Personal duels",
+      "Win rate and turning points in reviewed games",
+    );
+    for (const r of stats70.openings.slice(0, 10))
+      openingCard.append(
+        node(
+          "p",
+          r.name +
+            " · " +
+            r.count +
+            " games · " +
+            percent(r.wins, r.count) +
+            " won · " +
+            r.draws +
+            " draws · " +
+            r.mistakes +
+            " turning points in " +
+            r.reviewed +
+            " reviews",
         ),
       );
     if (history.length) {
@@ -447,14 +502,16 @@ export function setupStudio({
       btn.setAttribute("aria-pressed", String(active));
       $(btn.dataset.pane).hidden = !active;
     }
-    if (name === "sandbox") editor();
-    else sandbox?.stop();
+    if (name === "sandbox") {
+      editor();
+      $("positionShelf").open = false;
+    } else sandbox?.stop();
     if (name === "overview") dashboard();
     if (name === "library") library();
     if (name === "explorer") {
       if (!games.length)
         games = player()
-          .archive.filter((g) => g.versusBot)
+          .archive.filter((g) => g.versusBot && !g.pgn.includes("[FEN "))
           .flatMap((g) => {
             try {
               return [{ ...g, moves: parseGame(g.pgn).history().slice(0, 30) }];
@@ -476,7 +533,14 @@ export function setupStudio({
   };
 }
 
-function boardEditor({ currentNet, sprite, EngineWorker, asset, prefs }) {
+function boardEditor({
+  currentNet,
+  playPosition,
+  sprite,
+  EngineWorker,
+  asset,
+  prefs,
+}) {
   const tool = $("studioTool"),
     note = $("studioNote"),
     field = $("studioFen"),
@@ -512,6 +576,77 @@ function boardEditor({ currentNet, sprite, EngineWorker, asset, prefs }) {
     worker = null;
     $("studioThink").disabled = false;
   }
+  function shelf() {
+    const list = $("positionList"),
+      owner = player();
+    const items = validShelf(owner.positions) ? owner.positions : [];
+    list.replaceChildren();
+    for (const item of items) {
+      const line = node("div", "", "studioRow");
+      line.append(
+        action(item.note || item.fen.split(" ")[0], () => {
+          load(item.fen, item.note);
+          $("positionNote").value = item.note;
+        }),
+        action("Remove", () => {
+          if (!confirm("Remove this saved position?")) return;
+          owner.positions = items.filter((r) => r !== item);
+          if (!persist()) {
+            owner.positions = items;
+            note.textContent = "Storage full.";
+          }
+          shelf();
+        }),
+      );
+      list.append(line);
+    }
+    if (!items.length) list.textContent = "No positions saved yet.";
+  }
+  $("positionShelf").ontoggle = shelf;
+  $("savePosition").onclick = () => {
+    try {
+      const fen = playable().fen(),
+        owner = player(),
+        old = owner.positions ?? [];
+      if (!validShelf(old)) throw Error("Check your saved positions.");
+      const rest = old.filter((r) => r.fen !== fen);
+      if (rest.length >= 40) throw Error("Remove a position first (40 saved).");
+      owner.positions = [
+        { fen, note: $("positionNote").value.trim() },
+        ...rest,
+      ];
+      if (!persist()) {
+        owner.positions = old;
+        throw Error("Storage full.");
+      }
+      shelf();
+      note.textContent = "Position saved.";
+    } catch (e) {
+      note.textContent = e.message;
+    }
+  };
+  $("copyFen").onclick = async () => {
+    try {
+      await navigator.clipboard.writeText(game.fen());
+      note.textContent = "FEN copied.";
+    } catch {
+      field.value = game.fen();
+      field.select();
+      note.textContent = "Press Ctrl+C to copy the selected FEN.";
+    }
+  };
+  $("playFen").onclick = () => {
+    try {
+      const b = playable();
+      if (b.isGameOver())
+        throw Error("Choose a position with moves remaining.");
+      stop();
+      $("studio").close();
+      playPosition(b);
+    } catch (e) {
+      note.textContent = e.message;
+    }
+  };
   function draw() {
     board.replaceChildren();
     field.value = game.fen();
@@ -662,7 +797,8 @@ function boardEditor({ currentNet, sprite, EngineWorker, asset, prefs }) {
         net = currentNet.version(key),
         fen = b.fen();
       const w = (worker = new EngineWorker());
-      const duration = prefs.think || 1000;
+      const duration = prefs.think || 1000,
+        started = performance.now();
       $("studioThink").disabled = true;
       $("studioPlay").disabled = true;
       note.textContent = "Searching…";
@@ -697,7 +833,11 @@ function boardEditor({ currentNet, sprite, EngineWorker, asset, prefs }) {
         const list = $("studioLines");
         list.prepend(result);
         if (list.children.length > 4) list.lastChild.remove();
-        note.textContent = "Suggestion · " + san;
+        note.textContent =
+          "Suggestion · " +
+          san +
+          " · " +
+          monitor(data, performance.now() - started);
       };
       w.onerror = () => {
         if (worker === w) {

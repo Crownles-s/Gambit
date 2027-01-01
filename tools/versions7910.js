@@ -10,6 +10,7 @@ export const previous={...incumbent,search799:true};
 export const latest={...previous,search7910:true};
 export const hybrid80={...latest,hybrid80:true};
 
+export const search85={...hybrid80,search85:true};
 let catalogue;
 export function preferences(b) {
   if(b._history.length>=20 || !b._history.length && b.moveNumber()>1)return;

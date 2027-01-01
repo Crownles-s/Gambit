@@ -1,3 +1,4 @@
+import {batch85} from "./batch85.js";
 import { trainingMessage } from "./treeWorker.js";
 import { gpuRoot } from "./gpu34.js";
 import { evaluations } from "./evaluationCache.js";
@@ -41,7 +42,7 @@ self.onmessage = async ({ data }) => {
       profile = data.profile;
       trained = null;
     }
-    const game = data.fen ? new FastBoard(data.fen) : replay(moves, data.net?.search56 ? FastBoard : Chess);
+    const game = data.fen ? new FastBoard(data.fen) : replay(moves, data.net?.search56 ? FastBoard : Chess,data.startFen);
     const signature = JSON.stringify(data.examples);
     if (policy && trained !== signature) {
       policy.reset(profile?.rows);
@@ -59,17 +60,17 @@ self.onmessage = async ({ data }) => {
       const started = performance.now();
       const budget = level === "adaptive" ? Math.min(800, data.budget ?? 800) : (data.budget ?? 1600);
       const cached = data.net.search592 && evaluations.spatial(game);
-      const accelerated = data.net.cnn72 && !data.net.hybrid80 && data.gpu && !data.branch && budget > 350 &&
+      const accelerated = data.net.search85 && data.gpu && !data.branch && budget>=600 ? await batch85(game,Math.min(15,budget*.02)) : data.net.cnn72 && !data.net.hybrid80 && data.gpu && !data.branch && budget > 350 &&
         await prefetchPolicy(game, data.ort, data.net.tactics73, Math.min(40, budget*0.04));
       const neural =
-        !cached && data.gpu !== false && data.net.distilled && !data.branch && data.budget > 300
+        !accelerated && !cached && data.gpu !== false && data.net.distilled && !data.branch && data.budget > 300
           ? await gpuRoot(game, data.net.search592 ? Math.min(40, budget * 0.05) : 80)
           : undefined;
-      const reuse = data.net.reuse71 && !data.branch && level === "tree";
+      const reuse = data.net.reuse71 && (!data.branch || data.net.search85) && level === "tree";
       if (!reuse) session.reset();
       const context = {
         session: reuse ? session : undefined,
-        identity: reuse ? JSON.stringify([data.net, data.personality, signature]) : undefined,
+        identity: reuse ? JSON.stringify([data.fen??data.startFen,data.branch,data.net, data.personality, signature]) : undefined,
         policy: adapt(policy, level === "adaptive" ? data.style : null,
           data.net.search592 ? data.personality : "balanced", data.net.search592),
       };
@@ -93,6 +94,8 @@ self.onmessage = async ({ data }) => {
       self.postMessage({
         id,
         move: result.move,
+        hits: result.hits,
+        tableHits: result.tableHits,
         visits: result.visits,
         reused: result.reused,
         simd: result.simd,

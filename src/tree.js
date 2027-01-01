@@ -1,3 +1,4 @@
+import {reserve85} from "./search85.js";
 import { positionalNet, hybrid, value70 } from "#historical-evaluators";
 import model80 from "../models/hybrid80.json" with {type:"json"};
 import { spatial80 } from "./hybrid80.js";
@@ -52,6 +53,7 @@ export function upgradePreview(net) {
 
 export function networkChoice(saved, hasLocal) {
   if (previewChoices.includes(saved)) return "search7910";
+  if (saved === "search85") return saved;
   if (saved === "search7910" || saved === defaultNetwork) return saved;
   if ((!saved || saved === "local") && hasLocal) return "local";
   return defaultNetwork;
@@ -80,7 +82,7 @@ export function validNet(n) {
     a.length === k &&
     a.every((x) => Number.isFinite(x) && Math.abs(x) <= 10);
   return (
-    !!n && (n.label===undefined || typeof n.label==="string" && n.label.length<=40) &&
+    !!n && (n.search85===undefined || (n.search85===true && n.hybrid80===true)) && (n.label===undefined || typeof n.label==="string" && n.label.length<=40) &&
     generations.every((key,i) => !i || n[key] === undefined ||
       (n[key] === true && n[generations[i-1]] === true)) &&
     (n.dual70 === undefined || (n.dual70 === true && n.hybrid65 === true &&
@@ -150,13 +152,15 @@ export function sample(board, moves, net, accumulator, depth = 0) {
     const state = accumulator ?? valueState(board,net);
     const positional = state.evaluate(board, moves.length);
     // Deeper nodes use the incremental value branch and compact policy.
-    if (depth > 1 || (net.hybrid80 && depth)) return { x, features, positional };
+    if (depth > 1 || (net.hybrid80 && depth && !(net.search85 && evaluations.entries.get(board.hash())?.batch85))) return { x, features, positional };
     const encoded = encodeMoves(moves, side);
     const active = encodeValue(board).active;
     if (net.hybrid80) {
       // The wide CNN evaluates the root. Descendants use incremental NNUE
       // and the online policy so that tactical search keeps its time budget.
-      const {maps,wdl}=evaluations.read(board.hash(),"hybrid80",()=>spatial80(model80,active,positional));
+      const batch=net.search85 && evaluations.entries.get(board.hash())?.batch85;
+      const {maps,wdl}=batch ? batch(positional) :
+        evaluations.read(board.hash(),"hybrid80",()=>spatial80(model80,active,positional));
       const cnn=encoded.map(([from,to,promotion])=>maps[from]+maps[64+to]+
         (promotion===4?1.5:promotion?-0.5:0));
       return {x,features,positional,cnn,wdl};
@@ -446,7 +450,7 @@ export function treeSearch(
   }
   visit(root, 0);
   if (!root.children) return null;
-  const keep = net.reuse71 && session && line && !explore && !branch;
+  const keep = net.reuse71 && session && line && !explore && (!branch || net.search85);
   const reused = keep ? inherit(root, session.follow(line, identity)) : 0;
   if (keep) session.capture(root, line, identity);
   if (net.search50 && !root.mate) {
@@ -467,7 +471,8 @@ export function treeSearch(
     root.children.some(e=>e.move.promotion) ||
     root.children.filter(e=>e.move.captured || e.move.san.endsWith("+")).length>=4);
   const forced = net.search799 && root.children.length===1;
-  const reserve = net.hybrid80 && Number.isFinite(ms) ? ms*(contested ? 0.92 : 0.88) :
+  const reserve = net.search85 && Number.isFinite(ms) ? reserve85(ms,root.children,board.inCheck(),branch) :
+    net.hybrid80 && Number.isFinite(ms) ? ms*(contested ? 0.92 : 0.88) :
     net.search799 && Number.isFinite(ms) ? ms*(contested ? 0.90 : 0.83) :
     net.dual70 && Number.isFinite(ms) ? ms * (contested ? 0.72 : 0.62) :
     net.hybrid65 && Number.isFinite(ms) ? ms * 0.45 :

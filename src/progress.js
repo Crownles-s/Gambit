@@ -12,6 +12,7 @@ export function digest(rows, side) {
   }
   const missed = turningPoints(own, side).map(({ row }) => ({
     fen: row.played.before,
+    to: row.played.to,
     ...diagnosis(row),
   }));
   const you=summarize(rows,side), opponent=summarize(rows,side==="w"?"b":"w");

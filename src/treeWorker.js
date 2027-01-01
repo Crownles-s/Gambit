@@ -104,13 +104,17 @@ export const trainingMessage = async ({ data: net }) => {
   }
   const checks = [];
   if (autopilot) {
+    if(model.search85) for(let i=0;i+2<trace.length;i++){
+      const row=trace[i];
+      row.drop85=row.predicted-trace[i+2].predicted;
+    }
     const plan = teacherPlan(
       trace,
       focus,
       model.search592,
       model.hybrid65,
       model.learn74,
-      model.search799,
+      model.search799,model.search85,
     );
     for (const [i, row] of plan.entries()) {
       if (paused) await paused;

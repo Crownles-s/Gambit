@@ -1,14 +1,14 @@
-# Gambit 6.9.0
+# Gambit 7.0.0
 
 ![The Gambit home screen with the castle, ivory knight and walnut queen](docs/landing.jpg)
 
 **Windows x64 · one app for play, analysis and training.** Extract Gambit_Desktop.zip. Run Gambit-Setup-x64.exe and choose Yes, or open Gambit-Windows-x64.exe directly. Jonathan, Stockfish 19 Lite, openings and training tools are embedded. Windows needs WebView2. [Installation and recovery](docs/DESKTOP.md) · [Playing and training](docs/PLAY.md)
 
-[6.9.0 release candidate](docs/RELEASE-6.9.0.md) · Use the setup guide for hardware recommendations, or open **Settings → Display** to choose a custom accent. Reset individual settings tabs at any time.
+[Gambit 7.0.0](docs/RELEASE-7.0.0.md) · Use the setup guide for hardware recommendations, or open **Settings → Display** to choose a custom accent. Reset individual settings tabs at any time.
 
 ## Advanced Arena
 
-Open **Arena → Advanced Arena** to watch Jonathan 8.0, 7.9.10 or your local model play Stockfish 19 Lite. Choose 1–1,000 games, colour assignments, openings and playback speed. Set Jonathan’s simulations, workers and time independently of Stockfish’s target Elo, time, depth and node limits.
+Open **Arena → Advanced Arena** to watch Jonathan 8.0, 8.5 or your local model play Stockfish 19 Lite. Choose 1–1,000 games, colour assignments, openings and playback speed. Set Jonathan’s simulations, workers and time independently of Stockfish’s target Elo, time, depth and node limits.
 
 For a benchmark, leave learning off and alternate colours. Each opening is played twice. The dashboard updates after every move and recalculates performance Elo after each complete pair. The estimate is specific to this opponent and search budget. **Benchmark history** keeps the latest 30 results. Save up to 16 presets per player. Loading a preset turns learning off. Frozen advanced series save completed games and checkpoint every 12 moves by either side for recovery when you next open Arena. **Stop** cancels recovery.
 
@@ -70,7 +70,7 @@ Open **Turning points** in a review to jump to the biggest missed chances and pr
 
 ## Neural self-play
 
-**Train → Neural self-play** defaults to Jonathan 8.0 (1,024-wide NNUE, 128-channel CNN and learned fusion). Jonathan 7.9.10 and local training are also available. Choose one game, a series or continuous self-play. Stop whenever you like and undo the last training session if needed.
+**Train → Neural self-play** defaults to Jonathan 8.0 (1,024-wide NNUE, 128-channel CNN and learned fusion). Jonathan 8.5 and local training are also available. Choose one game, a series or continuous self-play. Stop whenever you like and undo the last training session if needed.
 
 In the earlier 40-game comparison, 4.4 scored 23.5/40 and 4.5 scored 26.5/40. The estimated difference was +55.73 Elo (paired 95% interval -71.96 to +199.54). This earlier trial preceded the 4.5 promotion. [Read the results and replay all 120 games](docs/v45/README.md).
 

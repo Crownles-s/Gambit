@@ -366,7 +366,7 @@ export function setupArena({
   const runKey = scope("vg-arena-pairs");
   const netID = (net) =>
     JSON.stringify([
-      !!net.hybrid80,
+      net.search85?"8.5":!!net.hybrid80,
       net.games,
       net.coached,
       net.trunk,
@@ -769,7 +769,7 @@ export function setupArena({
                   ...result,
                   time: Date.now(),
                   opponent: initial,
-                  version: s.fixedNet.hybrid80 ? "8.0" : "7.9.10",
+                  version: s.fixedNet.search85?"8.5":s.fixedNet.hybrid80 ? "8.0" : "7.9.10",
                 };
                 localStorage.setItem(
                   key,
