@@ -1,4 +1,4 @@
-import { estimate } from "./benchmark.js";
+import { estimateTotal } from "./benchmark.js";
 
 export const ranges = {
   Count: [1, 1000],
@@ -48,8 +48,8 @@ export function openingOrder(c, size, random = Math.random) {
   return order.slice(0, c.Count);
 }
 export function ratingSeries(c, games) {
-  const scores = [],
-    curve = [];
+  const curve = [];
+  let points = 0;
   let skipped = 0;
   const step = paired(c) ? 2 : 1;
   for (let i = 0; i + step <= games.length; i += step) {
@@ -58,8 +58,8 @@ export function ratingSeries(c, games) {
       skipped++;
       continue;
     }
-    scores.push(values.reduce((a, b) => a + b, 0) / step);
-    curve.push(estimate(scores, c.Elo));
+    points += values.reduce((a, b) => a + b, 0) / step;
+    curve.push(estimateTotal(curve.length + 1, points, c.Elo));
   }
   return { latest: curve.at(-1), curve, skipped, pending: games.length % step };
 }
@@ -121,6 +121,20 @@ export function validateRun(saved, size) {
       Object.keys(initialStats()).every(
         (k) => Number.isFinite(r?.[k]) && r[k] >= 0,
       ),
+    )
+  );
+}
+
+export function validPresets(rows) {
+  return (
+    Array.isArray(rows) &&
+    rows.length <= 16 &&
+    rows.every(
+      (r) =>
+        typeof r?.name === "string" &&
+        r.name.trim().length > 0 &&
+        r.name.length <= 36 &&
+        validSetup(r.config),
     )
   );
 }

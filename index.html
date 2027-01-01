@@ -65,6 +65,17 @@
       <button id="restOptions">Settings</button>
       <button id="leaveDuel">Save and return to title</button>
     </dialog>
+    <dialog id="setupGuide" aria-labelledby="guideTitle">
+      <button class="close" aria-label="Close">×</button>
+      <small class="eyebrow">Welcome to Gambit</small>
+      <h2 id="guideTitle">Make the board yours</h2>
+      <p id="hardwareAdvice"></p>
+      <label>Power profile <select id="guidePower"><option>Balanced</option><option>Performance</option><option>Battery</option></select></label>
+      <label>Accent <input id="guideAccent" type="color" value="#edb675"></label>
+      <label><input id="guideMotion" type="checkbox"> Reduce motion</label>
+      <p>Choose Play for a duel, Academy for puzzles or Arena to watch Jonathan face Stockfish.</p>
+      <button class="cta" id="applySetup">Save preferences</button>
+    </dialog>
     <dialog id="preferences" aria-labelledby="prefTitle">
       <button class="close" aria-label="Close"><i data-lucide="x"></i></button>
       <h2 id="prefTitle">Settings</h2>
@@ -72,6 +83,7 @@
         <button>Display</button><button>Board</button><button>Jonathan</button><button>Audio</button><button>Storage</button>
       </div>
       <div id="prefPages"></div>
+      <div id="prefActions"><button id="resetCategory">Reset this tab</button><button id="setupAgain">Setup guide</button></div>
       <small id="prefHelp">F11 fullscreen · P pause · F focus · S settings</small>
     </dialog>
     <output hidden id="frameRate"></output>
@@ -135,6 +147,11 @@
           <button id="openLichess" data-open="lichess"><img src="./pieces/light-queen.png" alt="" />Lichess</button>
         </div>
         <button id="openStudio">Study room <span>Progress · Games · Analysis</span></button>
+        <section hidden id="welcome">
+          <span id="suggestion"></span>
+          <button id="guidedSetup">Set up Gambit</button><button id="skipSetup">Skip</button>
+        </section>
+        <button hidden id="recoveryNotice"></button>
         <button id="firstLesson" hidden>Learn the first three moves ›</button>
         <button id="lastDuel" hidden>Review last duel</button>
       </div>
@@ -485,6 +502,14 @@
             >
           </div>
           <div id="advancedFields" hidden>
+            <fieldset id="arenaPresets">
+              <legend>Benchmark presets</legend>
+              <select id="presetList" aria-label="Saved presets"></select>
+              <button id="loadPreset">Load</button><button id="deletePreset">Delete</button>
+              <input id="presetName" maxlength="36" placeholder="Preset name" aria-label="Preset name">
+              <button id="savePreset">Save settings</button>
+              <small id="presetNote" role="status">Presets start with learning off.</small>
+            </fieldset>
             <fieldset>
               <legend>Jonathan</legend>
               <div class="arenaFields">
@@ -1211,7 +1236,10 @@
     <dialog id="about">
       <button class="close" aria-label="Close"><i data-lucide="x"></i></button>
       <h2>Knight of the Board</h2>
-      <small class="eyebrow">Gambit · 6.8.0</small>
+      <small class="eyebrow" id="edition">Gambit · 6.9.0</small>
+      <p><button id="checkUpdates" class="ink">Check for updates</button></p>
+      <p id="updateStatus" role="status">Checks GitHub for a newer stable release. Installation is manual.</p>
+      <a hidden id="releaseLink" target="_blank" rel="noopener noreferrer">View release on GitHub</a>
       <p>
         Jonathan’s spatial policy learned from historical games, engine
         self-play and 21,639

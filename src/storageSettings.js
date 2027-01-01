@@ -1,3 +1,4 @@
+import { backupPanel } from "./backups.js";
 import { scope, player, persist } from "./record.js";
 import { replaceEntries } from "./storage.js";
 import { connect, access } from "./databasePanel.js";
@@ -42,8 +43,10 @@ export function storagePage(page, busy) {
     }
   };
   page.append(open, info, list, message);
+  const refreshBackups=backupPanel(page,busy);
   let generation = 0;
   return async function draw() {
+    refreshBackups();
     const token = ++generation;
     list.replaceChildren();
     message.textContent =
@@ -98,6 +101,7 @@ export function storagePage(page, busy) {
         "Arena results and paused series",
         local(["arena-ratings", "arena-ledger", "advanced", "arena-pairs"]),
       );
+      group("Arena presets", local(["arena-presets"]));
       group(
         "Saved duel and recovery copies",
         local(["game", "recovery", "checkpoints"]),

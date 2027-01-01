@@ -1,16 +1,18 @@
-# Gambit 6.8.0
+# Gambit 6.9.0
 
 ![The Gambit home screen with the castle, ivory knight and walnut queen](docs/landing.jpg)
 
 **Windows x64 · one app for play, analysis and training.** Extract Gambit_Desktop.zip. Run Gambit-Setup-x64.exe and choose Yes, or open Gambit-Windows-x64.exe directly. Jonathan, Stockfish 19 Lite, openings and training tools are embedded. Windows needs WebView2. [Installation and recovery](docs/DESKTOP.md) · [Playing and training](docs/PLAY.md)
 
+[6.9.0 release candidate](docs/RELEASE-6.9.0.md) · Use the setup guide for hardware recommendations, or open **Settings → Display** to choose a custom accent. Reset individual settings tabs at any time.
+
 ## Advanced Arena
 
 Open **Arena → Advanced Arena** to watch Jonathan 8.0, 7.9.10 or your local model play Stockfish 19 Lite. Choose 1–1,000 games, colour assignments, openings and playback speed. Set Jonathan’s simulations, workers and time independently of Stockfish’s target Elo, time, depth and node limits.
 
-For a benchmark, leave learning off and alternate colours. Each opening is played twice. The dashboard updates after every move and recalculates performance Elo after each complete pair. The estimate is specific to this opponent and search budget. **Benchmark history** keeps the latest 30 results. Closing a frozen advanced series saves completed games for automatic recovery when you next open Arena. **Stop** cancels recovery.
+For a benchmark, leave learning off and alternate colours. Each opening is played twice. The dashboard updates after every move and recalculates performance Elo after each complete pair. The estimate is specific to this opponent and search budget. **Benchmark history** keeps the latest 30 results. Save up to 16 presets per player. Loading a preset turns learning off. Frozen advanced series save completed games and checkpoint every 12 moves by either side for recovery when you next open Arena. **Stop** cancels recovery.
 
-**Settings → Storage** shows data by category. Export valued games and models before deleting anything. The Windows desktop app can open its data folder in File Explorer. Users upgrading from older releases with a smaller download limit should install the new Windows executable directly.
+**Settings → Storage** shows data by category. Export valued games and models before deleting anything. The Windows desktop app can open its data folder in File Explorer. Recovery holds separate vaults for manual saves, daily use, upgrades and training. Clearing a category leaves these backups intact. Delete unwanted backups separately.
 
 ## Game controls
 
@@ -20,7 +22,7 @@ Use **Settings → Display** for menu size, motion, scenery and battery mode. **
 
 ## Display controls
 
-Install the new Windows executable to enable native borderless fullscreen. The HTML updater alone cannot add native window controls. Gambit starts fullscreen on first launch. Press F11 or use the upper-right fullscreen button to switch to a window. Gambit remembers your choice. Escape also leaves fullscreen on the title screen. During a match Escape still clears premoves. To change monitors, switch to windowed mode, move Gambit and switch back.
+Gambit starts fullscreen on first launch. Press F11 or use the upper-right fullscreen button to switch to a window. Gambit remembers your choice. Escape also leaves fullscreen on the title screen. During a match Escape still clears premoves. To change monitors, switch to windowed mode, move Gambit and switch back.
 
 Use your monitor’s native resolution and your preferred Windows display scale. The desktop board adjusts to the display pixel density. The castle and pieces use deliberately low-resolution pixel art.
 
@@ -74,7 +76,7 @@ In the earlier 40-game comparison, 4.4 scored 23.5/40 and 4.5 scored 26.5/40. Th
 
 ## Desktop and Lichess
 
-Install Gambit from **Gambit-Setup-x64.exe** on Windows or use the portable builds. Local duels recover from mirrored saves. Desktop users can [opt into automatic game updates](docs/DESKTOP.md#optional-automatic-game-updates) from a trusted GitHub repository.
+Install Gambit from **Gambit-Setup-x64.exe** on Windows or use the portable builds. Local duels recover from mirrored saves. Use **About → Check for updates** to check GitHub for a newer stable release. Install updates manually.
 
 The [Lichess panel](docs/DESKTOP.md#match-settings) adds optional session auto-accept, a 40-game history, one-click analysis and local Stockfish move memory.
 

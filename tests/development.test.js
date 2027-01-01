@@ -348,14 +348,14 @@ test("saved corrections respect refutations and mate in one for either side", ()
   assert.equal(memory.correction(board), null);
 });
 
-test("web, desktop updater and package metadata share a version", () => {
+test("web, desktop launcher and package metadata share a version", () => {
   const read = path => readFileSync(new URL("../" + path, import.meta.url), "utf8");
   const { version } = JSON.parse(read("package.json"));
   const lock = JSON.parse(read("package-lock.json"));
   assert.equal(lock.version, version);
   assert.equal(lock.packages[""].version, version);
   assert.ok(read("index.html").includes("Gambit \u00b7 " + version + "<"));
-  assert.ok(read("desktop/update.go").includes('var version = "' + version + '"'));
+  assert.ok(read("desktop/main.go").includes('var version = "' + version + '"'));
   assert.ok(read("pyproject.toml").includes('version = "' + version + '"'));
 });
 

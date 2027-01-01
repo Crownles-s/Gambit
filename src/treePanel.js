@@ -15,7 +15,7 @@ import {
 } from "./learning74.js";
 import { localTable } from "./syzygy.js";
 import search50 from "../models/mcts-v5.0.json";
-import TreeWorker from "./treeWorker.js?worker&inline";
+import TreeWorker from "./worker.js?worker&inline";
 import {
   defaultNetwork,
   networkChoice,
@@ -426,6 +426,7 @@ export function treePanel(storage, review) {
     } else discardRun();
     continueRun.hidden = true;
     const total = Number(rounds.value);
+    window.dispatchEvent(new Event("gambit-before-training"));
     const fallback = models.local ?? current();
     let promoted = pending?.promoted ?? false;
     completed = pending?.completed ?? 0;

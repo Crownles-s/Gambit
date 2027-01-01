@@ -4,23 +4,47 @@ package main
 import (
 	"bytes"
 	_ "embed"
+	"io"
 	"os"
 	"path/filepath"
 )
 
+var version = "6.9.0"
+
 //go:embed Gambit.html
 var page []byte
+
+// Compare in chunks so launching never allocates a second copy of the app.
+func matchesPage(path string) bool {
+	f, err := os.Open(path)
+	if err != nil {
+		return false
+	}
+	defer f.Close()
+	info, err := f.Stat()
+	if err != nil || info.Size() != int64(len(page)) {
+		return false
+	}
+	buf := make([]byte, 128*1024)
+	for tail := page; len(tail) > 0; {
+		n := min(len(tail), len(buf))
+		if _, err := io.ReadFull(f, buf[:n]); err != nil || !bytes.Equal(buf[:n], tail[:n]) {
+			return false
+		}
+		tail = tail[n:]
+	}
+	return true
+}
 
 func install(dir string) (string, error) {
 	if err := os.MkdirAll(dir, 0700); err != nil {
 		return "", err
 	}
-	content := updated(dir, retrieve)
 	dst := filepath.Join(dir, "Gambit.html")
-	if current, err := os.ReadFile(dst); err == nil && bytes.Equal(content, current) {
+	if matchesPage(dst) {
 		return dst, nil
 	}
-	return dst, atomicWrite(dst, content)
+	return dst, atomicWrite(dst, page)
 }
 func atomicWrite(dst string, data []byte) error {
 	tmp, err := os.CreateTemp(filepath.Dir(dst), ".gambit-*")

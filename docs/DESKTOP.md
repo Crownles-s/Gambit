@@ -1,4 +1,4 @@
-# Gambit 6.8.0 · Windows 10/11 x64
+# Gambit 6.9.0 · Windows 10/11 x64
 
 Extract the entire Gambit_Desktop.zip folder. Open Gambit-Setup-x64.exe to install or update, or run Gambit-Windows-x64.exe directly. Both contain the same game, opening catalogue, local models and Stockfish 19 Lite. You only need one. The app is unsigned. If the window fails to open, check the [Microsoft Edge WebView2 Evergreen Runtime](https://developer.microsoft.com/microsoft-edge/webview2/) for x64. SHA256SUMS lists the file digests.
 
@@ -8,7 +8,7 @@ Extract the entire Gambit_Desktop.zip folder. Open Gambit-Setup-x64.exe to insta
 
 Storage estimates cover app records and exclude browser overhead. Player-specific categories include the game library, saved duel, learned corrections and Arena results. Shared categories include the active local network with rollback copies, training history, Forge data and preferences. Deleting a category prompts for confirmation and reloads the app. Export important PGNs and models first.
 
-The 6.8 Windows updater accepts verified payloads up to 64 MiB to accommodate both neural networks and the embedded offline workers. Older updaters with a 10 MiB limit need the new executable from the Windows package. Keep the existing profile directory when upgrading.
+Keep the existing profile directory when upgrading. Export a vault before switching computers or clearing site data.
 
 ## Game controls
 
@@ -18,7 +18,7 @@ Use **Settings → Display** for menu size, motion, scenery and battery mode. **
 
 ## Display controls
 
-Install the new Windows executable to enable native borderless fullscreen. The HTML updater alone cannot add native window controls. Gambit starts fullscreen on first launch. Press F11 or use the upper-right fullscreen button to switch to a window. Gambit remembers your choice. Escape also leaves fullscreen on the title screen. During a match Escape still clears premoves. To change monitors, switch to windowed mode, move Gambit and switch back.
+Gambit starts fullscreen on first launch. Press F11 or use the upper-right fullscreen button to switch to a window. Gambit remembers your choice. Escape also leaves fullscreen on the title screen. During a match Escape still clears premoves. To change monitors, switch to windowed mode, move Gambit and switch back.
 
 Use your monitor’s native resolution and your preferred Windows display scale. The desktop board adjusts to the display pixel density. The castle and pieces use deliberately low-resolution pixel art.
 
@@ -30,7 +30,7 @@ Use your monitor’s native resolution and your preferred Windows display scale.
 4. For database training, choose Train → Train on files and select a PGN, .gz or .zst archive. Choose a teacher. Test my model runs the Forge comparison. Undo model changes from the corresponding training panel.
 5. Use Kingdom → The Vault to back up before changing PCs. If you used the older browser copy, export its vault there and restore it in the app. Older browser profiles are independent.
 
-The app stores its data under %APPDATA%\GambitChess and uses a dedicated WebView2 profile. Keep that directory between installs. A game update refreshes the internal interface automatically. You never need to open a separate HTML file.
+The app stores its data under %APPDATA%\GambitChess and uses a dedicated WebView2 profile. Keep that directory between installs. The installed executable supplies the internal interface. You never need to open a separate HTML file.
 
 ## Installation and recovery
 
@@ -48,14 +48,9 @@ Startup, setup and native failures are logged to %APPDATA%\GambitChess\diagnosti
 
 Under **Settings → Jonathan**, choose Auto or cap MCTS at one to three workers. Hardware and clock limits can reduce the count. Turn off WebGPU for CPU search. Battery mode uses one MCTS worker, CPU search and quiet neural self-play. Quiet mode waits 30 ms between plies. Closing the Forge stops the unfinished game.
 
-## Optional automatic game updates
+## Checking for updates
 
-Updates are disabled initially. Only enable them for a public GitHub repository whose maintainers you trust to run code in your Gambit profile. A release can access that profile and any token you subsequently enter.
-
-1. Launch the desktop app once and close it. In the GambitChess configuration folder described above, create a plain UTF-8 file named **updates.txt**. On Windows, enable file extensions in Explorer before naming it.
-2. Enter just the trusted GitHub owner and repository separated by a slash, such as `OWNER/REPOSITORY`. Replace both placeholders. Leave this file absent until you have published or verified a source.
-3. At startup the launcher checks the latest stable release for a newer vMAJOR.MINOR.PATCH tag and a Gambit.gambit asset. It checks the release asset’s SHA-256 digest and embedded version before caching the game. A digest checks integrity only. The publisher is trusted by your choice of repository.
-4. Offline launches use the cached game or bundled version. Delete updates.txt and relaunch to return to the bundled game. Reinstall to update the native launcher itself.
+Choose **About → Check for updates** to request the latest stable version from GitHub. Gambit only shows a link when a newer release is available. Close the app and run the new installer to upgrade. The launcher always uses its embedded game and ignores previous update settings and caches.
 
 ## Lichess
 
@@ -105,4 +100,4 @@ For six or seven pieces, put trusted .rtbw and .rtbz pairs and required smaller 
 
 Under Forge → Neural self-play, Autopilot uses the bundled Stockfish Lite engine. Pause keeps a game in memory. Stop or closing the Forge discards it. Open Training history for the last 50 decisions and use Undo last training session to restore the previous checkpoint.
 
-The native updater alternates between cached.html and cached-next.html in %APPDATA%\GambitChess. It verifies and writes the next payload before switching edition.json. An interrupted download leaves the selected cache intact. If the active cache fails verification, Gambit tries the previous verified update from the same repository and then the embedded game. Leave the Profile folder in place.
+Settings → Storage → Recovery holds up to four local vaults, including the last pre-training and pre-upgrade copies. Restore replaces all players and shared training data after confirmation. Export a vault separately for protection against disk loss.

@@ -5,6 +5,55 @@ import json
 from playwright.sync_api import sync_playwright
 
 
+def check_candidate(page, url):
+    errors = []
+    page.on("pageerror", lambda error: errors.append(str(error)))
+    page.set_default_timeout(20000)
+    page.add_init_script("""window.gambitFullscreen = async value => value;
+        window.gambitOpenStorage = async () => {window.openedStorage = true};""")
+    page.route("https://api.github.com/**", lambda route: route.fulfill(json={"tag_name": "v99.0.0"}))
+    page.goto(url)
+    click = page.click
+    click("#guidedSetup")
+    page.fill("#guideAccent", "#55ccaa")
+    click("#applySetup")
+    page.keyboard.press("F11")
+    page.wait_for_function("localStorage['vg-borderless'] === 'false'")
+    click("#optionsGame")
+    assert page.input_value("#pref-accent") == "#55ccaa"
+    click("#resetCategory")
+    assert page.input_value("#pref-accent") == "#edb675"
+    click("#prefTabs button:last-child")
+    click("#openStorage")
+    assert page.evaluate("window.openedStorage")
+    click("#backupPanel button")
+    page.wait_for_function("localStorage.getItem('vault-manual')")
+    click("#preferences .close")
+    click("[data-open=about]")
+    click("#checkUpdates")
+    page.wait_for_selector("#releaseLink")
+    click("#about .close")
+    click("#openArena")
+    click("#advancedMode")
+    for name, value in dict(Time=40, Sims=16, SFTime=50, Depth=3, Nodes=1500, Count=2, Elo=1712).items():
+        page.fill("#adv" + name, str(value))
+    page.select_option("#advSpeed", "0")
+    page.fill("#presetName", "Quick")
+    click("#savePreset")
+    page.fill("#advCount", "100")
+    click("#loadPreset")
+    assert page.input_value("#advCount") == "2"
+    click("#arenaRun")
+    page.wait_for_function("JSON.parse(localStorage.getItem('vg-advanced'))?.partial?.moves.length >= 12")
+    prefix = page.evaluate("JSON.parse(localStorage['vg-advanced']).partial.moves")
+    page.reload()
+    click("#recoveryNotice")
+    page.wait_for_function("n => JSON.parse(localStorage['vg-advanced']).partial.moves.length > n", arg=len(prefix))
+    assert page.evaluate("JSON.parse(localStorage['vg-advanced']).partial.moves")[:len(prefix)] == prefix
+    click("#arenaStop")
+    assert not errors, errors
+
+
 def check(page, url, extended):
     errors = []
     page.on("pageerror", lambda err: (print(err, flush=True), errors.append(str(err))))
@@ -124,9 +173,13 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser()
     parser.add_argument("--browser")
     parser.add_argument("--url", default=Path("dist/Gambit.html").resolve().as_uri())
+    parser.add_argument("--candidate", action="store_true")
     parser.add_argument("--extended", action="store_true")
     args = parser.parse_args()
     with sync_playwright() as pw:
         browser = pw.chromium.launch(executable_path=args.browser)
-        check(browser.new_page(), args.url, args.extended)
+        if args.candidate:
+            check_candidate(browser.new_page(), args.url)
+        else:
+            check(browser.new_page(), args.url, args.extended)
         browser.close()

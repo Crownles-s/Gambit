@@ -330,6 +330,7 @@ export function databasePanel() {
       ? "Finding the saved game…"
       : "Preparing Jonathan…";
     try {
+      window.dispatchEvent(new Event("gambit-before-training"));
       const session = (job = new DatabaseWorker());
       render();
       const fail = (message) => {

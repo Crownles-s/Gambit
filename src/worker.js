@@ -1,3 +1,4 @@
+import { trainingMessage } from "./treeWorker.js";
 import { gpuRoot } from "./gpu34.js";
 import { evaluations } from "./evaluationCache.js";
 import { treeSearch } from "./tree.js";
@@ -14,6 +15,11 @@ const session = new SearchSession();
 const speculation = new SearchSession();
 let pendingPonder;
 self.onmessage = async ({ data }) => {
+  // Training instances identify themselves on their first message.
+  if (typeof data.quietTraining === "boolean") {
+    self.onmessage = trainingMessage;
+    return trainingMessage({data});
+  }
   clearTimeout(pendingPonder);
   if([512,2048,4096,8192].includes(data.cache) && evaluations.limit!==data.cache){
     evaluations.entries.clear();

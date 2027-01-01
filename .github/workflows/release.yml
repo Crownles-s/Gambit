@@ -5,7 +5,12 @@ on:
 permissions:
   contents: write
 jobs:
+  windows:
+    uses: ./.github/workflows/windows.yml
+    permissions:
+      contents: read
   draft:
+    needs: windows
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -13,6 +18,8 @@ jobs:
         with:
           node-version: 24
           cache: npm
+      - name: Check release version
+        run: node tools/checkCandidate.js --tag
       - run: npm ci
       - run: npm test
       - run: npm run build
@@ -26,6 +33,7 @@ jobs:
       - run: python -m pip install playwright && python -m playwright install --with-deps chromium
       - run: |
           npm start &
+          python tools/check_release.py --candidate
           python tools/check_ui.py --server http://127.0.0.1:4173/
           python tools/check_lichess.py
           python tools/check_training45.py
@@ -37,8 +45,7 @@ jobs:
           python tools/check_hall.py
           node --max-old-space-size=96 tools/check_stream.js
           python tools/package_windows.py
-      - run: cp dist/Gambit.html dist/Gambit.gambit
       - name: Create a private draft for review
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh release create "$GITHUB_REF_NAME" dist/Gambit.gambit dist/Gambit_Desktop.zip --draft --verify-tag --generate-notes
+        run: gh release create "$GITHUB_REF_NAME" dist/Gambit.html dist/Gambit_Desktop.zip --draft --verify-tag --notes-file "docs/RELEASE-${GITHUB_REF_NAME#v}.md"

@@ -3009,3 +3009,25 @@ body #setup.gameScreen[open]{--content:896px;container-type:inline-size}
   #arena #advMetrics {grid-template-columns:1fr}
   #prefTabs button {font-size:14px}
 }
+
+#welcome:not([hidden]), #accentPalette, #prefActions, #arenaPresets {
+  display:flex; align-items:center; flex-wrap:wrap; justify-content:center; gap:8px;
+}
+#welcome, #recoveryNotice, #prefActions, #setupGuide label, #accentPalette, #updateStatus {
+  font:14px/1.45 "DM Sans",sans-serif; margin:8px auto;
+}
+#welcome button, #prefActions button, #recoveryNotice, #checkUpdates, #releaseLink, #arenaPresets button {
+  padding:6px 10px; color:var(--gold); border:1px solid var(--border);border-radius:5px;
+}
+#preferences,#setupGuide {overflow-y:auto;max-height:92dvh}
+#setupGuide label {display:flex;align-items:center;gap:12px;justify-content:center}
+#accentPalette button, input[type=color] {cursor:pointer;width:30px;height:30px;border:2px solid #38271e;border-radius:50%;padding:0}
+#accentPalette button[aria-pressed=true] {outline:2px solid var(--paper);outline-offset:1px}
+input[type=color] {width:48px;border-radius:4px}
+input[type=range],input[type=checkbox] {accent-color:var(--gold)}
+#backupPanel select,#arenaPresets input,#arenaPresets select {max-width:100%;min-width:0; padding:6px; background:#281d18;color:var(--paper);border:1px solid var(--border)}
+#backupPanel pre {font-size:12px;white-space:pre-wrap}
+#backupPanel button {margin:4px}
+#arenaPresets small {flex-basis:100%;text-align:center}
+#arenaPresets {grid-column:1/-1;min-width:0}
+#preferences :focus-visible,#setupGuide :focus-visible,#arenaPresets :focus-visible {outline:2px solid var(--gold)}

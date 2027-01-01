@@ -1,5 +1,9 @@
 name: Windows desktop smoke test
-on: [push, workflow_dispatch]
+on:
+  push:
+    branches: ['**']
+  workflow_dispatch:
+  workflow_call:
 permissions:
   contents: read
 jobs:
@@ -14,16 +18,24 @@ jobs:
         with:
           go-version: "1.24.x"
           cache-dependency-path: desktop/go.sum
+      - run: node tools/checkCandidate.js
       - run: npm ci
       - run: npm run build
       - run: npm run desktop
       - run: cd desktop; go test .
       - shell: pwsh
         run: |
+          $root = Join-Path $env:APPDATA GambitChess
+          $profilePath = Join-Path $root Profile
+          New-Item -ItemType Directory -Path $profilePath -Force | Out-Null
+          Set-Content "$profilePath/upgrade.marker" "5.6.0"
+          Set-Content "$root/Gambit.html" "Previous installation"
+          Set-Content "$root/cached.html" "Old cached game"
           $app = Start-Process dist/Gambit-Windows-x64.exe -PassThru
           try {
             Start-Sleep -Seconds 12
             $app.Refresh()
+            if ((Get-Content "$profilePath/upgrade.marker") -ne "5.6.0") { throw 'Upgrade lost profile' }
             if ($app.HasExited -or !$app.Responding -or !$app.MainWindowHandle -or $app.MainWindowTitle -notlike 'Gambit*') { throw 'Gambit window failed' }
             if (!(Get-Process msedgewebview2 -ErrorAction SilentlyContinue)) { throw 'WebView2 failed' }
             if ((Get-FileHash "$env:APPDATA/GambitChess/Gambit.html").Hash -ne (Get-FileHash dist/Gambit.html).Hash) { throw 'Embedded HTML mismatch' }

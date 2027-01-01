@@ -1,3 +1,10 @@
+import {
+  normalizeAccent,
+  accentInk,
+  defaultAccent,
+  setupGuide,
+  manualUpdates,
+} from "./candidate.js";
 import { storagePage } from "./storageSettings.js";
 import { asset } from "./assets.js";
 import { player, persist } from "./record.js";
@@ -153,7 +160,12 @@ export function startCourt({
       ["scale", "Menu size", [75, 85, 100, 110, 125, 150], 100],
       ["motion", "Motion", ["Full", "Subtle", "Off"], "Subtle"],
       ["speed", "Piece speed", [60, 80, 100, 125, 150], 100],
-      ["power", "Power profile", ["Balanced", "Performance", "Battery"], "Balanced"],
+      [
+        "power",
+        "Power profile",
+        ["Balanced", "Performance", "Battery"],
+        "Balanced",
+      ],
       ["fps", "Show FPS", true, false],
       ["cursor", "Pixel cursor", true, true],
       ["intro", "Title intro", true, true],
@@ -179,9 +191,24 @@ export function startCourt({
     ],
     [
       ["workers", "MCTS worker limit", ["Auto", "1", "2", "3"], "Auto"],
-      ["simulations", "Simulation budget per worker", [0,64,128,256,512,1024,2048], 0],
-      ["think", "Untimed search (ms, 0 auto)", [0,250,500,1000,2000,5000], 0],
-      ["cache", "Evaluation cache entries per worker", [512,2048,4096,8192], 4096],
+      [
+        "simulations",
+        "Simulation budget per worker",
+        [0, 64, 128, 256, 512, 1024, 2048],
+        0,
+      ],
+      [
+        "think",
+        "Untimed search (ms, 0 auto)",
+        [0, 250, 500, 1000, 2000, 5000],
+        0,
+      ],
+      [
+        "cache",
+        "Evaluation cache entries per worker",
+        [512, 2048, 4096, 8192],
+        4096,
+      ],
       ["gpu", "Allow WebGPU", true, true],
       ["gentleTraining", "Quiet neural self-play", true, true],
       ["faces", "Knight portraits", true, true],
@@ -203,8 +230,24 @@ export function startCourt({
     ],
   ];
   const tabs = [...$("prefTabs").children];
+  let category = 0;
+  const tips = {
+    power:
+      "Battery reduces search load and disables WebGPU. Performance allows longer untimed searches.",
+    gpu: "Try GPU inference when available. A failed operation returns to CPU search.",
+    cache: "Larger caches use more memory for each search worker.",
+    workers: "Limit concurrent workers in untimed MCTS duels.",
+    simulations:
+      "Auto adjusts effort to the clock. The move time limit can finish a search early.",
+    think: "Milliseconds for untimed searches. Zero uses the automatic budget.",
+    gentleTraining: "Leave extra CPU time for foreground games.",
+    motion: "System reduced-motion preferences always take priority.",
+    scale: "Adjust interface size independently of Windows scaling.",
+  };
   function tab(n) {
-    if(n===pages.length)refreshStorage();
+    category = n;
+    $("resetCategory").hidden = n === pages.length;
+    if (n === pages.length) refreshStorage();
     tabs.forEach((b, i) => {
       b.setAttribute("aria-pressed", i === n);
       $("prefPages").children[i].hidden = n !== i;
@@ -226,7 +269,11 @@ export function startCourt({
         for (const option of type)
           control.add(
             new Option(
-              ["think","simulations","cache"].includes(key) ? option || "Auto" : typeof option === "number" ? option + "%" : option,
+              ["think", "simulations", "cache"].includes(key)
+                ? option || "Auto"
+                : typeof option === "number"
+                  ? option + "%"
+                  : option,
               option,
             ),
           );
@@ -244,6 +291,13 @@ export function startCourt({
       control.id = "pref-" + key;
       const line = document.createElement("label");
       line.append(label, control);
+      if (tips[key]) {
+        control.title = tips[key];
+        control.setAttribute("aria-description", tips[key]);
+        control.onfocus = control.onmouseenter = () => {
+          $("prefHelp").textContent = tips[key];
+        };
+      }
       page.append(line);
       control.oninput = () => {
         const val =
@@ -271,10 +325,63 @@ export function startCourt({
       };
     });
   });
-  const storagePanel=document.createElement("section");
+  prefs.accent = normalizeAccent(saved.accent);
+  const accent = document.createElement("input"),
+    palette = document.createElement("div");
+  accent.id = "pref-accent";
+  accent.type = "color";
+  accent.value = prefs.accent;
+  accent.setAttribute("aria-label", "Custom accent colour");
+  palette.id = "accentPalette";
+  palette.append("Accent colour");
+  for (const [name, hex] of Object.entries({
+    Amber: defaultAccent,
+    Sage: "#9ad8ae",
+    Blue: "#8ac5ff",
+    Rose: "#ff99ac",
+    Lilac: "#c9a8ff",
+  })) {
+    const swatch = document.createElement("button");
+    swatch.title = name;
+    swatch.dataset.color = hex;
+    swatch.setAttribute("aria-label", name + " accent");
+    swatch.style.background = hex;
+    swatch.onclick = () => {
+      accent.value = hex;
+      accent.oninput();
+    };
+    palette.append(swatch);
+  }
+  palette.append(accent);
+  $("prefPages").firstElementChild.prepend(palette);
+  accent.oninput = () => {
+    prefs.accent = accent.value;
+    save();
+    apply();
+  };
+  $("resetCategory").onclick = () => {
+    if (!pages[category]) return;
+    for (const [key, , type, initial] of pages[category]) {
+      const control = $("pref-" + key);
+      if (type === true) control.checked = initial;
+      else
+        control.value =
+          key === "finish" ? "walnut" : key === "plume" ? "Rose" : initial;
+      control.oninput();
+    }
+    if (category === 0) {
+      accent.value = defaultAccent;
+      accent.oninput();
+    }
+    $("prefHelp").textContent =
+      tabs[category].textContent + " defaults restored.";
+  };
+  manualUpdates();
+  setupGuide({ storage, prefs, apply, save, reduced: system });
+  const storagePanel = document.createElement("section");
   $("prefPages").append(storagePanel);
-  const refreshStorage=storagePage(storagePanel,storageBusy);
-  tabs[pages.length].onclick=()=>tab(pages.length);
+  const refreshStorage = storagePage(storagePanel, storageBusy);
+  tabs[pages.length].onclick = () => tab(pages.length);
   tab(0);
   tracks = [0, 1].map((i) => {
     const a = new Audio(asset("./audio/" + i + ".mp3"));
@@ -312,6 +419,14 @@ export function startCourt({
   }
   setInterval(sky, 60000);
   function apply() {
+    root.style.setProperty("--accent", prefs.accent);
+    root.style.setProperty("--gold", accentInk(prefs.accent));
+    for (const button of palette.querySelectorAll("button"))
+      button.setAttribute(
+        "aria-pressed",
+        String(button.dataset.color === prefs.accent),
+      );
+
     sky();
     for (const key of [
       "palette",
@@ -347,7 +462,7 @@ export function startCourt({
     $("exitFocus").hidden = !on;
   }
   function settings() {
-    if(!storagePanel.hidden)refreshStorage();
+    if (!storagePanel.hidden) refreshStorage();
     $("pref-plume").value = player().plume || "Rose";
     $("prefHelp").textContent =
       "F11 fullscreen · P pause · F focus · S settings";

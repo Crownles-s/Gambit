@@ -13,7 +13,7 @@ let foreground = false,
   answer,
   autopilot,
   quietTraining = true;
-self.onmessage = async ({ data: net }) => {
+export const trainingMessage = async ({ data: net }) => {
   if (typeof net.foreground === "boolean") {
     foreground = net.foreground;
     return;

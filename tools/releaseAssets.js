@@ -1,4 +1,4 @@
-import { readFileSync } from "node:fs";
+import { readFileSync, readdirSync } from "node:fs";
 import { createHash } from "node:crypto";
 import { validNet } from "../src/tree.js";
 import { valid80 } from "../src/hybrid80.js";
@@ -57,8 +57,14 @@ export function verifyPortable(html) {
     "src/bishops.json",
   ])
     check(file, (bytes) => Object.keys(JSON.parse(bytes)).length);
+  for(const folder of ["scene","pieces"]){
+    for(const file of readdirSync("dist/"+folder).filter(name=>name.endsWith(".png")))
+      check("dist/"+folder+"/"+file,bytes=>bytes.toString("hex",0,8)==="89504e470d0a1a0a" && html.includes(bytes.toString("base64")));
+  }
   const lite = "stockfish/stockfish-19-lite-single";
   for (const [file, validate] of [
+    ["audio/0.mp3", bytes=>bytes.length>1024],
+    ["audio/1.mp3", bytes=>bytes.length>1024],
     ["policy.bin", (bytes) => loadPolicy(Uint8Array.from(bytes).buffer)],
     ["openings.json", (bytes) => Object.keys(JSON.parse(bytes)).length],
     [lite + ".js", (bytes) => bytes.includes("Stockfish")],

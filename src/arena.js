@@ -488,6 +488,7 @@ export function setupArena({
         s.skipped,
       );
     else if (!advanced) el("estimate").textContent = "";
+    if (s.learn) window.dispatchEvent(new Event("gambit-before-training"));
     s.update = s.learn && database.canLearn();
     s.treeLearn =
       s.learn &&
@@ -506,7 +507,34 @@ export function setupArena({
       : el("arenaSide").value === "b";
     const first = advanced?.games.length ?? resume?.next ?? 0;
     resetBoard(first);
-    if (advanced) advanced.save(archive);
+    let elapsed = 0;
+    let openingLength = log.length;
+    if (advanced) {
+      const partial = resume?.partial;
+      if (
+        Array.isArray(partial?.moves) &&
+        partial.moves.length + log.length <= 200
+      ) {
+        try {
+          for (const san of partial.moves) {
+            if (
+              typeof san !== "string" ||
+              san.length > 12 ||
+              board.isGameOver()
+            )
+              throw Error();
+            last = board.move(san, { strict: true });
+            log.push(last.san);
+          }
+          if (Number.isFinite(partial.ms) && partial.ms >= 0)
+            elapsed = partial.ms;
+          advanced.resumeReadings(resume.phaseReadings);
+        } catch {
+          resetBoard(first);
+        }
+      }
+      advanced.save(archive, { moves: log.slice(openingLength), ms: elapsed });
+    }
     show(s);
     buttons();
     dialog.scrollTop = 0;
@@ -546,9 +574,13 @@ export function setupArena({
       for (let n = first; !count || n < count; n++) {
         const sf = series === "ladder" ? ladder[n] : initial;
         if (!advanced) el("arenaSF").value = sf;
-        if (n !== first) resetBoard(n);
+        if (n !== first) {
+          resetBoard(n);
+          openingLength = log.length;
+          elapsed = 0;
+        }
         if (s.test || advanced) s.engine.send("ucinewgame");
-        const started = performance.now();
+        const started = performance.now() - elapsed;
         s.pausedMs = 0;
         s.metrics = {
           arena: true,
@@ -645,6 +677,11 @@ export function setupArena({
           }
           last = board.move(move);
           log.push(last.san);
+          if (advanced && (log.length - openingLength) % 12 === 0)
+            advanced.save(archive, {
+              moves: log.slice(openingLength),
+              ms: performance.now() - started - s.pausedMs,
+            });
           render();
           status.textContent = title + name(last.color) + " played " + last.san;
           await wait(Number(el(custom ? "advSpeed" : "arenaSpeed").value));

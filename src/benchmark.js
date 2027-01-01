@@ -10,8 +10,14 @@ export function estimate(pairs, rating) {
     return null;
   if (pairs.some((x) => !Number.isFinite(x) || x < 0 || x > 1))
     throw Error("Invalid match score");
-  const n = pairs.length,
-    p = pairs.reduce((s, x) => s + x, 0) / n;
+  return estimateTotal(
+    pairs.length,
+    pairs.reduce((s, x) => s + x, 0),
+    rating,
+  );
+}
+export function estimateTotal(n, points, rating) {
+  const p = points / n;
   const radius = Math.sqrt(Math.log(40) / (2 * n));
   const elo = (v) =>
     v <= 0 || v >= 1

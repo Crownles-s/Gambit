@@ -15,7 +15,7 @@ import {lichessPanel} from "./lichessPanel.js";
 import { preview, possible, consume } from "./premove.js";
 import { budget as searchBudget, clockLimit, combine } from "./parallel.js";
 import { player } from "./record.js";
-import { vault } from "./vault.js";
+import { vault, enableRecovery } from "./vault.js";
 import { drills, repertoireButton, count } from "./drills.js";
 import { treePanel } from "./treePanel.js";
 import { observeStyle, styleLabel } from "./stylePlay.js";
@@ -158,6 +158,7 @@ const storage = {
     }
   },
 };
+enableRecovery();
 adorn(storage);
 let sound = storage.read("sound") !== false,
   audio;

@@ -6,6 +6,7 @@ import { scope } from "./record.js";
 import {
   ranges,
   validSetup,
+  validPresets,
   paired,
   openingOrder,
   ratingSeries,
@@ -112,7 +113,7 @@ export function advancedControls(currentNet) {
     refresh();
   }
   el("advancedFields").oninput = learn.onchange = refresh;
-  return {
+  const api = {
     sync,
     refresh,
     load(c) {
@@ -120,6 +121,74 @@ export function advancedControls(currentNet) {
       for (const k of fields) el("adv" + k).value = String(c[k]);
       learn.checked = false;
       refresh();
+    },
+  };
+  const key = () => scope("vg-arena-presets");
+  const picker = el("presetList"),
+    input = el("presetName"),
+    note = el("presetNote");
+  function rows() {
+    const items = read(key());
+    return validPresets(items) ? items : [];
+  }
+  function populate(selected) {
+    const list = rows();
+    picker.replaceChildren(...list.map((r) => new Option(r.name, r.name)));
+    if (selected) picker.value = selected;
+    picker.disabled =
+      el("loadPreset").disabled =
+      el("deletePreset").disabled =
+        !list.length;
+  }
+  function store(list, selected) {
+    try {
+      localStorage.setItem(key(), JSON.stringify(list));
+      populate(selected);
+      note.textContent = selected ? "Preset saved." : "Preset removed.";
+    } catch {
+      note.textContent = "Could not save presets. Check storage space.";
+    }
+  }
+  el("savePreset").onclick = () => {
+    const name = input.value.trim(),
+      c = config();
+    if (!name || !validSetup(c)) {
+      note.textContent = "Enter a name and valid search limits.";
+      return;
+    }
+    const list = rows(),
+      rest = list.filter((r) => r.name !== name);
+    if (rest.length >= 16) {
+      note.textContent = "Remove a preset first (16 saved).";
+      return;
+    }
+    if (rest.length < list.length && !confirm("Replace this preset?")) return;
+    store([...rest, { name, config: c }], name);
+  };
+  el("deletePreset").onclick = () => {
+    if (confirm("Delete this preset?"))
+      store(rows().filter((r) => r.name !== picker.value));
+  };
+  el("loadPreset").onclick = () => {
+    const saved = rows().find((r) => r.name === picker.value);
+    if (!saved || !currentNet.version(saved.config.Version)) {
+      note.textContent = "Preset or model unavailable.";
+      return;
+    }
+    input.value = saved.name;
+    api.load({
+      ...saved.config,
+      Workers: Math.min(threads, saved.config.Workers),
+    });
+    note.textContent = "Preset loaded with learning off.";
+  };
+  populate();
+  return {
+    ...api,
+    sync(net) {
+      sync(net);
+      populate();
+      input.value = "";
     },
   };
 }
@@ -185,10 +254,11 @@ function chart(curve) {
   curve.forEach((r, i) => ctx.lineTo(x(i), y(r.high ?? top)));
   for (let i = curve.length - 1; i >= 0; i--)
     ctx.lineTo(x(i), y(curve[i].low ?? base));
-  ctx.fillStyle = "#ddad633a";
+  const accent = getComputedStyle(target).getPropertyValue("--gold").trim();
+  ctx.fillStyle = accent + "3a";
   ctx.fill();
   ctx.beginPath();
-  ctx.strokeStyle = "#ffc878";
+  ctx.strokeStyle = accent;
   ctx.lineWidth = 4;
   let started = false;
   curve.forEach((r, i) => {
@@ -198,7 +268,7 @@ function chart(curve) {
     }
     if (!started) ctx.moveTo(x(i), y(r.elo));
     else ctx.lineTo(x(i), y(r.elo));
-    ctx.fillStyle = "#ffc878";
+    ctx.fillStyle = accent;
     ctx.fillRect(x(i) - 3, y(r.elo) - 3, 6, 6);
     started = true;
   });
@@ -374,6 +444,15 @@ export function startAdvanced({
         " unpaired · " +
         (paired(c) ? "paired" : "single colour") +
         " · relative to this Stockfish setting. Repeated openings and search limits affect the estimate.";
+    if (details.open) renderBreakdown();
+    showMetrics(stats);
+    return latest;
+  }
+  const details = el("advBreakdown").parentElement;
+  details.ontoggle = () => {
+    if (details.open) renderBreakdown();
+  };
+  function renderBreakdown() {
     const list = el("advBreakdown");
     list.replaceChildren();
     const title = document.createElement("b");
@@ -427,11 +506,9 @@ export function startAdvanced({
         );
       }
     }
-    showMetrics(stats);
-    return latest;
   }
   render();
-  function save(archive) {
+  function save(archive, partial) {
     if (learn) return;
     try {
       if (games.length === c.Count) {
@@ -456,7 +533,16 @@ export function startAdvanced({
       } else
         localStorage.setItem(
           checkpoint(),
-          JSON.stringify({ model, config: c, order, games, stats, archive }),
+          JSON.stringify({
+            model,
+            config: c,
+            order,
+            games,
+            stats,
+            archive,
+            partial,
+            phaseReadings,
+          }),
         );
     } catch {
       el("advRules").textContent =
@@ -513,6 +599,17 @@ export function startAdvanced({
     net,
     order,
     games,
+    resumeReadings(rows) {
+      for (const k of ["Opening", "Middle", "Ending"]) {
+        const sample = rows?.[k];
+        if (
+          Number.isFinite(sample?.sum) &&
+          Number.isInteger(sample.n) &&
+          sample.n > 0
+        )
+          phaseReadings[k] = sample;
+      }
+    },
     save,
     async move(board, mine, engine, selected, profile) {
       const start = performance.now();
