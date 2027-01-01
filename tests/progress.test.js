@@ -3,13 +3,13 @@ import test from "node:test";
 import { Chess } from "chess.js";
 import { digest, practiceStats, trends } from "../src/progress.js";
 import { readFileSync, readdirSync } from "node:fs";
-test("release has twenty engine choices, no retired MCTS snapshots", () => {
+test("release has twenty-one engine choices, no retired MCTS snapshots", () => {
   const html = readFileSync("index.html", "utf8")
     .split('id="treeChoice"')[1]
     .split("</select>")[0];
   assert.deepEqual(
     [...html.matchAll(/option value="([^"]+)"/g)].map((m) => m[1]),
-    ["trained", "student45", "search50", "search53", "search56", "search57", "search592", "hybrid60", "hybrid65", "dual70", "reuse71", "cnn72", "tactics73", "learn74", "search75", "fusion76", "large77", "phase78", "parallel79", "search795", "local"],
+    ["trained", "student45", "search50", "search53", "search56", "search57", "search592", "hybrid60", "hybrid65", "dual70", "reuse71", "cnn72", "tactics73", "learn74", "search75", "fusion76", "large77", "phase78", "parallel79", "search795", "search799", "local"],
   );
   assert.equal(
     readdirSync("models").filter((f) => /^mcts-v/.test(f)).length,

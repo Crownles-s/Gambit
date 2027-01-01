@@ -1,3 +1,4 @@
+import { materialCount, endingBonus, endingScore } from "./endgame799.js";
 import { positionScore } from "./hybrid.js";
 import { auxiliary } from "./auxiliary70.js";
 import { phaseAdjustment, secondShare } from "./evaluation78.js";
@@ -9,8 +10,8 @@ const sq = n => "abcdefgh"[n & 7] + (8 - (n >> 4));
 const lan = m => sq(m.from) + sq(m.to) + (m.promotion || "");
 const gain = m => (price[m.captured] || 0) + (m.promotion ? price[m.promotion] - 100 : 0);
 
-// Bounded per worker. Only reuse scores at irreversible boundaries, where
-// earlier repetitions can no longer affect the result. Else reuse move order.
+// Legacy versions reuse scores only at irreversible boundaries. 7.9.9
+// also tracks the reversible path for repeat visits within an iteration or retry.
 const classicTable = new Map(), dualTable = new Map();
 // Two-way replacement avoids the linear eviction stalls of a full JS Map.
 // Keep full keys and a generation tag. Never reuse a score from a different evaluator.
@@ -63,11 +64,22 @@ export function exchangeScore(board, move, depth = 5) {
 
 // MCTS supplies the root order and a preference between close alternatives.
 // A deadline interrupts the current iteration without replacing the last one.
-export function refine(board, edges, votes, accumulator, end, limit, dual = false, net = {}) {
+export function refine(board, edges, votes, accumulator, end, limit, dual = false, net = {}, childScores) {
+  const advanced = !!net.search799;
+  const started = performance.now();
+  let pieces = advanced ? materialCount(board) : 0;
+  let singular, nullLine = false, previousBest, previousScore, stable = 0, tableHits = 0;
+  const replies = advanced ? new Map() : null;
+  const continuation = advanced ? new Map() : null;
+  // Same reversible path within this search, or a new history after a
+  // capture/pawn move. Bare position hashes still guide move ordering.
+  const paths = [];
+  let path = "root:" + (modern.age+1);
+  function historyKey() { return board._halfMoves ? path : ""; }
   const table = net.search75 ? modern : dual ? dualTable : classicTable;
   if (net.search75) {
     modern.age++;
-    modern.version = net.search795 ? 795 : net.phase78 ? 78 : net.large77 ? 77 : net.fusion76 ? 76 : 75;
+    modern.version = advanced ? 799 : net.search795 ? 795 : net.phase78 ? 78 : net.large77 ? 77 : net.fusion76 ? 76 : 75;
   }
   let pruned = 0, retries = 0;
   let consultations = 0;
@@ -85,17 +97,27 @@ export function refine(board, edges, votes, accumulator, end, limit, dual = fals
       r.order += Math.max(-1, Math.min(1, exchangeScore(board, r.move) / 300));
   }
   function make(m) {
+    if (advanced) {
+      paths.push(path);
+      if(m.captured) pieces--;
+      path = m.captured || m.piece==="p" ? "" :
+        (path || board.hash()) + "/" + code(m);
+    }
     board._makeMove(m);
     board._incPositionCount();
     accumulator.push(m);
   }
   function undo() {
+    if (advanced) {
+      path=paths.pop();
+      if(board._history.at(-1).move.captured) pieces++;
+    }
     accumulator.pop();
     board._decPositionCount(board._hash);
     board._undoMove();
   }
   function evaluate(mobility, alpha, beta) {
-    const base = positionScore(board, true, true) + (net.phase78 ? phaseAdjustment(board) : 0);
+    const base = positionScore(board, true, true) + (advanced && pieces<=10 ? endingBonus(board) : 0) + (net.phase78 ? phaseAdjustment(board) : 0);
     const neural = accumulator.evaluate(board, mobility) * 400;
     const local = base + Math.max(-110, Math.min(110, (neural - base) * 0.42));
     // Consult the independent net near the search window. Bound its influence
@@ -121,11 +143,20 @@ export function refine(board, edges, votes, accumulator, end, limit, dual = fals
       try { return !board._isKingAttacked(m.color); }
       finally { board._undoMove(); }
     })) return 0;
-    if (board.isDrawByFiftyMoves() || board.isThreefoldRepetition() ||
+    if ((!nullLine && (board.isDrawByFiftyMoves() || board.isThreefoldRepetition())) ||
         board.isInsufficientMaterial()) return 0;
+    if (advanced && !nullLine) {
+      const exact = ply===1 && childScores ? childScores[lan(board._history.at(-1).move)] : undefined;
+      if (Number.isFinite(exact)) { tableHits++; return exact; }
+      if (pieces<=4) {
+        const result = endingScore(board,pieces,ply);
+        if(result!==null){ tableHits++; return result; }
+      }
+    }
     const hash = quiet ? null : net.search75 ? board._hash : board.hash();
     const cached = quiet ? null : table.get(hash);
-    if (cached?.fresh && board._halfMoves === 0 && cached.depth >= depth &&
+    if (cached && (advanced ? !nullLine && cached.path===historyKey() :
+        cached.fresh && board._halfMoves === 0) && cached.depth >= depth &&
         Math.abs(cached.score) < mate - 100 &&
         (cached.bound === "exact" || (cached.bound === "lower" && cached.score >= beta) ||
          (cached.bound === "upper" && cached.score <= alpha))) {
@@ -140,14 +171,43 @@ export function refine(board, edges, votes, accumulator, end, limit, dual = fals
       if (best >= beta || depth <= floor) return best;
       alpha = Math.max(alpha, best);
     }
+    // Selectivity is restricted to non-PV nodes away from mate, draw
+    // boundaries, low material and checks. Never store a synthetic null line.
+    const selective = advanced && !quiet && !check && !nullLine && beta-alpha===1 &&
+      Math.abs(beta)<1800 && pieces>=13 && board._halfMoves<80 &&
+      board._getPositionCount(board._hash)===1 && moves.length>=6 &&
+      moves.some(m => m.piece!=="p" && m.piece!=="k");
+    if (selective) {
+      const score=evaluate(moves.length,alpha,beta);
+      if(depth<=2 && score-165*depth>=beta) {pruned++;return beta;}
+      if(depth>=3 && score>=beta+60 && pieces>=16 &&
+          moves.some(m=>m.piece==="r"||m.piece==="q")) {
+        // chess.js 1.4.0 skips incremental hashing on a null move.
+        const saved=board._hash;
+        board._makeMove(board._moveFromSan("--",false));
+        board._hash=board._computeHash();
+        nullLine=true;
+        let reduced;
+        try { reduced=-search(depth-3,-beta,1-beta,ply+1); }
+        finally { nullLine=false; board._undoMove(); board._hash=saved; }
+        if(reduced>=beta && reduced<mate-100) {pruned++;return beta;}
+      }
+    }
+    const previous = advanced ? code(board._history.at(-1).move) : 0;
+    const counter = replies?.get(previous);
     const ordered = [];
     for (const m of moves) {
       const forcing = m.captured || m.promotion;
       if (quiet && !check && !forcing) continue;
       const id = code(m);
-      const rank = id === cached?.choice ? 1000000 :
+      let rank = id === cached?.choice ? 1000000 :
         forcing ? 100000 + 16 * gain(m) - price[m.piece] :
         id === killers[ply] ? 80000 : history[m.from * 128 + m.to];
+      if(advanced && id!==cached?.choice) {
+        if (forcing && !quiet && depth>=2 && m.captured && price[m.piece]>gain(m) &&
+            exchangeScore(board,m,2)<0) rank-=120000;
+        if (!forcing) rank+=(counter===id?60000:0)+(continuation.get(previous*100000+id)??0);
+      }
       ordered.push({m, id, rank});
     }
     ordered.sort((a,b) => b.rank - a.rank);
@@ -164,7 +224,15 @@ export function refine(board, edges, votes, accumulator, end, limit, dual = fals
           pruned++;
           continue;
         }
-        if (!i || quiet) score = -search(depth - 1, -beta, -alpha, ply + 1);
+        // ProbCut needs both a tactical and a reduced-depth confirmation.
+        if (selective && depth>=5 && m.captured && i<3 && !m.promotion &&
+            -search(0,-beta-180,-beta-179,ply+1)>=beta+180 &&
+            -search(depth-4,-beta-180,-beta-179,ply+1)>=beta+180) {
+          pruned++; return beta;
+        }
+        const extend = advanced && !quiet && ply<=4 && depth<=4 &&
+          ((check && moves.length===1) || (depth===1 && i<2 && board.inCheck()));
+        if (!i || quiet || extend) score = -search(depth - 1 + Number(extend), -beta, -alpha, ply + 1);
         else {
           const reduce = depth >= 3 && i >= 4 && !check && !m.captured &&
             !m.promotion && !board.inCheck() && id !== killers[ply];
@@ -183,13 +251,18 @@ export function refine(board, edges, votes, accumulator, end, limit, dual = fals
       alpha = Math.max(alpha, score);
       if (alpha >= beta) {
         if (!quiet && !m.captured && !m.promotion) {
+          if(advanced && !nullLine){
+            replies.set(previous,id);
+            const pair=previous*100000+id;
+            continuation.set(pair,(continuation.get(pair)??0)+depth*depth*2);
+          }
           killers[ply] = id;
           history[m.from * 128 + m.to] += depth * depth;
         }
         break;
       }
     }
-    if (!quiet) remember(table, hash, { fresh: board._halfMoves === 0, depth, score:best, choice,
+    if (!quiet && !nullLine) remember(table, hash, { path:advanced ? historyKey() : undefined, fresh: board._halfMoves === 0, depth, score:best, choice,
       bound:best <= initial ? "upper" : best >= beta ? "lower" : "exact" });
     return best;
   }
@@ -204,7 +277,9 @@ export function refine(board, edges, votes, accumulator, end, limit, dual = fals
         try {
           // Search the leading moves with a wide window. A late challenger
           // must improve on the current line before receiving a full search.
-          if (net.search75 && depth>=3 && !scores.length && Math.abs(r.previous)<2000) {
+          if (advanced && r.i===singular) {
+            score = -search(depth,-Infinity,Infinity,1);
+          } else if (net.search75 && depth>=3 && !scores.length && Math.abs(r.previous)<2000) {
             const low = r.previous-65, high = r.previous+65;
             score = -search(depth-1,-high,-low,1);
             if (score<=low || score>=high) {
@@ -232,9 +307,37 @@ export function refine(board, edges, votes, accumulator, end, limit, dual = fals
       });
       completed = depth;
       if (best > mate - 100) break;
+      if (advanced) {
+        // Every late challenger has been tested against the leader. A
+        // narrow-window failure only proves it is worse, not by how much.
+        // Recheck alternatives against a stricter margin before extending.
+        singular=undefined;
+        if(depth>=3 && depth<=6 && Math.abs(best)<1800 &&
+           scores.filter(x=>x>best-100).length===1 && root.length<=12) {
+          const winner=scores.indexOf(best);
+          let unique=true;
+          for(const [i,r] of root.entries()) {
+            if(i===winner)continue;
+            make(r.move);
+            try { unique=-search(depth-2,99-best,100-best,1)<best-100; }
+            finally { undo(); }
+            if(!unique)break;
+          }
+          if(unique) singular=root[winner].i;
+        }
+      }
+      if (advanced && Number.isFinite(end)) {
+        const leader=root[scores.indexOf(best)].i;
+        const gap=best-scores.slice().sort((a,b)=>b-a)[1];
+        stable=leader===previousBest && Math.abs(previousScore-best)<35 ? stable+1 : 0;
+        previousBest=leader;
+        previousScore=best;
+        const fraction=stable>=2 && gap>100 ? 0.54 : stable && gap>55 ? 0.80 : 1;
+        if(performance.now()-started >= (end-started)*fraction) break;
+      }
     }
   } catch (error) {
     if (error !== expired) throw error;
   }
-  return last ? { votes:last, depth:completed, nodes, hits, consultations, pruned, retries } : null;
+  return last ? { votes:last, depth:completed, nodes, hits, consultations, pruned, retries, tableHits } : null;
 }

@@ -52,7 +52,9 @@ export function replayLessons(candidate, rows, scale) {
     if (index < 0) continue;
     queue.set(row.position, {
       fen:row.fen, move:row.moves[index], value:row.teacherValue ?? row.reward,
-      priority:1 + (1 - row.target[index]) + Number(row.reward === -1),
+      priority:candidate.search799 ?
+        1+(1-row.target[index])*0.6+Number(row.reward===-1)*0.4+(row.errorWeight??0)*0.5 :
+        1 + (1 - row.target[index]) + Number(row.reward === -1),
     });
   }
   candidate.replay65 = [...queue.values()].sort((a,b) => b.priority-a.priority)

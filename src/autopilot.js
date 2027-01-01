@@ -45,7 +45,7 @@ export function phaseStats(history) {
   return { rows, focus };
 }
 
-export function teacherPlan(trace, focus, reviewLoss = false, stable = false, expanded = false) {
+export function teacherPlan(trace, focus, reviewLoss = false, stable = false, expanded = false, targeted = false) {
   const { training, check } = partition(trace, stable);
   // Prefer uncertain decisions, skipping tablebase positions and forced moves.
   function select(rows, preferred, review, limit = 4) {
@@ -60,6 +60,15 @@ export function teacherPlan(trace, focus, reviewLoss = false, stable = false, ex
     const mistakes = review
       ? rows.filter(r => r.reward === -1 && !r.exact && r.moves.length > 1).slice(-2)
       : [];
+    if(targeted && review){
+      // Only alter training selection. Keep the independent check unbiased.
+      const error=row=>Number.isFinite(row.reward) && Number.isFinite(row.predicted)
+        ? Math.abs(row.predicted-row.reward) : 0;
+      const surprises=ordered.slice().sort((a,b)=>error(b)-error(a));
+      const defense=surprises.find(r=>r.defense || (r.quiet && r.reward===-1));
+      return [...new Set([surprises[0],defense,...priority,...mistakes,...ordered])]
+        .filter(Boolean).slice(0,limit);
+    }
     return [...new Set([...mistakes, ...priority, ...ordered])].slice(0, limit);
   }
   return [...select(training, focus, reviewLoss), ...select(check, null, false, expanded ? 8 : 4)];

@@ -9,6 +9,17 @@ export function budget(ms, inc, legal, check, ply) {
     ),
   );
 }
+// The hard limit still respects remaining time and increment. Save time on
+// forced moves and a single profitable recapture, keeping full time for multiple check evasions.
+export function clockLimit(limit, moves, last, check) {
+  if(moves.length===1) return Math.min(50,limit);
+  if(check || !last?.captured) return limit;
+  const captures=moves.filter(m=>m.captured || m.promotion || /[+#]/.test(m.san));
+  const reply=captures[0], value={p:1,n:3,b:3,r:5,q:9,k:100};
+  return captures.length===1 && reply.to===last.to && !reply.promotion &&
+    value[reply.piece]<=value[reply.captured] ? Math.max(20,Math.floor(limit*0.7)) : limit;
+}
+
 export function workerCount(level, budget, cores, prefs) {
   if (level !== "tree" || budget <= 350 || prefs.power === "Battery") return 1;
   const cap = ["1", "2", "3"].includes(prefs.workers)

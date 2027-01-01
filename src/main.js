@@ -1,6 +1,7 @@
 import { citadel } from "./citadel.js";
 import { startCourt, portrait, prefs, quiet, syncAudio } from "./gameShell.js";
 import "./tablePanel.js";
+import { childTables } from "./endgame799.js";
 import { localTable } from "./syzygy.js";
 import { adorn } from "./court.js";
 import {preparation} from "./preparation.js";
@@ -8,7 +9,7 @@ import { workerCount } from "./parallel.js";
 import { recover, saveDuel, duelRows } from "./recovery.js";
 import {lichessPanel} from "./lichessPanel.js";
 import { preview, possible, consume } from "./premove.js";
-import { budget as searchBudget, combine } from "./parallel.js";
+import { budget as searchBudget, clockLimit, combine } from "./parallel.js";
 import { player } from "./record.js";
 import { vault } from "./vault.js";
 import { drills, repertoireButton, count } from "./drills.js";
@@ -1075,14 +1076,22 @@ async function respond() {
       console.error(event.message);
       fail();
     };
+    const selectedNet = level==="tree" || level==="adaptive" ? currentNet() : undefined;
+    const childScores = selectedNet?.search799 && !clock ? await childTables(game,localTable) : undefined;
+    if(id!==request) return;
     const available = clock ? remaining(clock, game.turn(), game.turn()) : null;
-    const limit = searchBudget(
+    const playedMoves = game.history({verbose:true});
+    const legalMoves = game.moves({verbose:!!(selectedNet?.search799 && clock)});
+    const normalLimit = searchBudget(
       available,
       clock?.inc || 0,
-      game.moves().length,
+      legalMoves.length,
       game.inCheck(),
-      history().length,
+      playedMoves.length,
     );
+    const limit = selectedNet?.search799 && clock
+      ? clockLimit(normalLimit,legalMoves,playedMoves.at(-1),game.inCheck())
+      : normalLimit;
     const threads = workerCount(level, limit, navigator.hardwareConcurrency, prefs);
     const results = [];
     let primaryFinished = false, doneSearch = false,
@@ -1179,8 +1188,9 @@ async function respond() {
       budget: limit,
       id,
       level,
-      moves: history(),
-      net: level === "tree" || level === "adaptive" ? currentNet() : undefined,
+      moves: playedMoves.map(m=>m.lan),
+      net: selectedNet,
+      childScores,
       style: level === "adaptive" ? player().style : undefined,
       personality: currentNet.personality(),
       preferred,

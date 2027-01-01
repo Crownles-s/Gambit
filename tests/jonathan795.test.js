@@ -15,8 +15,8 @@ const legacy = {...base,search53:true,search56:true,search57:true,search592:true
 const versions = ["search75","fusion76","large77","phase78","parallel79","search795"];
 const latest = {...legacy,...Object.fromEntries(versions.map(id=>[id,true]))};
 
-test("7.9.5 is selected only without a named or local network",()=>{
-  assert.equal(networkChoice(null,false),"search795");
+test("7.9.5 remains available after the 7.9.9 upgrade",()=>{
+  assert.equal(networkChoice(null,false),"search799");
   assert.equal(networkChoice(null,true),"local");
   for(const key of ["learn74",...versions]) assert.equal(networkChoice(key,true),key);
   assert.ok(validNet(latest));

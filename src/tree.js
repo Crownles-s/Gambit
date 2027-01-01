@@ -27,10 +27,10 @@ function dot(a, b) {
   return total;
 }
 const vector = (n, f) => Array.from({ length: n }, (_, i) => f(i));
-export const defaultNetwork = "search795";
+export const defaultNetwork = "search799";
 const scratch = newTape();
 const generations = ["dual70", "reuse71", "cnn72", "tactics73", "learn74",
-  "search75", "fusion76", "large77", "phase78", "parallel79", "search795"];
+  "search75", "fusion76", "large77", "phase78", "parallel79", "search795", "search799"];
 function valueState(board, net) {
   const weights = net.large77 ? value77 : net.dual70 ? value70 : net.hybrid65 ? advanced : hybrid;
   return new Accumulator(board, weights, net.parallel79 ? vectorUpdates(weights.embedding) : null);
@@ -263,6 +263,7 @@ export function treeSearch(
   net,
   {
     neural,
+    childScores,
     branch = 0,
     simulations = 100,
     ms = Infinity,
@@ -434,27 +435,30 @@ export function treeSearch(
   const contested = net.search795 && (board.inCheck() ||
     root.children.some(e=>e.move.promotion) ||
     root.children.filter(e=>e.move.captured || e.move.san.endsWith("+")).length>=4);
-  const reserve = net.dual70 && Number.isFinite(ms) ? ms * (contested ? 0.72 : 0.62) :
+  const forced = net.search799 && root.children.length===1;
+  const reserve = net.search799 && Number.isFinite(ms) ? ms*(contested ? 0.90 : 0.83) :
+    net.dual70 && Number.isFinite(ms) ? ms * (contested ? 0.72 : 0.62) :
     net.hybrid65 && Number.isFinite(ms) ? ms * 0.45 :
     net.search57 ? replyReserve(ms, root.children.length) :
     net.search53 && Number.isFinite(ms) ? ms * 0.22 : 0;
   const searchEnd = end - reserve;
-  for (let i = 0; i < simulations && (!i || performance.now() < searchEnd); i++) {
+  for (let i = 0; !forced && i < simulations && (!i || performance.now() < searchEnd); i++) {
     if (enhanced && root.mate && i > 0) break;
     visit(root, 0);
   }
   const edges = root.children;
-  const tacticalEnd = net.search57 ? end - reserve * 0.6 : end;
+  const tacticalEnd = net.search57 ? end - reserve * (net.search799 ? 0.95 : 0.6) : end;
   const weights =
     net.safety && !explore ? tacticalVotes(board, edges, tacticalEnd, enhanced, net.search50) : null;
   const original = weights ?? edges.map(e => e.n);
-  if (net.search57 && !root.mate) screenReplies(board, edges, original, end);
-  const analysis = net.hybrid65 && !root.mate
+  if (net.search57 && !root.mate && !forced) screenReplies(board, edges, original, net.search799 ? tacticalEnd : end);
+  const analysis = net.hybrid65 && !root.mate && !forced
     ? refine(board, edges, original, accumulator, end,
+      net.search799 ? Math.min(180000, 1100 + (contested ? 110 : 90)*simulations) :
       net.search795 ? Math.min(64000, 900 + (contested ? 85 : 65)*simulations) :
       net.dual70 ? Math.min(48000, 700 + 52 * simulations) : Math.min(8000, 480 + 24 * simulations),
-      net.dual70,net) : null;
-  const verified = analysis?.votes ?? (net.search53 && !root.mate
+      net.dual70,net,childScores) : null;
+  const verified = analysis?.votes ?? (net.search53 && !root.mate && !forced
     ? hybridVotes(board, edges, original, end, net.search56, {
         progressive: net.search57, strategic: net.search592, accumulator,
       }) : null);
@@ -487,6 +491,7 @@ export function treeSearch(
     reused,
     hits: hits + (analysis?.hits ?? 0),
     depth: analysis?.depth,
+    tableHits: analysis?.tableHits ?? 0,
     tacticalNodes: analysis?.nodes ?? 0,
     pruned: analysis?.pruned ?? 0,
     retries: analysis?.retries ?? 0,

@@ -1,7 +1,7 @@
 import { positionPhase } from "./phase.js";
 import { FastBoard as Chess } from "./fastBoard.js";
 import { fitSelfPlay } from "./selfPlay.js";
-import { treeSearch } from "./tree.js";
+import { treeSearch, predictTree } from "./tree.js";
 import { teacherPlan, applyTeacher } from "./autopilot.js";
 import { challenge } from "./challenge.js";
 import { preferCheckpoint } from "./learning74.js";
@@ -55,6 +55,12 @@ self.onmessage = async ({ data: net }) => {
         example.target = counts.map(([lan]) => Number(lan === move));
       }
     }
+    if(model.search799){
+      const chosen=board.moves({verbose:true}).find(m=>m.lan===move);
+      example.quiet=!chosen.captured && !chosen.promotion && !/[+#]/.test(chosen.san);
+      example.defense=board.inCheck();
+      example.predicted=predictTree(model,example).value;
+    }
     trace.push({
       ...example,
       fen,
@@ -83,7 +89,7 @@ self.onmessage = async ({ data: net }) => {
         : null;
   }
   if (autopilot) {
-    const plan = teacherPlan(trace, focus, model.search592, model.hybrid65, model.learn74);
+    const plan = teacherPlan(trace, focus, model.search592, model.hybrid65, model.learn74, model.search799);
     for (const [i, row] of plan.entries()) {
       if (paused) await paused;
       const { move, score } = await new Promise((resolve) => {

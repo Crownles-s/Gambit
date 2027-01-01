@@ -69,7 +69,7 @@ self.onmessage = async ({ data }) => {
         session.capture(speculation.root,speculation.line,context.identity);
       speculation.reset();
       const result = treeSearch(game, data.net, {
-        ...context, line:moves,
+        ...context, line:moves, childScores:data.childScores,
         style: data.style,
         neural,
         branch: data.branch,
