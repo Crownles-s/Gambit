@@ -9,6 +9,14 @@ Gambit is an independent chess project. Each license below applies to its named 
 - [chess.js 1.4.0](https://github.com/jhlywa/chess.js) by Jeff Hlywa and contributors handles rules, legal moves and PGN. [BSD 2-Clause](../public/licenses/chess-js.txt)
 - [fzstd 0.1.1](https://github.com/101arrowz/fzstd) by Arjun Barrett decodes Zstandard archives in the browser. [MIT](../public/licenses/fzstd.txt)
 
+## Jonathan 8.0 and Advanced Arena
+
+Jonathan’s 8.0 network uses ten million training positions from the [Lichess CC0 evaluation database](https://database.lichess.org/#evals). The 7.9.10 value network used one million positions. Gambit’s additional validation bank uses 1,536 held-out positions from the same source. Tactical examples come from [Lichess puzzles](https://database.lichess.org/#puzzles). Training used PyTorch and NumPy. See [the model guide](MODEL.md) for the local training workflow.
+
+Both releases use the [Stockfish network contributors’ CC0 auxiliary weights](https://github.com/official-stockfish/networks/blob/master/nn-37f18f62d772.nnue). The optional web inference path uses [ONNX Runtime Web](https://github.com/microsoft/onnxruntime) by Microsoft and contributors, with the [MIT license](../public/ort/LICENSE) and [third-party notices](../public/ort/ThirdPartyNotices.txt).
+
+Advanced Arena uses the Stockfish.js Lite engine credited above and the existing matched opening fixtures derived from the Lichess chess-openings catalogue. Gambit calculates relative performance ratings from game scores and uses Hoeffding’s inequality for the fixed-sample interval.
+
 ## Openings and training games
 
 - Jonathan 3.4 uses the January–March 2015 [Lichess rated archives](https://database.lichess.org/) for opening counts and the January–August selection for position sampling. The games are CC0. [Source counts](distill/sources.json) · [Teacher sample digest](distill/teacher.json). Stockfish 19 Lite produced the evaluations and moves locally. The 22 checkmate puzzles were selected from those positions using chess.js. Gambit’s [two-bishop solver](../tools/v34/bishops.cpp) generated the new table. The spatial model was trained in PyTorch and exported to a JavaScript evaluator and a WGSL convolution kernel.

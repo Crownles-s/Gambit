@@ -1,3 +1,4 @@
+import { storagePage } from "./storageSettings.js";
 import { asset } from "./assets.js";
 import { player, persist } from "./record.js";
 const $ = (id) => document.getElementById(id),
@@ -85,6 +86,7 @@ export function portrait(you, active, check, level) {
   return pic;
 }
 export function startCourt({
+  storageBusy,
   storage,
   sound: enabled,
   refresh,
@@ -202,6 +204,7 @@ export function startCourt({
   ];
   const tabs = [...$("prefTabs").children];
   function tab(n) {
+    if(n===pages.length)refreshStorage();
     tabs.forEach((b, i) => {
       b.setAttribute("aria-pressed", i === n);
       $("prefPages").children[i].hidden = n !== i;
@@ -268,6 +271,10 @@ export function startCourt({
       };
     });
   });
+  const storagePanel=document.createElement("section");
+  $("prefPages").append(storagePanel);
+  const refreshStorage=storagePage(storagePanel,storageBusy);
+  tabs[pages.length].onclick=()=>tab(pages.length);
   tab(0);
   tracks = [0, 1].map((i) => {
     const a = new Audio(asset("./audio/" + i + ".mp3"));
@@ -340,6 +347,7 @@ export function startCourt({
     $("exitFocus").hidden = !on;
   }
   function settings() {
+    if(!storagePanel.hidden)refreshStorage();
     $("pref-plume").value = player().plume || "Rose";
     $("prefHelp").textContent =
       "F11 fullscreen · P pause · F focus · S settings";

@@ -1,6 +1,14 @@
-# Gambit 6.7.0 · Windows 10/11 x64
+# Gambit 6.8.0 · Windows 10/11 x64
 
 Extract the entire Gambit_Desktop.zip folder. Open Gambit-Setup-x64.exe to install or update, or run Gambit-Windows-x64.exe directly. Both contain the same game, opening catalogue, local models and Stockfish 19 Lite. You only need one. The app is unsigned. If the window fails to open, check the [Microsoft Edge WebView2 Evergreen Runtime](https://developer.microsoft.com/microsoft-edge/webview2/) for x64. SHA256SUMS lists the file digests.
+
+## Storage and upgrades
+
+**Settings → Storage → Open storage folder** opens `%APPDATA%\GambitChess` in File Explorer. The Windows app exposes only this fixed directory. Browser and portable HTML sessions use their browser’s storage controls. Do not edit WebView2 profile files while Gambit is running.
+
+Storage estimates cover app records and exclude browser overhead. Player-specific categories include the game library, saved duel, learned corrections and Arena results. Shared categories include the active local network with rollback copies, training history, Forge data and preferences. Deleting a category prompts for confirmation and reloads the app. Export important PGNs and models first.
+
+The 6.8 Windows updater accepts verified payloads up to 64 MiB to accommodate both neural networks and the embedded offline workers. Older updaters with a 10 MiB limit need the new executable from the Windows package. Keep the existing profile directory when upgrading.
 
 ## Game controls
 

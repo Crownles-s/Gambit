@@ -69,7 +69,7 @@
       <button class="close" aria-label="Close"><i data-lucide="x"></i></button>
       <h2 id="prefTitle">Settings</h2>
       <div id="prefTabs" role="group" aria-label="Settings categories">
-        <button>Display</button><button>Board</button><button>Jonathan</button><button>Audio</button>
+        <button>Display</button><button>Board</button><button>Jonathan</button><button>Audio</button><button>Storage</button>
       </div>
       <div id="prefPages"></div>
       <small id="prefHelp">F11 fullscreen · P pause · F focus · S settings</small>
@@ -444,7 +444,11 @@
             ><span>Draws<b id="arenaDraws">0</b></span
             ><span>Stockfish<b id="arenaLosses">0</b></span>
           </div>
-          <div class="arenaFields">
+          <div id="arenaModes">
+            <button id="basicMode" aria-pressed="true">Quick match</button>
+            <button id="advancedMode" aria-pressed="false">Advanced Arena</button>
+          </div>
+          <div class="arenaFields" id="basicFields">
             <label>Jonathan’s Elo<select id="arenaJ"></select></label>
             <label>Stockfish Elo<select id="arenaSF"></select></label>
             <label
@@ -480,10 +484,42 @@
               </select></label
             >
           </div>
+          <div id="advancedFields" hidden>
+            <fieldset>
+              <legend>Jonathan</legend>
+              <div class="arenaFields">
+                <label>Version<select id="advVersion"><option value="hybrid80">8.0</option><option value="search7910">7.9.10</option></select></label>
+                <label>CPU workers<select id="advWorkers"></select></label>
+                <label>Simulations per worker<input type="number" id="advSims" min="1" max="32768" value="256" required></label>
+                <label>Move limit · ms<input type="number" id="advTime" min="20" max="60000" value="2000" required></label>
+              </div>
+            </fieldset>
+            <fieldset>
+              <legend>Stockfish 19 Lite</legend>
+              <div class="arenaFields">
+                <label>Target Elo<input type="number" id="advElo" min="1320" max="3190" value="2000" required></label>
+                <label>Move limit · ms<input type="number" id="advSFTime" min="20" max="60000" value="2000" required></label>
+                <label>Depth cap<input type="number" id="advDepth" min="0" max="99" value="18" required></label>
+                <label>Node cap<input type="number" id="advNodes" min="0" max="1000000000" value="0" required></label>
+              </div>
+              <small>Zero disables a depth or node cap. The first limit reached ends the search.</small>
+            </fieldset>
+            <fieldset>
+              <legend>Series</legend>
+              <div class="arenaFields">
+                <label>Games<input type="number" id="advCount" min="1" max="1000" value="100" required></label>
+                <label>Jonathan’s colour<select id="advColor"><option value="w">Alternate · White first</option><option value="b">Alternate · Black first</option><option value="white">Always White</option><option value="black">Always Black</option></select></label>
+                <label>Opening<select id="advOpening"><option value="random">Shuffled lines</option><option value="ordered">Ordered lines</option><option value="standard">Initial board</option></select></label>
+                <label>Playback<select id="advSpeed"><option value="0">No delay</option><option value="90">Fast</option><option value="450">Normal</option><option value="1000">Slow</option></select></label>
+              </div>
+              <small id="advSplit"></small>
+            </fieldset>
+          </div>
           <label class="arenaTeach"
             ><input id="arenaLearn" type="checkbox" checked /> Learn from
             unrestricted Stockfish</label
           >
+          <small id="advRules" hidden></small>
           <div id="arenaStatus" role="status">
             Set the two strengths and start a match.
           </div>
@@ -492,6 +528,16 @@
             ><button id="arenaStop" disabled>Stop</button>
           </div>
           <div role="status" id="estimate"></div>
+          <section id="advLive" hidden>
+            <div id="advSummary"></div>
+            <div id="advBar" role="meter" aria-label="White evaluation" aria-valuemin="0" aria-valuemax="100"><div></div></div>
+            <div id="advLine"></div>
+            <div id="advMetrics"></div>
+            <div id="advCurve"></div>
+            <small id="advInterval"></small>
+            <details><summary>Results by colour, opening and phase</summary><div id="advBreakdown"></div></details>
+          </section>
+          <details id="advPast"><summary>Benchmark history</summary><div id="advHistory"></div></details>
           <div id="arenaStats">0 moves studied · 0 corrections</div>
           <div id="arenaAdvice">Jonathan switches colors after each game.</div>
           <div class="lessonReceipt">
@@ -514,7 +560,7 @@
             </p>
             <p>
               A separate unrestricted search teaches Jonathan on his turns.
-              Lessons are saved as play proceeds. After a game, Forge keeps updates that improve the coach’s move scores without losing first choices. MCTS checks every fifth position separately before activating a local network. Watch-only and benchmarks never train. Closing stops the series. Games still in play at 200
+              Lessons are saved as play proceeds. After a game, Forge keeps updates that improve the coach’s move scores without losing first choices. MCTS checks every fifth position separately before activating a local network. Watch-only and benchmarks never train. Reopening Arena resumes a frozen advanced benchmark at its last completed game. Stop cancels recovery. Games still in play at 200
               half-moves are marked unfinished.
             </p>
             <button id="arenaDownload" disabled>Save series PGN</button>
@@ -1111,9 +1157,9 @@
         Closing the panel stops unfinished play.
       </p>
       <p>
-        <strong>Arena → Benchmark</strong> tests a fixed configuration in
-        color-reversed pairs. Its 95% interval is an estimate relative to the
-        selected Stockfish preset.
+        <strong>Arena → Advanced Arena</strong> lets you set each engine’s search limits.
+        Turn off learning for estimates relative to the selected Stockfish target.
+        Alternate colours to rate only complete opening pairs.
       </p>
       <p>
         Choose Arena to watch Jonathan face Stockfish. Pick their strengths
@@ -1165,7 +1211,7 @@
     <dialog id="about">
       <button class="close" aria-label="Close"><i data-lucide="x"></i></button>
       <h2>Knight of the Board</h2>
-      <small class="eyebrow">Gambit · 6.7.0</small>
+      <small class="eyebrow">Gambit · 6.8.0</small>
       <p>
         Jonathan’s spatial policy learned from historical games, engine
         self-play and 21,639

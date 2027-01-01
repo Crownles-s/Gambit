@@ -62,6 +62,14 @@ func launch(file, dir string) {
 	}
 	defer w.Destroy()
 	w.Bind("gambitFullscreen", displayMode(uintptr(w.Window())))
+	// Expose only the application directory, never a path supplied by web content.
+	w.Bind("gambitOpenStorage", func() error {
+		cmd := exec.Command(filepath.Join(os.Getenv("SystemRoot"), "explorer.exe"), dir)
+		if err := cmd.Start(); err != nil {
+			return err
+		}
+		return cmd.Process.Release()
+	})
 	u := url.URL{Scheme: "file", Path: "/" + filepath.ToSlash(file)}
 	lib := &library{root: filepath.Join(dir, "Syzygy")}
 	if err := lib.install(); err == nil {

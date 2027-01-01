@@ -144,10 +144,10 @@ export function setupStudio({
       const box = card(
         "Arena · Jonathan vs Stockfish",
         "Estimated strength",
-        "Completed pairs · latest first",
+        "Completed benchmarks · latest first",
       );
       for (const row of ratings.slice(0, 6)) {
-        if (!Number.isInteger(row?.pairs)) continue;
+        if (!Number.isInteger(row?.pairs) || !row.pairs) continue;
         const value =
           row.elo == null ? percent(row.score, 1) + " score" : row.elo + " Elo";
         box.append(

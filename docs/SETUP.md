@@ -1,4 +1,4 @@
-# Set up Gambit 6.7.0
+# Set up Gambit 6.8.0
 
 [Player’s guide](PLAY.md) · [Build and verify](#3-verify-and-build) · [Multiplayer](#private-rooms) · [GitHub](#4-upload-the-one-repository) · [Python](#6-optional-python-and-notebook-setup) · [Troubleshooting](#troubleshooting)
 
@@ -151,7 +151,7 @@ Run `npm run desktop` after building with Node 24 and Go 1.24. The generated app
 
 ### Release checks
 
-Run `npm test`, `npm run build` and `node tools/check_size.js`. The size check flags a portable file over 7 MiB or missing embedded assets. For the focused browser checks install Playwright with `python -m pip install playwright` and `python -m playwright install chromium`. Keep `npm start` running in another terminal and run `python tools/check_ui.py --server http://127.0.0.1:4173/`. The test controls Jonathan’s reply timing, exercises the actual board input and checks branch evaluation with Stockfish.
+Run `npm test`, `npm run build` and `node tools/check_size.js`. The size check flags a portable file over 64 MiB or missing embedded assets. For the focused browser checks install Playwright with `python -m pip install playwright` and `python -m playwright install chromium`. Keep `npm start` running in another terminal and run `python tools/check_ui.py --server http://127.0.0.1:4173/`. The test controls Jonathan’s reply timing, exercises the actual board input and checks branch evaluation with Stockfish.
 
 The release workflow runs on a pushed tag beginning with v. After tests pass it prepares a GitHub release draft with Windows builds and an updater payload. Review the draft before publishing. Pushing a branch alone does not create a release.
 

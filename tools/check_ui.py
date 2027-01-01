@@ -17,6 +17,19 @@ with sync_playwright() as pw:
   p.goto(url)
   return p
  p=fresh()
+ p.click("#optionsGame")
+ p.click("#prefTabs button:last-child")
+ assert p.is_disabled("#openStorage")
+ p.click("#preferences .close")
+ p.click("#openArena")
+ p.click("#advancedMode")
+ for key,value in {"Time":"100","SFTime":"100","Count":"2","Depth":"3","Sims":"32"}.items():
+  p.fill("#adv"+key,value)
+ p.click("#arenaRun")
+ p.wait_for_function("document.querySelector('#advMetrics').innerText.includes('Stockfish')")
+ p.click("#arenaStop")
+ assert p.evaluate("localStorage.getItem('vg-advanced')") is None
+ p.click("#arena .close")
  p.evaluate('''()=>{
  const send=Worker.prototype.postMessage;
  Worker.prototype.postMessage=function(data,...rest){

@@ -25,6 +25,8 @@ def package(destination):
             out.write(file, file.name)
         out.writestr("SHA256SUMS", "".join(sums))
         out.write("docs/DESKTOP.md", "START-HERE.txt")
+        out.write("docs/PLAY.md", "PLAY.md")
+        out.write("public/notices.txt", "NOTICES.txt")
         for folder in ("desktop/licenses", "public/licenses"):
             for file in sorted(Path(folder).glob("*.txt")):
                 out.write(file, "licenses/" + file.name)

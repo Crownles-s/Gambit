@@ -1,7 +1,16 @@
+import {
+  advancedControls,
+  startAdvanced,
+  clearAdvanced,
+  resumeAdvanced,
+  historyView,
+} from "./arenaDesk.js";
+import { sideAt, paired as isPaired } from "./advanced.js";
+import { positionPhase } from "./phase.js";
 import { scope } from "./record.js";
 import { localTable } from "./syzygy.js";
 import { studyGame } from "./apprentice.js";
-import {ledger} from "./arenaLedger.js";
+import { ledger } from "./arenaLedger.js";
 import fixtures from "../docs/v491/fixtures.json";
 import { describe, estimate } from "./benchmark.js";
 import { treeSearch } from "./tree.js";
@@ -46,6 +55,7 @@ const controls = [
   "arenaLearn",
 ];
 export function setupArena({
+  EngineWorker,
   database,
   lessons,
   remember,
@@ -59,13 +69,39 @@ export function setupArena({
     status = el("arenaStatus"),
     advice = el("arenaAdvice"),
     stop = el("arenaStop");
-  const recordGame=ledger();
+  const recordGame = ledger();
   options(el("arenaJ"), 1200, true, true);
   el("arenaJ").add(new Option("MCTS", "tree"));
   options(el("arenaSF"), 800, false);
-  const testing = () => el("arenaGames").value.startsWith("test");
+  let custom = false,
+    quickLearning = true,
+    advancedLearning = false;
+  const desk = advancedControls(currentNet);
+  desk.sync(currentNet());
+  function mode(next) {
+    if (session) return;
+    if (custom) advancedLearning = el("arenaLearn").checked;
+    else quickLearning = el("arenaLearn").checked;
+    custom = next;
+    el("basicFields").hidden = custom;
+    el("advancedFields").hidden = el("advRules").hidden = !custom;
+    el("advLive").hidden = true;
+    el("basicMode").setAttribute("aria-pressed", String(!custom));
+    el("advancedMode").setAttribute("aria-pressed", String(custom));
+    el("arenaLearn").checked = custom ? advancedLearning : quickLearning;
+    el("estimate").textContent = "";
+    desk.sync();
+    buttons();
+  }
+  el("advancedMode").onclick = () => mode(true);
+  el("basicMode").onclick = () => mode(false);
+  const testing = () => !custom && el("arenaGames").value.startsWith("test");
   let savedSettings;
   function configure() {
+    if (custom) {
+      el("arenaLearn").disabled = !!session;
+      return;
+    }
     const test = testing();
     for (const opt of el("arenaSF").options)
       opt.disabled = test && !(Number(opt.value) >= 1320);
@@ -122,6 +158,8 @@ export function setupArena({
     img.alt = color === "w" ? "White" : "Black";
     const level = document.createElement("small");
     level.textContent = ratingLabel(jon ? gameJ : gameSF, jon);
+    if (jon && session?.advanced)
+      level.textContent = el("advVersion").selectedOptions[0].textContent;
     node.replaceChildren(img, name(color), level);
     node.classList.toggle(
       "active",
@@ -152,7 +190,10 @@ export function setupArena({
           { transform: "none" },
         ],
         {
-          duration: Math.min(210, Number(el("arenaSpeed").value) * 0.75),
+          duration: Math.min(
+            210,
+            Number(el(custom ? "advSpeed" : "arenaSpeed").value) * 0.75,
+          ),
           easing: "ease-out",
         },
       );
@@ -171,7 +212,11 @@ export function setupArena({
   }
   function buttons() {
     dialog.querySelector(".arenaPanel").classList.toggle("running", !!session);
-    for (const id of controls) el(id).disabled = !!session;
+    for (const id of [...controls, "basicMode", "advancedMode"])
+      el(id).disabled = !!session;
+    el("advancedFields").hidden = !custom || !!session;
+    for (const input of el("advancedFields").querySelectorAll("input,select"))
+      input.disabled = !!session;
     configure();
     run.textContent = session
       ? session.paused
@@ -197,17 +242,36 @@ export function setupArena({
       : "Watch only · no training";
   }
   function resetBoard(n) {
-    gameJ = el("arenaJ").value;
-    gameSF = el("arenaSF").value;
+    const a = session?.advanced;
+    gameJ = a ? "tree" : el("arenaJ").value;
+    gameSF = a ? String(a.c.Elo) : el("arenaSF").value;
     board = new Chess();
     log = [];
     last = null;
     paired = false;
     side = el("arenaSide").value;
     if (n % 2) side = side === "w" ? "b" : "w";
-    if (el("arenaStart").value === "varied") {
+    if (a) {
+      side = sideAt(a.c, n);
+      session.opening = "Starting position";
+      if (a.c.Opening !== "standard") {
+        const [eco, name, moves] = fixtures[a.order[n]];
+        session.opening = eco + " · " + name;
+        for (const san of moves
+          .replace(/\d+\.\s*/g, "")
+          .trim()
+          .split(/\s+/)) {
+          last = board.move(san);
+          log.push(last.san);
+        }
+      }
+      board.setHeader("Opening", session.opening);
+      board.setHeader("JonathanVersion", a.c.Version);
+      if (isPaired(a.c))
+        board.setHeader("BenchmarkPair", String(1 + Math.floor(n / 2)));
+    } else if (el("arenaStart").value === "varied") {
       if (session?.test && n % 2 === 0)
-        session.line = fixtures[n/2][2].replace(/\d+\.\s*/g,"").trim();
+        session.line = fixtures[n / 2][2].replace(/\d+\.\s*/g, "").trim();
       for (const san of (
         session?.line || lines[Math.floor(n / 2) % lines.length]
       ).split(" ")) {
@@ -220,9 +284,9 @@ export function setupArena({
     board.setHeader(
       "Event",
       "Gambit Arena " +
-        ratingLabel(el("arenaJ").value) +
+        ratingLabel(gameJ) +
         " vs " +
-        ratingLabel(el("arenaSF").value, false),
+        ratingLabel(gameSF, false),
     );
     board.setHeader("Round", String(n + 1));
     board.setHeader("Result", "*");
@@ -231,6 +295,7 @@ export function setupArena({
   function halt(message) {
     const s = session;
     session = null;
+    s?.advanced?.close();
     s?.engine?.close();
     s?.coach?.close();
     status.textContent = message;
@@ -244,7 +309,9 @@ export function setupArena({
     const best = await s.coach.search(board, { nodes: 16000 });
     if (!(await active(s))) return;
     const legal = board.moves({ verbose: true });
-    let correction = false, lossCp=0, mateError=false;
+    let correction = false,
+      lossCp = 0,
+      mateError = false;
     if (best.move !== choice) {
       const actual = await s.coach.search(board, {
         nodes: 11000,
@@ -253,8 +320,9 @@ export function setupArena({
       if (!(await active(s))) return;
       correction = shouldOverride(best.score, actual.score);
       if (correction) {
-        mateError=best.score.type==="mate" || actual.score.type==="mate";
-        if(!mateError)lossCp=Math.max(0,best.score.value-actual.score.value);
+        mateError = best.score.type === "mate" || actual.score.type === "mate";
+        if (!mateError)
+          lossCp = Math.max(0, best.score.value - actual.score.value);
       }
     }
     const target = legal.find((m) => m.lan === best.move);
@@ -265,11 +333,12 @@ export function setupArena({
       s.metrics.learned++;
       recordPoint(s.metrics);
     }
-    s.examples.push({fen:board.fen(),target:best.move,score:best.score});
+    s.examples.push({ fen: board.fen(), target: best.move, score: best.score });
     const retained = remember(board, {
       ...best,
       correction,
-      lossCp, mateError,
+      lossCp,
+      mateError,
       replaces: correction ? choice : undefined,
     });
     s.taught++;
@@ -280,37 +349,89 @@ export function setupArena({
       : best.move === choice
         ? "Coach agrees with " + san
         : "Played " + san + " · Coach line " + target.san;
-    if(correction&&retained){
-      s.example=board.moveNumber()+". "+san+" → "+target.san+" · depth "+best.depth;
-      el("lastLesson").textContent="Saved correction · "+s.example;
+    if (correction && retained) {
+      s.example =
+        board.moveNumber() +
+        ". " +
+        san +
+        " → " +
+        target.san +
+        " · depth " +
+        best.depth;
+      el("lastLesson").textContent = "Saved correction · " + s.example;
     }
     show(s);
   }
   // Only fixed, paired Stockfish runs can resume. A partial pair is replayed.
-  const runKey=scope("vg-arena-pairs");
-  const netID=net=>JSON.stringify([!!net.hybrid80,net.games,net.coached,net.trunk,net.value,net.policy,net.blocks]);
-  function forgetRun(){
-    try{localStorage.removeItem(runKey)}catch{}
+  const runKey = scope("vg-arena-pairs");
+  const netID = (net) =>
+    JSON.stringify([
+      !!net.hybrid80,
+      net.games,
+      net.coached,
+      net.trunk,
+      net.value,
+      net.policy,
+      net.blocks,
+    ]);
+  function forgetRun() {
+    try {
+      localStorage.removeItem(runKey);
+    } catch {}
   }
-  function interrupted(){
-    try{
-      const saved=JSON.parse(localStorage.getItem(runKey));
-      const size={test:20,test100:100,test500:500}[saved?.series];
-      if(!size || !Number.isInteger(saved.next) || saved.next<2 || saved.next>=size ||
-        saved.next%2 || saved.archive.length!==saved.next ||
-        ![saved.wins,saved.draws,saved.losses,saved.unfinished].every(n=>Number.isInteger(n)&&n>=0) ||
-        saved.wins+saved.losses+saved.draws+saved.unfinished!==saved.next ||
-        !saved.archive.every(g=>typeof g==="string") ||
-        saved.next!==2*(saved.sample.length+saved.skipped) ||
-        saved.model!==netID(currentNet()) || !Number.isInteger(saved.skipped) ||
-        saved.skipped<0 || !saved.sample.every(x=>Number.isFinite(x)&&x>=0&&x<=1))return;
-      for(const [id,value] of Object.entries({arenaJ:saved.j,arenaSF:saved.initial,arenaSide:saved.color,arenaGames:saved.series}))
-        if(![...el(id).options].some(opt=>opt.value===value))return;
+  function interrupted() {
+    try {
+      const saved = JSON.parse(localStorage.getItem(runKey));
+      const size = { test: 20, test100: 100, test500: 500 }[saved?.series];
+      if (
+        !size ||
+        !Number.isInteger(saved.next) ||
+        saved.next < 2 ||
+        saved.next >= size ||
+        saved.next % 2 ||
+        saved.archive.length !== saved.next ||
+        ![saved.wins, saved.draws, saved.losses, saved.unfinished].every(
+          (n) => Number.isInteger(n) && n >= 0,
+        ) ||
+        saved.wins + saved.losses + saved.draws + saved.unfinished !==
+          saved.next ||
+        !saved.archive.every((g) => typeof g === "string") ||
+        saved.next !== 2 * (saved.sample.length + saved.skipped) ||
+        saved.model !== netID(currentNet()) ||
+        !Number.isInteger(saved.skipped) ||
+        saved.skipped < 0 ||
+        !saved.sample.every((x) => Number.isFinite(x) && x >= 0 && x <= 1)
+      )
+        return;
+      for (const [id, value] of Object.entries({
+        arenaJ: saved.j,
+        arenaSF: saved.initial,
+        arenaSide: saved.color,
+        arenaGames: saved.series,
+      }))
+        if (![...el(id).options].some((opt) => opt.value === value)) return;
       return saved;
-    }catch{}
+    } catch {}
   }
   async function play(resume) {
+    let advanced;
+    if (custom) {
+      try {
+        advanced = startAdvanced({
+          resume,
+          size: fixtures.length,
+          currentNet,
+          EngineWorker,
+          learn: el("arenaLearn").checked,
+        });
+      } catch (error) {
+        status.textContent = error.message;
+        return;
+      }
+      el("advLive").hidden = false;
+    }
     const s = (session = {
+      advanced,
       test: testing(),
       sample: [],
       skipped: 0,
@@ -323,30 +444,69 @@ export function setupArena({
       learn: !testing() && el("arenaLearn").checked,
       paused: false,
     });
-    if(resume)for(const k of ["sample","skipped","wins","draws","losses","unfinished"])s[k]=resume[k];
-    const j = el("arenaJ").value,
-      initial = el("arenaSF").value,
-      series = el("arenaGames").value,
+    if (advanced) {
+      for (const { point } of advanced.games)
+        s[
+          point == null
+            ? "unfinished"
+            : point === 1
+              ? "wins"
+              : point === 0
+                ? "losses"
+                : "draws"
+        ]++;
+    } else if (resume)
+      for (const k of [
+        "sample",
+        "skipped",
+        "wins",
+        "draws",
+        "losses",
+        "unfinished",
+      ])
+        s[k] = resume[k];
+    const j = advanced ? "tree" : el("arenaJ").value,
+      initial = advanced ? String(advanced.c.Elo) : el("arenaSF").value,
+      series = advanced ? "custom" : el("arenaGames").value,
       ladder = ratings.map(String).slice(ratings.map(String).indexOf(initial)),
-      count = s.test
-        ? series === "test"
-          ? 20
-          : series==="test500"?500:100
-        : series === "ladder"
-          ? ladder.length
-          : Number(series);
+      count = advanced
+        ? advanced.c.Count
+        : s.test
+          ? series === "test"
+            ? 20
+            : series === "test500"
+              ? 500
+              : 100
+          : series === "ladder"
+            ? ladder.length
+            : Number(series);
     if (s.test)
-      el("estimate").textContent = describe(s.sample, Number(initial), false, s.skipped);
-    else el("estimate").textContent = "";
+      el("estimate").textContent = describe(
+        s.sample,
+        Number(initial),
+        false,
+        s.skipped,
+      );
+    else if (!advanced) el("estimate").textContent = "";
     s.update = s.learn && database.canLearn();
-    s.treeLearn=s.learn&&j==="tree"&&currentNet.mayTrain();
-    s.reused=0;
-    s.fixedNet=currentNet();
-    el("lastLesson").textContent="";
-    el("gameGain").textContent=s.learn?"Waiting for a finished game…":"Learning off · weights fixed";
+    s.treeLearn =
+      s.learn &&
+      j === "tree" &&
+      currentNet.mayTrain() &&
+      (!advanced || advanced.net === currentNet());
+    s.reused = 0;
+    s.fixedNet = advanced?.net ?? currentNet();
+    el("lastLesson").textContent = "";
+    el("gameGain").textContent = s.learn
+      ? "Waiting for a finished game…"
+      : "Learning off · weights fixed";
     archive = resume?.archive || [];
-    flip = el("arenaSide").value === "b";
-    resetBoard(0);
+    flip = advanced
+      ? sideAt(advanced.c, 0) === "b"
+      : el("arenaSide").value === "b";
+    const first = advanced?.games.length ?? resume?.next ?? 0;
+    resetBoard(first);
+    if (advanced) advanced.save(archive);
     show(s);
     buttons();
     dialog.scrollTop = 0;
@@ -354,9 +514,16 @@ export function setupArena({
     advice.textContent =
       s.learn && !s.update
         ? "Forge unavailable · position lessons only"
-        : "Jonathan alternates colors between games.";
+        : advanced
+          ? s.learn
+            ? "Learning active · " +
+              (s.treeLearn
+                ? "network updates enabled"
+                : "Forge and position lessons only")
+            : "Weights fixed · 200-ply cap"
+          : "Jonathan alternates colors between games.";
     try {
-      s.policy = await model(database.rows());
+      if (!advanced || s.learn) s.policy = await model(database.rows());
       if (session !== s) return;
       const full =
         (initial === "max" || series === "ladder" || j === "max") &&
@@ -376,12 +543,13 @@ export function setupArena({
         await s.coach.init();
       }
       if (!(await active(s))) return;
-      for (let n = resume?.next || 0; !count || n < count; n++) {
+      for (let n = first; !count || n < count; n++) {
         const sf = series === "ladder" ? ladder[n] : initial;
-        el("arenaSF").value = sf;
-        if (n) resetBoard(n);
-        if (s.test) s.engine.send("ucinewgame");
+        if (!advanced) el("arenaSF").value = sf;
+        if (n !== first) resetBoard(n);
+        if (s.test || advanced) s.engine.send("ucinewgame");
         const started = performance.now();
+        s.pausedMs = 0;
         s.metrics = {
           arena: true,
           files: [
@@ -396,42 +564,79 @@ export function setupArena({
           hits: 0,
           loss: 0,
         };
-        s.examples=[];s.example="";
-        const oldCorrections=s.corrections,oldReused=s.reused;
+        s.examples = [];
+        s.example = "";
+        const oldCorrections = s.corrections,
+          oldReused = s.reused;
         const before = s.taught;
         const title = "Game " + (n + 1) + (count ? " / " + count : "") + " · ";
         while (!board.isGameOver() && log.length < 200) {
           if (!(await active(s))) return;
           status.textContent = title + name(board.turn()) + " thinking";
           const mine = board.turn() === side;
-          const useLessons = mine && !s.test && j === "tree";
+          const useLessons =
+            mine && !s.test && (!advanced || s.learn) && j === "tree";
           const tb = useLessons ? await localTable(board) : null;
           if (session !== s) return;
-          const net = mine && j === "tree" ? (s.test ? s.fixedNet : currentNet()) : null;
-          const search = () => endingMove(board) || treeSearch(board, net, {
-            policy: s.policy,
-            simulations: 90,
-            ms: 400,
-          });
-          const verified = !tb && net?.search50 ? search() : null;
-          const correction = useLessons && !tb && !verified?.mate &&
-            lessons.correction(board, verified?.refuted);
-          const move = tb ? tb.uci : correction ? correction :
+          const net =
             mine && j === "tree"
-              ? (verified || search()).move
-              : mine
-                ? await jonathanMove(
-                    board,
-                    s.policy,
-                    s.test ? null : lessons.lookup(board),
-                    j,
-                    s.engine,
-                  )
-                : await rivalMove(board, s.engine, sf);
+              ? s.test || (advanced && !s.treeLearn)
+                ? s.fixedNet
+                : currentNet()
+              : null;
+          const search = () =>
+            endingMove(board) ||
+            treeSearch(board, net, {
+              policy: s.policy,
+              simulations: 90,
+              ms: 400,
+            });
+          const advancedMove =
+            advanced && !tb
+              ? await advanced.move(
+                  board,
+                  mine,
+                  s.engine,
+                  net,
+                  s.learn && mine && !s.profileSent
+                    ? { rows: s.policy.snapshot() }
+                    : undefined,
+                )
+              : null;
+          if (advancedMove && mine) s.profileSent = true;
+          if (session !== s) return;
+          const verified = !advanced && !tb && net?.search50 ? search() : null;
+          const correction =
+            useLessons &&
+            !tb &&
+            !verified?.mate &&
+            lessons.correction(board, verified?.refuted);
+          const move = tb
+            ? tb.uci
+            : correction
+              ? correction
+              : advancedMove
+                ? advancedMove
+                : mine && j === "tree"
+                  ? (verified || search()).move
+                  : mine
+                    ? await jonathanMove(
+                        board,
+                        s.policy,
+                        s.test ? null : lessons.lookup(board),
+                        j,
+                        s.engine,
+                      )
+                    : await rivalMove(board, s.engine, sf);
           if (!(await active(s))) return;
-          if(correction&&move===correction){
-             s.reused++;
-             el("lastLesson").textContent="Recalled a saved correction · "+move+" · "+s.reused+" reused this series";
+          if (correction && move === correction) {
+            s.reused++;
+            el("lastLesson").textContent =
+              "Recalled a saved correction · " +
+              move +
+              " · " +
+              s.reused +
+              " reused this series";
           }
           if (mine && s.learn) {
             status.textContent = title + "Checking Jonathan’s move";
@@ -442,7 +647,7 @@ export function setupArena({
           log.push(last.san);
           render();
           status.textContent = title + name(last.color) + " played " + last.san;
-          await wait(Number(el("arenaSpeed").value));
+          await wait(Number(el(custom ? "advSpeed" : "arenaSpeed").value));
         }
         if (!(await active(s))) return;
         const mate = board.isCheckmate(),
@@ -482,23 +687,63 @@ export function setupArena({
         }
         board.setHeader("Result", score);
         archive.push(board.pgn());
-        if(s.test && n%2){
-          const {sample,skipped,wins,draws,losses,unfinished}=s;
-          try{
-            if(n+1<count){
-              localStorage.setItem(runKey,JSON.stringify({initial,j,series,color:el("arenaSide").value,
-                sample,skipped,wins,draws,losses,unfinished,next:n+1,archive,model:netID(s.fixedNet)}));
-            }else{
+        if (advanced) {
+          advanced.finish(
+            {
+              point: draw ? 0.5 : mate ? Number(victor === "Jonathan") : null,
+              side,
+              phase: positionPhase(board.fen()),
+              opening: s.opening,
+              duration: performance.now() - started - s.pausedMs,
+            },
+            archive,
+          );
+          s.profileSent = false;
+        }
+        if (s.test && n % 2) {
+          const { sample, skipped, wins, draws, losses, unfinished } = s;
+          try {
+            if (n + 1 < count) {
+              localStorage.setItem(
+                runKey,
+                JSON.stringify({
+                  initial,
+                  j,
+                  series,
+                  color: el("arenaSide").value,
+                  sample,
+                  skipped,
+                  wins,
+                  draws,
+                  losses,
+                  unfinished,
+                  next: n + 1,
+                  archive,
+                  model: netID(s.fixedNet),
+                }),
+              );
+            } else {
               forgetRun();
-              const result=estimate(sample,Number(initial));
-              if(result && j==="tree"){
-                const key=scope("vg-arena-ratings");
-                const history=JSON.parse(localStorage.getItem(key)||"[]");
-                const row={...result,time:Date.now(),opponent:initial,version:s.fixedNet.hybrid80?"8.0":"7.9.10"};
-                localStorage.setItem(key,JSON.stringify([row,...history].slice(0,30)));
+              const result = estimate(sample, Number(initial));
+              if (result && j === "tree") {
+                const key = scope("vg-arena-ratings");
+                const history = JSON.parse(localStorage.getItem(key) || "[]");
+                const row = {
+                  ...result,
+                  time: Date.now(),
+                  opponent: initial,
+                  version: s.fixedNet.hybrid80 ? "8.0" : "7.9.10",
+                };
+                localStorage.setItem(
+                  key,
+                  JSON.stringify([row, ...history].slice(0, 30)),
+                );
               }
             }
-          }catch{advice.textContent="Storage unavailable · Arena progress is in memory only."}
+          } catch {
+            advice.textContent =
+              "Storage unavailable · Arena progress is in memory only.";
+          }
         }
         paired = true;
         show(s);
@@ -509,31 +754,65 @@ export function setupArena({
             : "Unfinished · move limit";
         status.textContent = title + outcome;
         if (s.learn && s.taught > before) {
-          status.textContent=title+"Checking what Jonathan learned…";
-          const result=await studyGame(s.examples,s.update?s.policy:null,s.treeLearn?currentNet():null,()=>active(s));
-          if(!result||!(await active(s)))return;
-          let message=[];
-          if(result.weights){
-            const durable=await database.saveArena(result.weights,{
-              ...s.metrics,result:outcome,ms:performance.now()-started,finished:Date.now()
+          status.textContent = title + "Checking what Jonathan learned…";
+          const result = await studyGame(
+            s.examples,
+            s.update ? s.policy : null,
+            s.treeLearn ? currentNet() : null,
+            () => active(s),
+          );
+          if (!result || !(await active(s))) return;
+          let message = [];
+          if (result.weights) {
+            const durable = await database.saveArena(result.weights, {
+              ...s.metrics,
+              result: outcome,
+              ms: performance.now() - started,
+              finished: Date.now(),
             });
-            if(session!==s)return;
+            if (session !== s) return;
             s.policy.reset(result.weights);
-            message.push(durable?"Forge saved":"Forge active for this session");
-          }else if(result.forge)message.push("Forge unchanged");
+            message.push(
+              durable ? "Forge saved" : "Forge active for this session",
+            );
+          } else if (result.forge) message.push("Forge unchanged");
           else message.push("Forge unavailable");
-          if(s.treeLearn){
-            if(result.network){
-              result.tree.accepted=currentNet.promote(result.network);
-              message.push(result.tree.accepted?"Local MCTS activated":"Update declined or save unavailable");
-            }else message.push(result.tree?"MCTS unchanged":"MCTS needs 10 positions");
-          }else if(j==="tree")message.push("Select My local training to continue that model");
-          const note=(s.taught-before)+" studied · "+(s.corrections-oldCorrections)+" corrections · "+(s.reused-oldReused)+" reused · "+ message.join(" · ");
-          recordGame({title:ratingLabel(j)+" vs "+ratingLabel(sf,false),outcome,note,example:s.example,tree:result.tree,forge:result.forge});
-          advice.textContent=message.join(" · ");
-          status.textContent=title+outcome;
+          if (s.treeLearn) {
+            if (result.network) {
+              result.tree.accepted = currentNet.promote(result.network);
+              message.push(
+                result.tree.accepted
+                  ? "Local MCTS activated"
+                  : "Update declined or save unavailable",
+              );
+            } else
+              message.push(
+                result.tree ? "MCTS unchanged" : "MCTS needs 10 positions",
+              );
+          } else if (j === "tree")
+            message.push("Select My local training to continue that model");
+          const note =
+            s.taught -
+            before +
+            " studied · " +
+            (s.corrections - oldCorrections) +
+            " corrections · " +
+            (s.reused - oldReused) +
+            " reused · " +
+            message.join(" · ");
+          recordGame({
+            title: ratingLabel(j) + " vs " + ratingLabel(sf, false),
+            outcome,
+            note,
+            example: s.example,
+            tree: result.tree,
+            forge: result.forge,
+          });
+          advice.textContent = message.join(" · ");
+          status.textContent = title + outcome;
         }
         if (count && n + 1 === count) {
+          historyView();
           halt(
             title +
               outcome +
@@ -541,7 +820,12 @@ export function setupArena({
           );
           return;
         }
-        await wait(Math.max(300, Number(el("arenaSpeed").value) * 2));
+        await wait(
+          Math.max(
+            300,
+            Number(el(custom ? "advSpeed" : "arenaSpeed").value) * 2,
+          ),
+        );
         if (!(await active(s))) return;
       }
     } catch (e) {
@@ -550,6 +834,9 @@ export function setupArena({
   }
   run.onclick = () => {
     if (session) {
+      if (session.paused)
+        session.pausedMs += performance.now() - session.pausedAt;
+      else session.pausedAt = performance.now();
       session.paused = !session.paused;
       status.textContent = session.paused
         ? "Paused · " + log.length + " half-moves"
@@ -561,12 +848,19 @@ export function setupArena({
       status.textContent = "Finish or pause the other training session first.";
       return;
     }
-    forgetRun();
+    if (!custom) forgetRun();
     play();
   };
-  stop.onclick = () => {forgetRun();halt("Stopped · completed games and saved lessons kept.")};
+  stop.onclick = () => {
+    if (session?.advanced) clearAdvanced();
+    else forgetRun();
+    halt("Stopped · completed games and saved lessons kept.");
+  };
   dialog.addEventListener("close", () => {
-    if(session){forgetRun();halt("Stopped · saved lessons kept.")}
+    if (session) {
+      if (!session.advanced) forgetRun();
+      halt("Stopped · saved lessons kept.");
+    }
   });
   el("arenaFlip").onclick = () => {
     flip = !flip;
@@ -594,15 +888,25 @@ export function setupArena({
     a.click();
     setTimeout(() => URL.revokeObjectURL(a.href), 15000);
   };
-  el("quickCoach").onclick=()=>{
-    if(!available()){el("trainingRecord").textContent="Finish the active training job before starting Arena.";return}
-    el("arenaGames").value="5";
+  let quickStart = false;
+  el("quickCoach").onclick = () => {
+    if (!available()) {
+      el("trainingRecord").textContent =
+        "Finish the active training job before starting Arena.";
+      return;
+    }
+    mode(false);
+    el("arenaGames").value = "5";
     configure();
-    el("arenaJ").value="tree";el("arenaSF").value="1400";
-    el("arenaSpeed").value="90";el("arenaStart").value="varied";
-    el("arenaLearn").checked=true;
+    el("arenaJ").value = "tree";
+    el("arenaSF").value = "1400";
+    el("arenaSpeed").value = "90";
+    el("arenaStart").value = "varied";
+    el("arenaLearn").checked = true;
+    quickStart = true;
     el("trainArena").click();
-    if(dialog.open)run.click();
+    quickStart = false;
+    if (dialog.open && !session) run.click();
   };
   el("trainArena").onclick = el("openArena").onclick = () => {
     if (el("training").open) {
@@ -617,12 +921,23 @@ export function setupArena({
     buttons();
     dialog.showModal();
     dialog.scrollTop = 0;
-    const resume=interrupted();
-    if(resume && !session && available()){
-      el("arenaGames").value=resume.series;
-      el("arenaJ").value=resume.j;
-      el("arenaSide").value=resume.color;
-      el("arenaSF").value=resume.initial;
+    historyView();
+    desk.sync();
+    if (quickStart) return;
+    const restart = resumeAdvanced(fixtures.length, currentNet);
+    if (restart && !session && available()) {
+      mode(true);
+      desk.load(restart.config);
+      play(restart);
+      return;
+    }
+    const resume = interrupted();
+    if (resume && !session && available()) {
+      mode(false);
+      el("arenaGames").value = resume.series;
+      el("arenaJ").value = resume.j;
+      el("arenaSide").value = resume.color;
+      el("arenaSF").value = resume.initial;
       configure();
       play(resume);
     }

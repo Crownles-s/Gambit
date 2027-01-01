@@ -15,7 +15,10 @@ import (
 	"time"
 )
 
-var version = "6.7.0"
+var version = "6.8.0"
+
+const maxPortableBytes = 64 << 20
+
 var repository = regexp.MustCompile(`^[a-zA-Z0-9][a-zA-Z0-9-]*/[a-zA-Z0-9][a-zA-Z0-9_.-]*$`)
 var semver = regexp.MustCompile(`^(0|[1-9][0-9]{0,5})\.(0|[1-9][0-9]{0,5})\.(0|[1-9][0-9]{0,5})$`)
 
@@ -49,7 +52,11 @@ func (e edition) valid(data []byte) bool {
 	return newer(e.Version, version) && e.Digest == fmt.Sprintf("sha256:%x", sha256.Sum256(data)) && bytes.Contains(data, []byte("window.gambitFiles=")) && bytes.Contains(data, []byte("Gambit · "+e.Version+"<"))
 }
 func retrieve(url string, limit int64) ([]byte, error) {
-	c := http.Client{Timeout: 5 * time.Second, CheckRedirect: func(req *http.Request, via []*http.Request) error {
+	timeout := 5 * time.Second
+	if limit == maxPortableBytes {
+		timeout = 30 * time.Second
+	}
+	c := http.Client{Timeout: timeout, CheckRedirect: func(req *http.Request, via []*http.Request) error {
 		if len(via) > 3 || req.URL.Scheme != "https" || req.URL.Host != "release-assets.githubusercontent.com" {
 			return http.ErrUseLastResponse
 		}
@@ -118,7 +125,7 @@ func updated(dir string, get func(string, int64) ([]byte, error)) []byte {
 			continue
 		}
 		e := edition{repo, next, a.Digest, alternate}
-		data, err := get("https://github.com/"+repo+"/releases/"+release.Tag+"/download/Gambit.gambit", 10<<20)
+		data, err := get("https://github.com/"+repo+"/releases/"+release.Tag+"/download/Gambit.gambit", maxPortableBytes)
 		if err != nil || !e.valid(data) {
 			return current
 		}

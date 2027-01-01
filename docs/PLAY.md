@@ -79,6 +79,18 @@ Open **Arena** and select Jonathan’s mode, including **Neural only** or **MCTS
 
 ## Watch Jonathan against Stockfish
 
+### Advanced Arena
+
+Choose **Arena → Advanced Arena**. The default is 100 games against Stockfish 19 Lite at a target of 2000, with 2,000 ms per engine, 256 simulations per Jonathan worker and a Stockfish depth cap of 18. Time and simulation limits are ceilings. Worker startup and communication can add latency. A zero depth or node cap disables that cap. Playback delay is independent of search time.
+
+- **Alternate** gives each side the same opening with colours reversed. Shuffled and ordered schedules reuse the catalogue after it runs out. With an odd game count, the last game counts on the scoreboard only. In single-colour runs each completed game counts, so colour advantage can skew the estimate.
+- **Learning off** keeps the model fixed. An unfinished game at 200 half-moves excludes its pair. Elo uses the score fraction against the configured Stockfish level. All wins and all losses have no finite point estimate. The graph shows the trend and shaded uncertainty. Interim ranges are descriptive. The final 95% interval assumes independent samples, which repeated openings can violate.
+- The evaluation bar uses White’s perspective. The line is the searching engine’s principal variation. Stockfish may choose a different move at limited strength. Jonathan shows the lead worker’s line and combines votes across workers. Nodes per second use wall time and count tactical nodes for Jonathan. The phase view averages Stockfish centipawn evaluations from Jonathan’s perspective and omits mate scores.
+- **Learning on** enables coaching and disables ratings and automatic resume. To train Jonathan’s network, select the same version in Train and Arena. Choose the local model in both if you have an existing one.
+- Reopening Arena resumes a frozen series with matching model weights from the last completed game. A partial game restarts. **Stop** clears the recovery point. Save the PGN before starting another series. Use **Settings → Storage** to remove results and saved series for the active player.
+
+### Quick match
+
 1. Open **Arena** from the home screen or **Train → Watch Jonathan vs Stockfish**. Set the two strengths independently. Try **Neural only** against Stockfish 800 to see the learned policy without engine assistance.
 2. Choose one game, five, ten, **Until stopped** or **Climb to Max**. The climb starts at the selected Stockfish level and plays one game per remaining level. Jonathan alternates colors. **Varied lines** repeats each opening with reversed colors.
 3. Leave learning checked to train during play. A separate Stockfish Lite search with the strength limit disabled supplies targets for Jonathan’s turns. Replay speed changes the wait between moves. Use **Training speed** to remove that wait.

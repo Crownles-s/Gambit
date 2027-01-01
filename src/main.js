@@ -1966,7 +1966,7 @@ vault(() => pending || !!trainer || database.active() || currentNet.busy());
 setupStudio({storage,currentNet,sprite,reviewSaved,EngineWorker,asset,prefs});
 setupFriends(reviewSaved);
 setupArena({
-  currentNet,
+  EngineWorker, currentNet,
   database,
   lessons,
   remember,
@@ -2024,7 +2024,7 @@ document.addEventListener("keydown", event => {
   items[(next + items.length) % items.length].focus();
 });
 
-startCourt({storage, sound, refresh:()=>{ if(playing())render() },pause:()=>{
+startCourt({storage, sound, storageBusy:()=>pending||!!trainer||database.active()||currentNet.busy()||el("arena").open, refresh:()=>{ if(playing())render() },pause:()=>{
   if(!playing()||done()||timeout())return;
   if(clock)stopClock(clock,game.turn());
   cancelBot();selected=null;save();render();

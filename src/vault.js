@@ -274,7 +274,7 @@ export function vault(busy) {
           allowed(key) ||
           key === "vg-tree-state" ||
           key === "vg-tree-run" ||
-          /^vg-(recovery|checkpoints|arena-pairs|arena-ratings)(-\d+)?$/.test(key)
+          /^vg-(recovery|checkpoints|arena-pairs|arena-ratings|advanced)(-\d+)?$/.test(key)
         )
           updates.set(key, null);
       }

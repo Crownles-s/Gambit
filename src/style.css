@@ -2973,3 +2973,39 @@ body #setup.gameScreen[open]{--content:896px;container-type:inline-size}
 #board .premoveNumber {position:absolute;right:3%;top:3%;z-index:3;border-radius:50%;background:#341c20;color:#ffdf9a;font:bold clamp(10px,1.2vw,16px)/1.5 "DM Sans",sans-serif;min-width:1.5em;pointer-events:none}
 #train[data-running]::before {content:"";display:inline-block;width:7px;height:7px;border-radius:50%;background:#a8d6a0;margin-right:6px}
 #studio #gameList article:focus-within {border-color:var(--gold)}
+
+/* Arena controls and instrument panel */
+#arenaModes {display:flex;gap:4px;margin:14px 0 8px;background:#191316;padding:4px;border:1px solid var(--border)}
+#arenaModes button {flex:1;padding:8px 4px;color:var(--muted);font:18px var(--serif)}
+#arenaModes button[aria-pressed=true] {color:var(--paper);background:#503427;box-shadow:inset 0 -2px var(--gold)}
+#advancedFields fieldset {min-width:0;border:1px solid #694738;padding:10px 12px;margin:10px 0;text-align:left}
+#advancedFields legend {font:19px var(--serif);color:var(--gold);padding:0 5px}
+#advancedFields .arenaFields {margin:0;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
+#advancedFields :is(input,select) {box-sizing:border-box;min-width:0;width:100%;margin:4px 0 0;height:36px;color:var(--paper);background-color:#1b1418;border:1px solid #754e3d;padding-left:8px;font:14px "DM Sans",sans-serif}
+#advancedFields input:invalid {border-color:#ef9581}
+#advancedFields small,#advRules,#advInterval {display:block;text-align:left;font:13px/1.5 "DM Sans",sans-serif;color:var(--muted);margin:7px 0}
+#advLive,#advHistory {padding:12px;background:#1a1318;border:1px solid #624333;margin:10px 0;font:13px/1.55 "DM Sans",sans-serif;text-align:left;color:var(--muted);font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+#advLive strong,#advHistory strong,#advSummary {display:block;color:var(--paper)}
+#advBar {height:9px;background:#553e42;border:1px solid #88614c;margin:10px 0}
+#advBar div {height:100%;background:#ffe2ad;width:50%}
+#advLine {white-space:pre-line;min-height:3.2em}
+#advMetrics {display:grid;grid-template-columns:1fr 1fr;gap:12px}
+#advMetrics>div,#advHistory>div,#advBreakdown>div {margin:6px 0;padding-top:6px;border-top:1px solid #533b34}
+#advCurve canvas {width:100%;display:block;margin-top:10px}
+#advBreakdown,#advHistory {max-height:250px;overflow:auto}
+#advBreakdown>b {font:18px var(--serif);color:var(--gold)}
+#arena .arenaPanel.running #arenaModes {display:none}
+#prefTabs {flex-wrap:wrap}
+#prefTabs button {min-width:62px}
+#storageSettings {font:14px/1.4 "DM Sans",sans-serif;text-align:left;color:var(--muted);overflow-wrap:anywhere}
+#storageSettings strong {display:block;color:var(--paper);margin-top:16px}
+#storageSettings button {border:1px solid var(--border);padding:6px 9px;color:#ffbf9d;background:#412522}
+#storageSettings #openStorage {background:#473429;color:var(--paper)}
+#storageSettings button:disabled {opacity:.5}
+#storageSettings>div>div {display:grid;grid-template-columns:1fr auto auto;gap:8px;align-items:center;border-bottom:1px solid #60443780;padding:7px 0}
+#storageSettings p {font:13px/1.5 "DM Sans",sans-serif}
+@media(max-width:480px){
+  #advancedFields .arenaFields {display:grid}
+  #arena #advMetrics {grid-template-columns:1fr}
+  #prefTabs button {font-size:14px}
+}

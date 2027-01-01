@@ -98,8 +98,18 @@ export class LocalEngine {
   }
   async search(
     game,
-    { ms, nodes, preferred, progress, candidates, fresh, elo = null },
+    {
+      ms,
+      nodes,
+      depth: depthLimit,
+      preferred,
+      progress,
+      candidates,
+      fresh,
+      elo = null,
+    },
   ) {
+    const go = searchCommand({ ms, nodes, depth: depthLimit });
     this.setStrength(elo);
     const legal = game.moves({ verbose: true }).map((m) => m.lan);
     const log = game.history({ verbose: true });
@@ -130,7 +140,7 @@ export class LocalEngine {
           if (pv && pv !== variation[0] && depth >= 9) changes++;
           pv = variation[0];
           score = { type: reading[1], value: Number(reading[2]) };
-          progress?.(depth, count);
+          progress?.(depth, count, { score, variation });
         }
       }
       if (line.startsWith("bestmove ")) {
@@ -142,6 +152,7 @@ export class LocalEngine {
           // bestmove from its principal variation. Respect that decision.
           move: !elo && nodes && pv && legal.includes(pv) ? pv : move,
           depth: nodes || move === pv ? depth : 0,
+          searchDepth: depth,
           nodes: count,
           score,
           changes,
@@ -155,7 +166,23 @@ export class LocalEngine {
         start +
         (moves.length ? " moves " + moves.join(" ") : ""),
     );
-    this.send("go " + (nodes ? "nodes " + nodes : "movetime " + ms) + order);
+    this.send(go + order);
     return result;
   }
+}
+
+export function searchCommand({ ms, nodes, depth }) {
+  const limits = [];
+  for (const [name, value] of [
+    ["movetime", ms],
+    ["nodes", nodes],
+    ["depth", depth],
+  ]) {
+    if (value == null || value === 0) continue;
+    if (!Number.isSafeInteger(value) || value < 1)
+      throw Error("Invalid Stockfish " + name);
+    limits.push(name, value);
+  }
+  if (!limits.length) throw Error("Missing search budget");
+  return "go " + limits.join(" ");
 }
