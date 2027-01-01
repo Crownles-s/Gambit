@@ -152,7 +152,7 @@ export function validate(data) {
           "parallel79",
           "search795",
           "search799",
-          "search7910", ...previewChoices,
+          "search7910", "hybrid80", ...previewChoices,
           "distilled",
           "residual",
           "trained",

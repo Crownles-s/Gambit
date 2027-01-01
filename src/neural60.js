@@ -25,12 +25,15 @@ export class Accumulator {
     this.vectorUpdate = vectorUpdate;
     const width = net.bias.length;
     this.ply = 0;
-    this.stack = [new Int32Array(2 * width + 1)];
+    const initial=new Int32Array(2*width+1), work=vectorUpdate?.work;
+    if(work)work.fill(0);
+    this.stack=[work??initial];
     for (let i = 0; i < 120; i++) {
       if (i & 8) { i += 7; continue; }
       const p = board._board[i];
       if (p) this.change(i, p.type, p.color, 1);
     }
+    if(work){initial.set(work);this.stack[0]=initial;}
   }
   change(i, type, color, sign) {
     const width = this.net.bias.length;
@@ -48,7 +51,10 @@ export class Accumulator {
   }
   push(m) {
     const source = this.stack[this.ply++];
-    (this.stack[this.ply] ??= new Int32Array(source.length)).set(source);
+    const row=this.stack[this.ply] ??= new Int32Array(source.length);
+    const work=this.vectorUpdate?.work;
+    if(work)this.stack[this.ply]=work;
+    this.stack[this.ply].set(source);
     this.change(m.from, m.piece, m.color, -1);
     if (m.captured) {
       const dest = m.flags & 8 ? m.to + (m.color === "w" ? 16 : -16) : m.to;
@@ -60,6 +66,7 @@ export class Accumulator {
       this.change(m.from + (kingSide ? 3 : -4), "r", m.color, -1);
       this.change(m.from + (kingSide ? 1 : -1), "r", m.color, 1);
     }
+    if(work){row.set(work);this.stack[this.ply]=row;}
   }
   pop() {
     this.ply--;

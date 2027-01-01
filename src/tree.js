@@ -1,3 +1,5 @@
+import model80 from "../models/hybrid80.json" with {type:"json"};
+import { spatial80 } from "./hybrid80.js";
 import { fastOutput } from "./speed7910.js";
 import { hybridVotes, replyReserve, screenReplies } from "./hybrid.js";
 import { encodeValue, valueLogit } from "./value56.js";
@@ -28,13 +30,13 @@ function dot(a, b) {
   return total;
 }
 const vector = (n, f) => Array.from({ length: n }, (_, i) => f(i));
-export const defaultNetwork = "search7910";
+export const defaultNetwork = "hybrid80";
 const scratch = newTape();
 const generations = ["dual70", "reuse71", "cnn72", "tactics73", "learn74",
   "search75", "fusion76", "large77", "phase78", "parallel79", "search795", "search799",
-  "search7910"];
+  "search7910", "hybrid80"];
 function valueState(board, net) {
-  const weights = net.large77 ? value77 : net.dual70 ? value70 : net.hybrid65 ? advanced : hybrid;
+  const weights = net.hybrid80 ? model80 : net.large77 ? value77 : net.dual70 ? value70 : net.hybrid65 ? advanced : hybrid;
   const state = new Accumulator(board, weights, net.parallel79 ? vectorUpdates(weights.embedding) : null);
   if (net.search7910) state.output=fastOutput(weights);
   return state;
@@ -144,9 +146,17 @@ export function sample(board, moves, net, accumulator, depth = 0) {
     const state = accumulator ?? valueState(board,net);
     const positional = state.evaluate(board, moves.length);
     // Deeper nodes use the incremental value branch and compact policy.
-    if (depth > 1) return { x, features, positional };
+    if (depth > 1 || (net.hybrid80 && depth)) return { x, features, positional };
     const encoded = encodeMoves(moves, side);
     const active = encodeValue(board).active;
+    if (net.hybrid80) {
+      // The wide CNN evaluates the root. Descendants use incremental NNUE
+      // and the online policy so that tactical search keeps its time budget.
+      const {maps,wdl}=evaluations.read(board.hash(),"hybrid80",()=>spatial80(model80,active,positional));
+      const cnn=encoded.map(([from,to,promotion])=>maps[from]+maps[64+to]+
+        (promotion===4?1.5:promotion?-0.5:0));
+      return {x,features,positional,cnn,wdl};
+    }
     const maps = tower(advanced, patch65(active), endpoints(encoded), scratch);
     const logits = jointPolicy(advanced, maps, encoded);
     const cnn = net.cnn72 && (!depth || board._history.at(-1)?.move.captured ||
@@ -172,14 +182,14 @@ export function sample(board, moves, net, accumulator, depth = 0) {
   }
   return { x, features };
 }
-function forward(net, { x, features, positional, cnn }) {
+function forward(net, { x, features, positional, cnn, wdl }) {
   let h = net.trunk.map((row) => Math.tanh(dot(row, x)));
   for (const block of net.blocks ?? [])
     h = block.map((row, i) => h[i] + 0.5 * Math.tanh(dot(row, h)));
   const hidden = [1, ...h];
   const weights = net.policy.map((row) => dot(row, hidden));
   const onlineShare = !Number.isFinite(positional) ? 1 : net.hybrid60 ? 0.25 : net.search56 ? 0.45 : 1;
-  const policyShare = net.hybrid60 && cnn ? 0.55 : 1;
+  const policyShare = net.hybrid60 && cnn ? (net.hybrid80 ? 0.25 : 0.55) : 1;
   const online = dot(net.value, hidden);
   const value = Math.tanh(onlineShare === 1 ? online : onlineShare * online + (1 - onlineShare) * positional);
   return {
@@ -189,7 +199,7 @@ function forward(net, { x, features, positional, cnn }) {
     onlineShare,
     policyShare,
     value,
-    wdl: net.hybrid65 ? outcomes(advanced, value) : undefined,
+    wdl: wdl ?? (net.hybrid65 ? outcomes(advanced, value) : undefined),
   };
 }
 function softmax(arr) {
@@ -354,7 +364,7 @@ export function treeSearch(
       const probs = softmax(
         out.logits.map(
           (v, i) =>
-            (base ? v * 0.45 + base[i] * 0.85 : v) +
+            (base ? net.hybrid80 ? v * 0.88 + base[i] * 0.30 : v * 0.45 + base[i] * 0.85 : v) +
             (bonus?.[i] || 0) * (depth ? 0.55 : 1) +
             (enhanced ? forcingBonus(moves[i]) : 0) +
             (positional?.[i] ?? 0) +
@@ -453,7 +463,8 @@ export function treeSearch(
     root.children.some(e=>e.move.promotion) ||
     root.children.filter(e=>e.move.captured || e.move.san.endsWith("+")).length>=4);
   const forced = net.search799 && root.children.length===1;
-  const reserve = net.search799 && Number.isFinite(ms) ? ms*(contested ? 0.90 : 0.83) :
+  const reserve = net.hybrid80 && Number.isFinite(ms) ? ms*(contested ? 0.92 : 0.88) :
+    net.search799 && Number.isFinite(ms) ? ms*(contested ? 0.90 : 0.83) :
     net.dual70 && Number.isFinite(ms) ? ms * (contested ? 0.72 : 0.62) :
     net.hybrid65 && Number.isFinite(ms) ? ms * 0.45 :
     net.search57 ? replyReserve(ms, root.children.length) :

@@ -9,7 +9,9 @@ import { treeSearch } from "../src/tree.js";
 import { loadPolicy } from "../src/policy.js";
 import { endingMove } from "../src/endings.js";
 import { estimate } from "../src/benchmark.js";
-import { latest, previous, preferences } from "./versions7910.js";
+import { latest as champion, previous as predecessor, hybrid80, preferences } from "./versions7910.js";
+const v80=process.argv.includes("--v80");
+const [previous,latest]=v80?[champion,hybrid80]:[predecessor,champion];
 import puzzles from "../tests/lichess7910.json" with {type:"json"};
 import fixtures from "../docs/mcts/fixtures.json" with {type:"json"};
 
@@ -29,7 +31,7 @@ for(const time of [ms,ms*2]){
     for(const i of index%2?[1,0]:[0,1])
       hits[i]+=Number(search(new FastBoard(fen),i?latest:previous,time)===target);
   }
-  console.log("First moves matched",{time,total:puzzles.length,"7.9.9":hits[0],"7.9.10":hits[1]});
+  console.log("First moves matched",{time,total:puzzles.length,[v80?"7.9.10":"7.9.9"]:hits[0],[v80?"8.0":"7.9.10"]:hits[1]});
 }
 
 if(pairs)await match();

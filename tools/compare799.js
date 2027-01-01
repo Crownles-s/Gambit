@@ -10,13 +10,17 @@ import { loadPolicy } from "../src/policy.js";
 import { endingMove, probe } from "../src/endings.js";
 import { estimate } from "../src/benchmark.js";
 import { category } from "../src/learning74.js";
-import { incumbent, previous, latest, preferences } from "./versions7910.js";
+import { incumbent, previous, latest, hybrid80, preferences } from "./versions7910.js";
 import fixtures from "../docs/mcts/fixtures.json" with {type:"json"};
 import checks from "../models/check74.json" with {type:"json"};
 
+// --v80 [--offset=N] runs a disjoint block against 7.9.10.
+const v80=process.argv.includes("--v80");
+const offset=Number(process.argv.find(x=>x.startsWith("--offset="))?.split("=")[1]??0);
+if(!Number.isSafeInteger(offset)||offset<0)throw Error("Invalid offset");
 const modern=process.argv.includes("--latest");
-const nets=modern?[previous,latest]:[incumbent,previous];
-const names=modern?["7.9.9","7.9.10"]:["7.9.5","7.9.9"];
+const nets=v80?[latest,hybrid80]:modern?[previous,latest]:[incumbent,previous];
+const names=v80?["7.9.10","8.0"]:modern?["7.9.9","7.9.10"]:["7.9.5","7.9.9"];
 if (!nets.every(validNet)) throw Error("Invalid network");
 const ms=Number(process.argv[3]??50), pairs=Number(process.argv[2]??6);
 if(!Number.isInteger(ms)||ms<10||!Number.isInteger(pairs)||pairs<1||pairs>fixtures.length)
@@ -24,7 +28,11 @@ if(!Number.isInteger(ms)||ms<10||!Number.isInteger(pairs)||pairs<1||pairs>fixtur
 const simulations=Math.max(16,Math.min(2048,Math.floor(ms*0.65)));
 const bytes=readFileSync("public/policy.bin");
 const policy=loadPolicy(bytes.buffer.slice(bytes.byteOffset,bytes.byteOffset+bytes.byteLength));
-const search=(b,i)=>treeSearch(b,nets[i],{policy,ms,simulations,preferences:nets[i].search7910?preferences(b):undefined});
+// For independent validation, extract src/, models/ and package.json from
+// git archive 2dc5609 into runs/baseline-2dc5609/ before using --isolated.
+const baseline=v80 && process.argv.includes("--isolated") ?
+  (await import("../runs/baseline-2dc5609/src/tree.js")).treeSearch : treeSearch;
+const search=(b,i)=>(i?treeSearch:baseline)(b,nets[i],{policy,ms,simulations,preferences:nets[i].search7910?preferences(b):undefined});
 function warmup(){
   for(const i of [0,1,1,0])search(new FastBoard(),i);
 }
@@ -53,7 +61,9 @@ function conversion(i) {
 
 if(!isMainThread){
   warmup();
-  const [eco,name,line]=fixtures[Math.floor((workerData+(process.argv.includes("--fresh")?0.75:modern?0.5:0))*fixtures.length/pairs)];
+  const fraction=v80?0.25:process.argv.includes("--fresh")?0.75:modern?0.5:0;
+  const fixtureIndex=(offset+Math.floor((workerData+fraction)*fixtures.length/pairs))%fixtures.length;
+  const [eco,name,line]=fixtures[fixtureIndex];
   const games=[], stats=nets.map(()=>({moves:0,depth:0,nodes:0,time:0}));
   for(const color of workerData%2 ? ["b","w"] : ["w","b"]){
     const b=new FastBoard();

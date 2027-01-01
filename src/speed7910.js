@@ -6,19 +6,19 @@ function section(id, body) {
 function size(n) {
   return n<128 ? [n] : [128|(n&127),...size(n>>>7)];
 }
-function kernel() {
-  // f64 result, i32 byte offset, f64 activation. Layout is 512 i32 sums
-  // followed by 512 f64 biases and 512 f64 output weights.
+function kernel(width) {
+  // f64 result, i32 byte offset, f64 activation. Layout is width i32 sums
+  // followed by width f64 biases and width f64 output weights.
   const code=[
     2,1,0x7f,1,0x7c,
     0x03,0x40,
-    0x20,1,0x41,1,0x74,0x2b,3,...size(2048),
+    0x20,1,0x41,1,0x74,0x2b,3,...size(width*4),
     0x20,1,0x28,2,0,0xb7,
     0x41,0x80,0x20,0xb7,0xa3,0xa0, // bias + sum/4096
     0x41,0,0xb7,0xa5,0x41,1,0xb7,0xa4,0x21,2,
-    0x20,0,0x20,1,0x41,1,0x74,0x2b,3,...size(6144),
+    0x20,0,0x20,1,0x41,1,0x74,0x2b,3,...size(width*12),
     0x20,2,0xa2,0x20,2,0xa2,0xa0,0x21,0,
-    0x20,1,0x41,4,0x6a,0x22,1,0x41,0x80,0x10,0x49,0x0d,0,
+    0x20,1,0x41,4,0x6a,0x22,1,0x41,...size(width*4),0x49,0x0d,0,
     0x0b,0x20,0,0x0b,
   ];
   return new WebAssembly.Module(Uint8Array.from([
@@ -31,15 +31,16 @@ function kernel() {
 }
 const runtimes=new WeakMap();
 export function fastOutput(net) {
-  if(net.bias.length!==512) return null;
+  const width=net.bias.length;
+  if(width!==512 && width!==1024) return null;
   if(!runtimes.has(net)){
     try {
-      const {m,f}=new WebAssembly.Instance(kernel()).exports;
-      const work=new Int32Array(m.buffer,0,512);
-      new Float64Array(m.buffer,2048,512).set(net.bias);
-      new Float64Array(m.buffer,6144,512).set(net.head);
+      const {m,f}=new WebAssembly.Instance(kernel(width)).exports;
+      const work=new Int32Array(m.buffer,0,width);
+      new Float64Array(m.buffer,width*4,width).set(net.bias);
+      new Float64Array(m.buffer,width*12,width).set(net.head);
       runtimes.set(net,(row,offset,result)=>{
-        work.set(row.subarray(offset,offset+512));
+        work.set(row.subarray(offset,offset+width));
         return f(result);
       });
     } catch { runtimes.set(net,null); }

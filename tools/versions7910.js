@@ -8,6 +8,7 @@ export const incumbent={...base,search53:true,search56:true,search57:true,search
   learn74:true,search75:true,fusion76:true,large77:true,phase78:true,parallel79:true,search795:true};
 export const previous={...incumbent,search799:true};
 export const latest={...previous,search7910:true};
+export const hybrid80={...latest,hybrid80:true};
 
 let catalogue;
 export function preferences(b) {

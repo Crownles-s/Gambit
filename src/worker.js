@@ -49,7 +49,7 @@ self.onmessage = async ({ data }) => {
       const started = performance.now();
       const budget = level === "adaptive" ? Math.min(800, data.budget ?? 800) : (data.budget ?? 1600);
       const cached = data.net.search592 && evaluations.spatial(game);
-      const accelerated = data.net.cnn72 && data.gpu && !data.branch && budget > 350 &&
+      const accelerated = data.net.cnn72 && !data.net.hybrid80 && data.gpu && !data.branch && budget > 350 &&
         await prefetchPolicy(game, data.ort, data.net.tactics73, Math.min(40, budget*0.04));
       const neural =
         !cached && data.gpu !== false && data.net.distilled && !data.branch && data.budget > 300

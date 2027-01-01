@@ -3,6 +3,7 @@ import { createHash } from "node:crypto";
 import { validNet } from "../src/tree.js";
 import { validValue } from "../src/value56.js";
 import { validHybrid } from "../src/neural60.js";
+import { valid80 } from "../src/hybrid80.js";
 import { valid65 } from "../src/neural65.js";
 import { loadPolicy } from "../src/policy.js";
 
@@ -17,6 +18,12 @@ function check(path, validate) {
 }
 
 export function verifyPortable(html) {
+  const hybrid80=JSON.parse(check("models/hybrid80.json",bytes=>valid80(JSON.parse(bytes))));
+  check("models/fusion80.json",bytes=>{
+    const gate=JSON.parse(bytes);
+    return gate.version===80 && gate.dataset===hybrid80.dataset &&
+      gate.weights.length===24 && gate.weights.every(Number.isFinite);
+  });
   check("models/hybrid60.json", bytes => validHybrid(JSON.parse(bytes)));
   check("models/hybrid65.json", bytes => valid65(JSON.parse(bytes)));
   for (const version of [72,73]) {

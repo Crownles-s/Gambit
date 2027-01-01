@@ -70,7 +70,7 @@ export function regressed(before, after) {
 export function compatibleCheckpoint(current, previous) {
   return !!previous?.learn74 && !!current.learn74 && previous.games < current.games &&
     ["search75","fusion76","large77","phase78","parallel79","search795","search799",
-     "search7910"]
+     "search7910","hybrid80"]
       .every(key => current[key] === previous[key]);
 }
 

@@ -37,10 +37,11 @@ export function treePanel(storage, review) {
   const search795 = { ...parallel79, search795:true };
   const search799 = { ...search795, search799:true };
   const search7910 = { ...search799, search7910:true };
+  const hybrid80 = { ...search7910, hybrid80:true };
   const models = { trained, student45, search50, search53, search56, search57, search592,
     hybrid60, hybrid65, dual70, reuse71, cnn72, tactics73, learn74,
     search75, fusion76, large77, phase78, parallel79, search795, search799,
-    search7910 };
+    search7910, hybrid80 };
   const stored = storage.read("tree-checkpoints");
   let checkpoints = Array.isArray(stored) ? stored.map(item => ({...item,net:upgradePreview(item?.net)})).filter(item =>
     Number.isSafeInteger(item?.time) && validNet(item.net)).slice(0,3) : [];
@@ -309,7 +310,8 @@ export function treePanel(storage, review) {
     el("treeStyleField").hidden = !model.search592;
     ponder.parentElement.hidden = !model.reuse71;
     recover.parentElement.hidden = !model.learn74;
-    if (model.search7910) description = "7.9.10 · Coordinated search, adaptive openings and mistake review";
+    if (model.hybrid80) description = "8.0 · 1,024-unit NNUE, 128-channel CNN and learned fusion";
+    else if (model.search7910) description = "7.9.10 · Coordinated search, adaptive openings and mistake review";
     else if (model.search799) description = "7.9.9 · Selective search, endgames and targeted replay";
     else if (model.search795) description = "7.9.5 · Adaptive tactical search and dual evaluation";
     else if (model.parallel79) description = "7.9 · SIMD evaluation and coordinated search workers";
@@ -333,7 +335,7 @@ export function treePanel(storage, review) {
     else if (model.search50) description = "5.0 search and fine-tuned network";
     note.textContent =
       (description ? description + " \u00b7 " : "") +
-      (model.large77 ? "1M Lichess training positions · " + (model.replay65?.length ?? 0) +
+      (model.large77 ? (model.hybrid80 ? "10M" : "1M") + " Lichess training positions · " + (model.replay65?.length ?? 0) +
         " / 1,024 saved lessons · " : "") +
       (model.extra45
         ? model.extra45 + " additional Stockfish positions · "

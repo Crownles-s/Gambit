@@ -1,5 +1,27 @@
 # Jonathan
 
+## 8.0 neural fusion
+
+The 1,024-wide NNUE and 128-channel CNN train jointly on 10 million
+positions from the [Lichess CC0 evaluation archive](https://database.lichess.org/#evals).
+Win, draw and loss targets are estimates derived from evaluations, not
+observed results. A separate 50,000 positions train the position-dependent
+weights for the NNUE, classical and secondary evaluators. Play runs locally.
+
+To retrain, use Node with Zstandard support, NumPy and CUDA PyTorch 2.10.
+The downloader checks the pinned archive version. Intermediate data stays
+in the ignored data/j80 directory. Training replaces the checked-in weights.
+
+```sh
+node tools/fetch80.js 108
+node --max-old-space-size=4096 tools/positions80.js
+python tools/train80.py --batch 8192 --epochs 3
+node tools/features80.js
+python tools/fusion80.py
+node --max-old-space-size=4096 tools/positions80.js --audit
+node tools/audit80.js
+```
+
 ## 4.9.1 validation
 
 [Matched trial, training traces and PGNs](v491/README.md) cover 500 games per arm. Jonathan 6.5 uses a 256-unit NNUE, a 64-channel CNN with four grouped residual layers, a joint move policy and a win/draw/loss head. Run `node tools/train65.js` to reproduce the weights from the local teacher and opening archives and the 6.0 checkpoint. File mirroring applies only to positions without castling rights. The trainer excludes held-out positions and their eligible mirrors. Self-play trains the online heads, keeps validation positions separate by position key and replays up to eight verified lessons per update.

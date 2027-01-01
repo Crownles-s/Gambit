@@ -1,3 +1,5 @@
+import gate80 from "../models/fusion80.json" with {type:"json"};
+import { fuse80 } from "./hybrid80.js";
 import { quietMoves } from "./speed7910.js";
 import { publish, suggestion } from "./coordination7910.js";
 import { pressure } from "./position7910.js";
@@ -42,6 +44,21 @@ export class SearchTable {
   }
 }
 const modern = new SearchTable();
+// Exact static scores only. Draw history and terminal results are checked
+// before consulting this cache and never stored here.
+const static80 = new Array(65536);
+export function freePawnPush(board) {
+  const us=board.turn(), k=board._kings[us], step=us==="w"?-16:16;
+  // With the king out of check, a pawn off every king ray cannot be pinned.
+  for(let s=16;s<104;s++){
+    if(s&8){s+=7;continue;}
+    const p=board._board[s];
+    if(p?.color!==us || p.type!=="p" || board._board[s+step])continue;
+    const dx=Math.abs((s&7)-(k&7)), dy=Math.abs((s>>4)-(k>>4));
+    if(dx && dy && dx!==dy)return true;
+  }
+  return false;
+}
 function remember(table, key, entry) {
   if (table===modern) return table.put(key,entry);
   if (table.size >= 16384 && !table.has(key)) table.delete(table.keys().next().value);
@@ -84,7 +101,7 @@ export function refine(board, edges, votes, accumulator, end, limit, dual = fals
   const table = net.search75 ? modern : dual ? dualTable : classicTable;
   if (net.search75) {
     modern.age++;
-    modern.version = net.search7910 ? 7910 : advanced ? 799 : net.search795 ? 795 : net.phase78 ? 78 : net.large77 ? 77 : net.fusion76 ? 76 : 75;
+    modern.version = net.hybrid80 ? 800 : net.search7910 ? 7910 : advanced ? 799 : net.search795 ? 795 : net.phase78 ? 78 : net.large77 ? 77 : net.fusion76 ? 76 : 75;
   }
   let pruned = 0, retries = 0;
   let consultations = 0;
@@ -106,6 +123,7 @@ export function refine(board, edges, votes, accumulator, end, limit, dual = fals
       r.prior+=r.plan/180;
     }
     if(net.search7910) r.prior+=preferences?.[lan(r.move)]??0;
+    if(net.hybrid80) r.prior+=1.2*edges[r.i].prior;
     r.order = r.prior;
     if(net.search7910 && branch) r.order+=((code(r.move)*31+branch*17)%43)/55;
     if (r.move.captured && performance.now() < end)
@@ -132,15 +150,35 @@ export function refine(board, edges, votes, accumulator, end, limit, dual = fals
     board._undoMove();
   }
   function evaluate(mobility, alpha, beta) {
+    const slot=net.hybrid80 ? Number(board._hash&65535n) : -1;
+    if(net.hybrid80 && static80[slot]?.key===board._hash){
+      hits++;
+      return static80[slot].value;
+    }
     const phase = net.phase78 && (!net.search7910 || pieces<=12 || pieces>=26);
     const base = positionScore(board, true, true) + (advanced && pieces<=10 ? endingBonus(board) : 0) + (phase ? phaseAdjustment(board) : 0);
     // The neural correction is clamped to 110 cp. Outside the auxiliary
     // gate a bound is sufficient for a fail-high or fail-low.
-    if(net.search7910){
+    if(net.search7910 && !net.hybrid80){
       if(base-110>beta+220)return base-110;
       if(base+110<alpha-220)return base+110;
     }
     const neural = accumulator.evaluate(board, mobility) * 400;
+    if(net.hybrid80){
+      // Cloud scores predict a *searched* line. At a tactical leaf retain
+      // material and the independent static evaluator so search doesn't
+      // count the same future capture twice.
+      if(base-320>=beta)return Math.floor(base-320);
+      if(base+320<=alpha)return Math.ceil(base+320);
+      consultations++;
+      const second=auxiliary(board)*0.38;
+      const forecast=fuse80(gate80,base,neural,second,pieces,
+        board.inCheck(),board._castling.w||board._castling.b);
+      const anchor=base+Math.max(-120,Math.min(120,(forecast-base)*0.46));
+      const value=Math.round(anchor+Math.max(-200,Math.min(200,(second-anchor)*0.61)));
+      static80[slot]={key:board._hash,value};
+      return value;
+    }
     const local = base + Math.max(-110, Math.min(110, (neural - base) * 0.42));
     // Consult the independent net near the search window. Bound its influence
     // so that large material swings and proven mates stay Jonathan's decision.
@@ -158,15 +196,25 @@ export function refine(board, edges, votes, accumulator, end, limit, dual = fals
     // For quiescence we only need a single legal move to rule out stalemate.
     // Check legality of the tactical subset as it is searched.
     const lazy = quiet && !check;
-    const moves = net.search7910 && lazy ? quietMoves(board,pool,ply) : board._moves({ legal: !lazy });
+    const witness=net.hybrid80 && pieces>8 && !check && !(ply===1 && childScores) && freePawnPush(board);
+    const floor=net.search795 ? -7 : -4;
+    let stand;
+    if(witness && !nullLine && (board.isDrawByFiftyMoves() || board.isThreefoldRepetition()))return 0;
+    // 8.0's mobility coefficient is fixed at zero. Only generate tactical
+    // moves after the static score fails to cut off this non-terminal node.
+    if(witness && quiet){
+      stand=evaluate(0,alpha,beta);
+      if(stand>=beta || depth<=floor)return stand;
+    }
+    const moves = net.search7910 && lazy ? quietMoves(board,pool,ply) : board._moves({ legal: !lazy && !witness });
     if (!moves.length) return check ? -mate + ply : 0;
-    if (lazy && !moves.some(m => {
+    if (lazy && !witness && !moves.some(m => {
       board._makeMove(m);
       try { return !board._isKingAttacked(m.color); }
       finally { board._undoMove(); }
     })) return 0;
-    if ((!nullLine && (board.isDrawByFiftyMoves() || board.isThreefoldRepetition())) ||
-        board.isInsufficientMaterial()) return 0;
+    if (!witness && ((!nullLine && (board.isDrawByFiftyMoves() || board.isThreefoldRepetition())) ||
+        board.isInsufficientMaterial())) return 0;
     if (advanced && !nullLine) {
       const exact = ply===1 && childScores ? childScores[lan(board._history.at(-1).move)] : undefined;
       if (Number.isFinite(exact)) { tableHits++; return exact; }
@@ -187,9 +235,8 @@ export function refine(board, edges, votes, accumulator, end, limit, dual = fals
     }
     const initial = alpha;
     let best = -Infinity, choice;
-    const floor = net.search795 ? -7 : -4;
     if (quiet && (!check || depth < floor)) {
-      best = evaluate(moves.length, alpha, beta);
+      best = stand ?? evaluate(moves.length, alpha, beta);
       if (best >= beta || depth <= floor) return best;
       alpha = Math.max(alpha, best);
     }
@@ -240,7 +287,7 @@ export function refine(board, edges, votes, accumulator, end, limit, dual = fals
       make(m);
       let score;
       try {
-        if (lazy && board._isKingAttacked(m.color)) continue;
+        if ((lazy || witness) && board._isKingAttacked(m.color)) continue;
         // Delta pruning is restricted to losing non-checking captures in
         // crowded positions. Never prune promotions, evasions or mate windows.
         if (net.search75 && lazy && moves.length>22 && m.captured && !m.promotion &&
@@ -256,7 +303,7 @@ export function refine(board, edges, votes, accumulator, end, limit, dual = fals
         }
         const extend = advanced && !quiet && ply<=4 && depth<=4 &&
           ((check && moves.length===1) || (depth===1 && i<2 && board.inCheck()));
-        if (!i || quiet || extend) score = -search(depth - 1 + Number(extend), -beta, -alpha, ply + 1);
+        if (!i || quiet || extend || (witness && !choice)) score = -search(depth - 1 + Number(extend), -beta, -alpha, ply + 1);
         else {
           const reduce = depth >= 3 && i >= 4 && !check && !m.captured &&
             !m.promotion && !board.inCheck() && id !== killers[ply];
@@ -311,8 +358,14 @@ export function refine(board, edges, votes, accumulator, end, limit, dual = fals
               retries++;
               score = -search(depth-1,-Infinity,Infinity,1);
             }
-          } else if (depth > 1 && scores.length >= 4) {
-            score = -search(depth - 1, -best - 1, -best, 1);
+          } else if (depth > 1 && scores.length >= (net.hybrid80 ? 2 : 4)) {
+            // A late quiet candidate must first clear a reduced probe.
+            // Verify a successful probe at the full depth before promotion.
+            const reduce=!!net.hybrid80 && depth>=3 && scores.length>=6 &&
+              !r.move.captured && !r.move.promotion && !board.inCheck() &&
+              r.prior<0.34 && r.previous<best-70;
+            score = -search(depth - (reduce ? 2 : 1), -best - 1, -best, 1);
+            if(reduce && score>best)score=-search(depth-1,-best-1,-best,1);
             if (score > best) score = -search(depth - 1, -Infinity, -best, 1);
             else score = Math.min(score, best - 110);
           } else score = -search(depth - 1, -Infinity, 110 - best, 1);
